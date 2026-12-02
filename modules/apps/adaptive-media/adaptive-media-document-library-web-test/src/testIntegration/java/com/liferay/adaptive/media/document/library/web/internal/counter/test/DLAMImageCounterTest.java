@@ -71,18 +71,23 @@ public class DLAMImageCounterTest {
 
 		Group group1 = GroupTestUtil.addGroup();
 		Group group2 = GroupTestUtil.addGroup();
+		Group group3 = GroupTestUtil.addGroup();
 
 		String pid1 = null;
 		String pid2 = null;
+		String pid3 = null;
 
 		try {
 			_addFileEntry(group1);
 			_addFileEntry(group2);
+			_addFileEntry(group3);
 
 			byte[] imageBytes = _getImageBytes();
 
 			pid1 = _addGroupConfiguration(group1, imageBytes.length - 1);
 			pid2 = _addGroupConfiguration(group2, imageBytes.length);
+
+			pid3 = _addGroupConfiguration(group3, 0);
 
 			Assert.assertEquals(
 				_count + 2,
@@ -98,8 +103,13 @@ public class DLAMImageCounterTest {
 				ConfigurationTestUtil.deleteConfiguration(pid2);
 			}
 
+			if (pid3 != null) {
+				ConfigurationTestUtil.deleteConfiguration(pid3);
+			}
+
 			_groupLocalService.deleteGroup(group1);
 			_groupLocalService.deleteGroup(group2);
+			_groupLocalService.deleteGroup(group3);
 		}
 	}
 
