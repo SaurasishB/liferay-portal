@@ -38,7 +38,8 @@ public abstract class BaseAMImageCounter implements AMImageCounter {
 		}
 
 		int count = dlFileEntryLocalService.dslQueryCount(
-			_getCountDSLQuery(companyId, null, previewableProcessorMaxSize));
+			_getCountDSLQuery(
+				companyId, null, null, previewableProcessorMaxSize));
 
 		Map<Long, Long> groupPreviewableProcessorMaxSizeMap =
 			dlFileEntryConfigurationProvider.
@@ -49,12 +50,11 @@ public abstract class BaseAMImageCounter implements AMImageCounter {
 
 			count -= dlFileEntryLocalService.dslQueryCount(
 				_getCountDSLQuery(
-					companyId, entry.getKey(), previewableProcessorMaxSize));
-			count += dlFileEntryLocalService.dslQueryCount(
-				_getCountDSLQuery(companyId, entry.getKey(), entry.getValue()));
+					companyId, entry.getKey(), entry.getValue(),
+					previewableProcessorMaxSize));
 		}
 
-		return count;
+		return Math.max(count, 0);
 	}
 
 	protected abstract String getClassName();
@@ -75,7 +75,8 @@ public abstract class BaseAMImageCounter implements AMImageCounter {
 	protected DLFileEntryLocalService dlFileEntryLocalService;
 
 	private DSLQuery _getCountDSLQuery(
-		long companyId, Long groupId, long previewableProcessorMaxSize) {
+		long companyId, Long groupId, Long groupPreviewableProcessorMaxSize,
+		long companyPreviewableProcessorMaxSize) {
 
 		return DSLQueryFactoryUtil.count(
 		).from(
@@ -109,7 +110,18 @@ public abstract class BaseAMImageCounter implements AMImageCounter {
 			).and(
 				DLFileEntryTable.INSTANCE.mimeType.in(_getMimeTypes())
 			).and(
-				_getPredicate(previewableProcessorMaxSize)
+				() -> {
+					if ((groupPreviewableProcessorMaxSize == null) ||
+						(groupPreviewableProcessorMaxSize <= 0)) {
+
+						return null;
+					}
+
+					return DLFileEntryTable.INSTANCE.size.gt(
+						groupPreviewableProcessorMaxSize);
+				}
+			).and(
+				_getPredicate(companyPreviewableProcessorMaxSize)
 			).and(
 				TrashEntryTable.INSTANCE.entryId.isNull()
 			)
