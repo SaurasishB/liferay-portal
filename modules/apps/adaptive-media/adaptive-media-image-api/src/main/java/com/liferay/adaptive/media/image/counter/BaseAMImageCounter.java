@@ -13,7 +13,9 @@ import com.liferay.document.library.kernel.service.DLFileEntryLocalService;
 import com.liferay.petra.sql.dsl.DSLQueryFactoryUtil;
 import com.liferay.petra.sql.dsl.expression.Predicate;
 import com.liferay.petra.sql.dsl.query.DSLQuery;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.service.ClassNameLocalService;
+import com.liferay.portal.kernel.service.GroupLocalServiceUtil;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.trash.model.TrashEntryTable;
@@ -47,6 +49,12 @@ public abstract class BaseAMImageCounter implements AMImageCounter {
 
 		for (Map.Entry<Long, Long> entry :
 				groupPreviewableProcessorMaxSizeMap.entrySet()) {
+
+			Group group = GroupLocalServiceUtil.fetchGroup(entry.getKey());
+
+			if ((group == null) || (group.getCompanyId() != companyId)) {
+				continue;
+			}
 
 			count -= dlFileEntryLocalService.dslQueryCount(
 				_getCountDSLQuery(
