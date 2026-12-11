@@ -37,6 +37,34 @@ function get_tfstate_path_setting {
 	echo "key=${1}/terraform.tfstate"
 }
 
+function has_tfstate_storage {
+	local configuration_json_file="${1}"
+
+	local bucket_name
+
+	bucket_name=$(jq --raw-output '.tfstate.bucket_name' "${configuration_json_file}")
+
+	local region
+
+	region=$(jq --raw-output '.region' "${configuration_json_file}")
+
+	local head_bucket_error
+
+	if head_bucket_error=$(aws s3api head-bucket --bucket "${bucket_name}" --region "${region}" 2>&1 > /dev/null)
+	then
+		return 0
+	fi
+
+	if [[ ${head_bucket_error} == *"(404)"* ]]
+	then
+		return 1
+	fi
+
+	echo "${head_bucket_error}" >&2
+
+	exit 1
+}
+
 function log_in {
 	local configuration_json_file="${1}"
 
@@ -86,6 +114,7 @@ function validate_config_json {
 	local required_keys=(
 		".account_id"
 		".deployment_name"
+		".gitops.repository.url"
 		".region"
 	)
 
@@ -93,6 +122,13 @@ function validate_config_json {
 	then
 		required_keys+=(
 			".tfstate.bucket_name"
+		)
+	fi
+
+	if jq --exit-status ".argocd.gateway" "${configuration_json_file}" &> /dev/null
+	then
+		required_keys+=(
+			".argocd.gateway.hostname"
 		)
 	fi
 

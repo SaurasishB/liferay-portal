@@ -27,11 +27,11 @@ import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Portal;
+import com.liferay.portal.kernel.util.PropsValues;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.search.constants.SearchContextAttributes;
-import com.liferay.portal.search.context.SearchContextFactory;
 import com.liferay.portal.search.legacy.searcher.SearchRequestBuilderFactory;
 import com.liferay.portal.search.searcher.SearchRequestBuilder;
 import com.liferay.portal.search.searcher.SearchResponse;
@@ -44,6 +44,7 @@ import com.liferay.portal.search.web.internal.facet.util.SearchFacetRegistryUtil
 import com.liferay.portal.search.web.internal.portlet.SearchPortletSearchResultPreferences;
 import com.liferay.portal.search.web.internal.search.request.SearchRequestImpl;
 import com.liferay.portal.search.web.internal.search.request.SearchResponseImpl;
+import com.liferay.portal.search.web.internal.util.SearchContextFactoryUtil;
 import com.liferay.portal.search.web.search.request.SearchSettings;
 
 import jakarta.portlet.PortletException;
@@ -68,20 +69,16 @@ public class SearchDisplayContext {
 	public SearchDisplayContext(
 			RenderRequest renderRequest, PortletPreferences portletPreferences,
 			Portal portal, Language language, Searcher searcher,
-			IndexSearchPropsValues indexSearchPropsValues,
 			PortletURLFactory portletURLFactory,
 			SummaryBuilderFactory summaryBuilderFactory,
-			SearchContextFactory searchContextFactory,
 			SearchRequestBuilderFactory searchRequestBuilderFactory,
 			JSONFactory jsonFactory)
 		throws PortletException {
 
 		_renderRequest = renderRequest;
 		_portletPreferences = portletPreferences;
-		_indexSearchPropsValues = indexSearchPropsValues;
 		_portletURLFactory = portletURLFactory;
 		_summaryBuilderFactory = summaryBuilderFactory;
-		_searchContextFactory = searchContextFactory;
 
 		ThemeDisplaySupplier themeDisplaySupplier =
 			new PortletRequestThemeDisplaySupplier(renderRequest);
@@ -127,7 +124,7 @@ public class SearchDisplayContext {
 			(ThemeDisplay)httpServletRequest.getAttribute(
 				WebKeys.THEME_DISPLAY);
 
-		SearchContext searchContext = searchContextFactory.getSearchContext(
+		SearchContext searchContext = SearchContextFactoryUtil.getSearchContext(
 			assetCategoryIds, assetTagNames, themeDisplay.getCompanyId(),
 			ParamUtil.getString(httpServletRequest, "keywords"),
 			themeDisplay.getLayout(), themeDisplay.getLocale(),
@@ -177,8 +174,8 @@ public class SearchDisplayContext {
 		}
 
 		int collatedSpellCheckResultScoresThreshold =
-			_indexSearchPropsValues.
-				getCollatedSpellCheckResultScoresThreshold();
+			PropsValues.
+				INDEX_SEARCH_COLLATED_SPELL_CHECK_RESULT_SCORES_THRESHOLD;
 
 		_collatedSpellCheckResultDisplayThreshold = GetterUtil.getInteger(
 			_portletPreferences.getValue(
@@ -252,11 +249,11 @@ public class SearchDisplayContext {
 
 		_queryIndexingThreshold = GetterUtil.getInteger(
 			_portletPreferences.getValue("queryIndexingThreshold", null),
-			_indexSearchPropsValues.getQueryIndexingThreshold());
+			PropsValues.INDEX_SEARCH_QUERY_INDEXING_THRESHOLD);
 
 		if (_queryIndexingThreshold < 0) {
 			_queryIndexingThreshold =
-				_indexSearchPropsValues.getQueryIndexingThreshold();
+				PropsValues.INDEX_SEARCH_QUERY_INDEXING_THRESHOLD;
 		}
 
 		return _queryIndexingThreshold;
@@ -274,11 +271,11 @@ public class SearchDisplayContext {
 		_querySuggestionDisplayThreshold = GetterUtil.getInteger(
 			_portletPreferences.getValue(
 				"querySuggestionDisplayThreshold", null),
-			_indexSearchPropsValues.getQuerySuggestionScoresThreshold());
+			PropsValues.INDEX_SEARCH_QUERY_SUGGESTION_SCORES_THRESHOLD);
 
 		if (_querySuggestionDisplayThreshold < 0) {
 			_querySuggestionDisplayThreshold =
-				_indexSearchPropsValues.getQuerySuggestionScoresThreshold();
+				PropsValues.INDEX_SEARCH_QUERY_SUGGESTION_SCORES_THRESHOLD;
 		}
 
 		return _querySuggestionDisplayThreshold;
@@ -291,11 +288,10 @@ public class SearchDisplayContext {
 
 		_querySuggestionMax = GetterUtil.getInteger(
 			_portletPreferences.getValue("querySuggestionMax", null),
-			_indexSearchPropsValues.getQuerySuggestionMax());
+			PropsValues.INDEX_SEARCH_QUERY_SUGGESTION_MAX);
 
 		if (_querySuggestionMax <= 0) {
-			_querySuggestionMax =
-				_indexSearchPropsValues.getQuerySuggestionMax();
+			_querySuggestionMax = PropsValues.INDEX_SEARCH_QUERY_SUGGESTION_MAX;
 		}
 
 		return _querySuggestionMax;
@@ -447,7 +443,7 @@ public class SearchDisplayContext {
 
 		_queryIndexingEnabled = GetterUtil.getBoolean(
 			_portletPreferences.getValue("queryIndexingEnabled", null),
-			_indexSearchPropsValues.isQueryIndexingEnabled());
+			PropsValues.INDEX_SEARCH_QUERY_INDEXING_ENABLED);
 
 		return _queryIndexingEnabled;
 	}
@@ -459,7 +455,7 @@ public class SearchDisplayContext {
 
 		_querySuggestionEnabled = GetterUtil.getBoolean(
 			_portletPreferences.getValue("querySuggestionEnabled", null),
-			_indexSearchPropsValues.isQuerySuggestionEnabled());
+			PropsValues.INDEX_SEARCH_QUERY_SUGGESTION_ENABLED);
 
 		return _querySuggestionEnabled;
 	}
@@ -680,7 +676,6 @@ public class SearchDisplayContext {
 	private List<SearchFacet> _enabledSearchFacets;
 	private final Hits _hits;
 	private Boolean _includeSystemPortlets;
-	private final IndexSearchPropsValues _indexSearchPropsValues;
 	private final Keywords _keywords;
 	private final PortletPreferences _portletPreferences;
 	private final PortletURLFactory _portletURLFactory;
@@ -695,7 +690,6 @@ public class SearchDisplayContext {
 	private String _searchConfiguration;
 	private final SearchContainer<Document> _searchContainer;
 	private final SearchContext _searchContext;
-	private final SearchContextFactory _searchContextFactory;
 	private final SearchResultPreferences _searchResultPreferences;
 	private String _searchScopePreferenceString;
 	private final SummaryBuilderFactory _summaryBuilderFactory;

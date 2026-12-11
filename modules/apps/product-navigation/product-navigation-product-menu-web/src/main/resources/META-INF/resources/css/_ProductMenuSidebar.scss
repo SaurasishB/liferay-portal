@@ -45,15 +45,13 @@
 html#{$cadmin-selector} {
 	.cadmin.product-menu-sidebar {
 		--cadmin-c-slideout-sidebar-width: 280px;
-		--cadmin-c-slideout-transition-in: all 0.14s ease-out;
-		--cadmin-c-slideout-transition-out: all 0.14s ease-out;
 		--skeleton-shimmer-color: #{$cadmin-light-l1};
 
 		.c-slideout-start .sidebar-light.skeleton {
 			@include product-menu-sidebar-shimmer;
 
 			background-color: $cadmin-light-l1;
-			border-right: 0.5px solid $cadmin-secondary-l0;
+			border-right: 1px solid $cadmin-c-divider-color;
 			box-shadow: none;
 
 			.product-menu-sidebar-skeleton {
@@ -70,30 +68,13 @@ html#{$cadmin-selector} {
 			}
 		}
 
-		.nav[role='menu'] > li {
-			margin-top: 0.25rem;
-		}
-
-		.nav[role='menubar'] {
-			$row: 'li:not(:empty)';
-
-			> #{$row} + #{$row} {
-				margin-top: 0.25rem;
-			}
-
-			> #{$row} + #{$row}:has(> .collapse-icon),
-			> #{$row}:has(> .collapse-icon) + #{$row} {
-				margin-top: 0.5rem;
-			}
-		}
-
 		button.nav-link {
 			text-align: start;
 			width: 100%;
 		}
 
 		.pages-administration-link {
-			border-top: 1px solid $cadmin-secondary-l3;
+			border-top: 1px solid $cadmin-c-divider-color;
 			padding: 0.25rem 0;
 
 			a {

@@ -42,6 +42,19 @@ public class ViewTasksDisplayContextTest extends BaseDisplayContextTestCase {
 			PermissionCheckerMethodTestRule.INSTANCE);
 
 	@Test
+	public void testGetAPIURL() throws Exception {
+		String apiURL = ReflectionTestUtil.invoke(
+			_getSectionDisplayContext(getMockHttpServletRequest()), "getAPIURL",
+			new Class<?>[0]);
+
+		Assert.assertTrue(
+			apiURL,
+			apiURL.contains(
+				"&filter=(cmpProjectTask eq true or cmsTask eq true)&"));
+		Assert.assertTrue(apiURL, apiURL.endsWith("&sort=dateModified:desc"));
+	}
+
+	@Test
 	public void testGetFDSActionDropdownItems() throws Exception {
 		List<FDSActionDropdownItem> fdsActionDropdownItems =
 			ReflectionTestUtil.invoke(

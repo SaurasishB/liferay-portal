@@ -77,7 +77,6 @@ import com.liferay.journal.service.JournalArticleService;
 import com.liferay.journal.test.util.JournalTestUtil;
 import com.liferay.journal.util.JournalConverter;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
-import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
 import com.liferay.layout.page.template.test.util.DisplayPageTemplateTestUtil;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.petra.string.StringBundler;
@@ -1163,8 +1162,6 @@ public class StructuredContentResourceTest
 			List<StructuredContent> items =
 				(List<StructuredContent>)page.getItems();
 
-			Assert.assertEquals(items.toString(), 1, items.size());
-
 			StructuredContent structuredContent = items.get(0);
 
 			Assert.assertEquals(
@@ -1173,6 +1170,8 @@ public class StructuredContentResourceTest
 
 			structuredContentResource.deleteStructuredContent(
 				structuredContent.getId());
+
+			Assert.assertEquals(items.toString(), 1, items.size());
 		}
 		finally {
 			LocaleThreadLocal.setSiteDefaultLocale(currentLocale);
@@ -1183,8 +1182,8 @@ public class StructuredContentResourceTest
 		Map<String, String> localizedValues, String value, String w3cLanguageId,
 		Set<String> w3cLanguageIds) {
 
-		Assert.assertEquals(w3cLanguageIds, localizedValues.keySet());
 		Assert.assertEquals(value, localizedValues.get(w3cLanguageId));
+		Assert.assertEquals(w3cLanguageIds, localizedValues.keySet());
 	}
 
 	private void _assertLocalizedValues(
@@ -2034,8 +2033,6 @@ public class StructuredContentResourceTest
 		List<StructuredContent> items =
 			(List<StructuredContent>)page.getItems();
 
-		Assert.assertEquals(items.toString(), 1, items.size());
-
 		StructuredContent structuredContent = items.get(0);
 
 		Assert.assertEquals(
@@ -2044,6 +2041,8 @@ public class StructuredContentResourceTest
 
 		structuredContentResource.deleteStructuredContent(
 			structuredContent.getId());
+
+		Assert.assertEquals(items.toString(), 1, items.size());
 	}
 
 	private void _testGetSiteStructuredContentsPageByDefaultPriority()
@@ -2742,13 +2741,13 @@ public class StructuredContentResourceTest
 
 		relatedContents = getStructuredContent.getRelatedContents();
 
-		Assert.assertEquals(
-			Arrays.toString(relatedContents), 1, relatedContents.length);
-
 		RelatedContent relatedContent = relatedContents[0];
 
 		Assert.assertEquals(
 			Long.valueOf(_blogsEntry.getEntryId()), relatedContent.getId());
+
+		Assert.assertEquals(
+			Arrays.toString(relatedContents), 1, relatedContents.length);
 	}
 
 	private void _testGetStructuredContentWithRelatedContentsWithDeletedEntry()
@@ -2788,13 +2787,13 @@ public class StructuredContentResourceTest
 		RelatedContent[] relatedContents =
 			getStructuredContent.getRelatedContents();
 
-		Assert.assertEquals(
-			Arrays.toString(relatedContents), 1, relatedContents.length);
-
 		RelatedContent relatedContent = relatedContents[0];
 
 		Assert.assertEquals(
 			Long.valueOf(_blogsEntry.getEntryId()), relatedContent.getId());
+
+		Assert.assertEquals(
+			Arrays.toString(relatedContents), 1, relatedContents.length);
 	}
 
 	private void _testGetStructuredContentWithRoleAdministrator()
@@ -4152,10 +4151,6 @@ public class StructuredContentResourceTest
 
 	@Inject
 	private LayoutLocalService _layoutLocalService;
-
-	@Inject
-	private LayoutPageTemplateEntryLocalService
-		_layoutPageTemplateEntryLocalService;
 
 	private DDMStructure _localizedComplexDDMStructure;
 	private DDMStructure _localizedDDMStructure;

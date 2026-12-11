@@ -6,6 +6,7 @@
 package com.liferay.bulk.rest.internal.resource.v1_0;
 
 import com.liferay.bulk.rest.dto.v1_0.AddObjectToProjectBulkSelectionAction;
+import com.liferay.bulk.rest.dto.v1_0.ApplyDefaultValuesObjectBulkSelectionAction;
 import com.liferay.bulk.rest.dto.v1_0.AssignStructureDefaultWorkflowBulkSelectionAction;
 import com.liferay.bulk.rest.dto.v1_0.AssignToObjectBulkSelectionAction;
 import com.liferay.bulk.rest.dto.v1_0.BulkAction;
@@ -18,6 +19,7 @@ import com.liferay.bulk.rest.dto.v1_0.DeleteObjectBulkSelectionAction;
 import com.liferay.bulk.rest.dto.v1_0.DueDateObjectBulkSelectionAction;
 import com.liferay.bulk.rest.dto.v1_0.EditObjectCategoriesBulkSelectionAction;
 import com.liferay.bulk.rest.dto.v1_0.EditObjectTagsBulkSelectionAction;
+import com.liferay.bulk.rest.dto.v1_0.GeneratePIMProductVariantsBulkSelectionAction;
 import com.liferay.bulk.rest.dto.v1_0.MoveObjectBulkSelectionAction;
 import com.liferay.bulk.rest.dto.v1_0.PermissionObjectBulkSelectionAction;
 import com.liferay.bulk.rest.dto.v1_0.SelectionScope;
@@ -146,6 +148,15 @@ public class BulkActionResourceImpl extends BaseBulkActionResourceImpl {
 
 		BulkSelection<Object> bulkSelection =
 			bulkActionBulkSelectionFactory.create();
+
+		if (BulkAction.Type.GENERATE_PIM_PRODUCT_VARIANTS_BULK_SELECTION_ACTION.
+				equals(bulkAction.getType()) &&
+			(bulkSelection.getSize() != 1)) {
+
+			throw new BadRequestException(
+				"Generating PIM product variants is only supported with a " +
+					"single item");
+		}
 
 		if (bulkSelection.getSize() == 0) {
 			return new BulkActionTask();
@@ -429,6 +440,12 @@ public class BulkActionResourceImpl extends BaseBulkActionResourceImpl {
 			return _addObjectToProjectBulkSelectionAction;
 		}
 		else if (BulkAction.Type.
+					APPLY_DEFAULT_VALUES_OBJECT_BULK_SELECTION_ACTION.equals(
+						type)) {
+
+			return _applyDefaultValuesObjectBulkSelectionAction;
+		}
+		else if (BulkAction.Type.
 					ASSIGN_STRUCTURE_DEFAULT_WORKFLOW_BULK_SELECTION_ACTION.
 						equals(type)) {
 
@@ -497,6 +514,21 @@ public class BulkActionResourceImpl extends BaseBulkActionResourceImpl {
 					type)) {
 
 			return _expireObjectBulkSelectionAction;
+		}
+		else if (BulkAction.Type.
+					GENERATE_PIM_PRODUCT_VARIANTS_BULK_SELECTION_ACTION.equals(
+						type)) {
+
+			BulkSelectionAction<Object>
+				generatePIMProductVariantsBulkSelectionAction =
+					_generatePIMProductVariantsBulkSelectionActionSnapshot.
+						get();
+
+			if (generatePIMProductVariantsBulkSelectionAction == null) {
+				throw new UnsupportedOperationException();
+			}
+
+			return generatePIMProductVariantsBulkSelectionAction;
 		}
 		else if (BulkAction.Type.MOVE_OBJECT_BULK_SELECTION_ACTION.equals(
 					type)) {
@@ -575,6 +607,27 @@ public class BulkActionResourceImpl extends BaseBulkActionResourceImpl {
 			return hashMapWrapper.put(
 				"projectScopeKeys",
 				addObjectToProjectBulkSelectionAction.getProjectScopeKeys()
+			).build();
+		}
+		else if (BulkAction.Type.
+					APPLY_DEFAULT_VALUES_OBJECT_BULK_SELECTION_ACTION.equals(
+						type)) {
+
+			ApplyDefaultValuesObjectBulkSelectionAction
+				applyDefaultValuesObjectBulkSelectionAction =
+					(ApplyDefaultValuesObjectBulkSelectionAction)bulkAction;
+
+			return hashMapWrapper.put(
+				"overrideAll",
+				GetterUtil.getBoolean(
+					applyDefaultValuesObjectBulkSelectionAction.
+						getOverrideAll())
+			).put(
+				"previousDefaultValues",
+				GetterUtil.getString(
+					applyDefaultValuesObjectBulkSelectionAction.
+						getPreviousDefaultValues(),
+					"[]")
 			).build();
 		}
 		else if (BulkAction.Type.
@@ -707,6 +760,19 @@ public class BulkActionResourceImpl extends BaseBulkActionResourceImpl {
 					type)) {
 
 			return hashMapWrapper.build();
+		}
+		else if (BulkAction.Type.
+					GENERATE_PIM_PRODUCT_VARIANTS_BULK_SELECTION_ACTION.equals(
+						type)) {
+
+			GeneratePIMProductVariantsBulkSelectionAction
+				generatePIMProductVariantsBulkAction =
+					(GeneratePIMProductVariantsBulkSelectionAction)bulkAction;
+
+			return hashMapWrapper.put(
+				"objectFieldNames",
+				generatePIMProductVariantsBulkAction.getObjectFieldNames()
+			).build();
 		}
 		else if (BulkAction.Type.MOVE_OBJECT_BULK_SELECTION_ACTION.equals(
 					type)) {
@@ -1206,9 +1272,20 @@ public class BulkActionResourceImpl extends BaseBulkActionResourceImpl {
 			Snapshot.cast(BulkSelectionAction.class),
 			"(bulk.selection.action.key=assign.to.object)", true);
 	private static final EntityModel _entityModel = new BulkActionEntityModel();
+	private static final Snapshot<BulkSelectionAction<Object>>
+		_generatePIMProductVariantsBulkSelectionActionSnapshot = new Snapshot<>(
+			BulkActionResourceImpl.class,
+			Snapshot.cast(BulkSelectionAction.class),
+			"(bulk.selection.action.key=generate.pim.product.variants)", true);
 
 	@Reference(target = "(bulk.selection.action.key=add.object.to.project)")
 	private BulkSelectionAction<Object> _addObjectToProjectBulkSelectionAction;
+
+	@Reference(
+		target = "(bulk.selection.action.key=apply.default.values.object)"
+	)
+	private BulkSelectionAction<Object>
+		_applyDefaultValuesObjectBulkSelectionAction;
 
 	@Reference(
 		target = "(bulk.selection.action.key=assign.structure.default.workflow.object.definition)"

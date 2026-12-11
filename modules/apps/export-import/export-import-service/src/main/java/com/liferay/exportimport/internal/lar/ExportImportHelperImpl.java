@@ -299,7 +299,7 @@ public class ExportImportHelperImpl implements ExportImportHelper {
 				excludeDataAlwaysStaged, groupId);
 		}
 
-		if (FeatureFlagManagerUtil.isEnabled(companyId, "LPD-41307") &&
+		if (FeatureFlagManagerUtil.isEnabled(companyId, "LPD-57655") &&
 			_isSpaceDepotEntry(groupId)) {
 
 			return ListUtil.filter(
@@ -349,9 +349,7 @@ public class ExportImportHelperImpl implements ExportImportHelper {
 
 		StringBundler sb = new StringBundler((ancestorGroups.size() * 2) + 1);
 
-		Collections.reverse(ancestorGroups);
-
-		for (Group ancestorGroup : ancestorGroups) {
+		for (Group ancestorGroup : ancestorGroups.reversed()) {
 			sb.append(ancestorGroup.getDescriptiveName(locale));
 			sb.append(" / ");
 		}
@@ -892,7 +890,7 @@ public class ExportImportHelperImpl implements ExportImportHelper {
 				  group.getCompanyId(), "LPD-85946")) ||
 			 (group.isDepot() &&
 			  FeatureFlagManagerUtil.isEnabled(
-				  group.getCompanyId(), "LPD-41307"))) &&
+				  group.getCompanyId(), "LPD-57655"))) &&
 			group.isActive() && !group.isCMS() && !group.isStaged() &&
 			!group.isStagingGroup() &&
 			!stagingGroupHelper.isCompanyGroup(group)) {

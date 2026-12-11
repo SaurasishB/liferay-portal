@@ -143,6 +143,9 @@ if (Liferay.FeatureFlags['LPD-62272']) {
 		sections: [
 			'nodeInformation',
 			'aiHubAgentDefinition',
+			...(isAIHubInstance() && Liferay.FeatureFlags['LPD-115774']
+				? ['variables']
+				: []),
 			'connectionTimeout',
 		],
 		showDeleteButton: true,
@@ -153,6 +156,7 @@ if (Liferay.FeatureFlags['LPD-62272']) {
 		contents['ai-decision'] = {
 			sections: [
 				'nodeInformation',
+				...(Liferay.FeatureFlags['LPD-65213'] ? ['mcpServers'] : []),
 				'promptSummary',
 				...(Liferay.FeatureFlags['LPD-69628']
 					? ['modelSummary', 'parametersSummary']
@@ -187,6 +191,7 @@ if (Liferay.FeatureFlags['LPD-62272']) {
 		contents['llm'] = {
 			sections: [
 				'nodeInformation',
+				...(Liferay.FeatureFlags['LPD-65213'] ? ['mcpServers'] : []),
 				'promptSummary',
 				...(Liferay.FeatureFlags['LPD-69628']
 					? ['modelSummary', 'parametersSummary']

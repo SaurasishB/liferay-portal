@@ -33,7 +33,6 @@ import com.liferay.portal.kernel.model.UserGroupRole;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
-import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.GroupService;
@@ -473,15 +472,17 @@ public class GroupServiceTest {
 			TestPropsValues.getCompanyId(), null, null, groupParams,
 			QueryUtil.ALL_POS, QueryUtil.ALL_POS);
 
-		Assert.assertEquals(groups.toString(), 1, groups.size());
 		Assert.assertEquals(_group, groups.get(0));
+
+		Assert.assertEquals(groups.toString(), 1, groups.size());
 
 		Assert.assertEquals(1, _groupLocalService.getRoleGroupsCount(roleId));
 
 		groups = _groupLocalService.getRoleGroups(roleId);
 
-		Assert.assertEquals(groups.toString(), 1, groups.size());
 		Assert.assertEquals(_group, groups.get(0));
+
+		Assert.assertEquals(groups.toString(), 1, groups.size());
 	}
 
 	@Test
@@ -698,9 +699,10 @@ public class GroupServiceTest {
 			0, TestPropsValues.getCompanyId(), parentGroupId, true, size);
 
 		Assert.assertFalse(groups.isEmpty());
-		Assert.assertEquals(groups.toString(), size, groups.size());
 
-		Group lastGroup = groups.get(groups.size() - 1);
+		Group lastGroup = groups.getLast();
+
+		Assert.assertEquals(groups.toString(), size, groups.size());
 
 		groups = _groupService.getGtGroups(
 			lastGroup.getGroupId(), TestPropsValues.getCompanyId(),
@@ -1410,11 +1412,11 @@ public class GroupServiceTest {
 			TestPropsValues.getCompanyId(), parentGroupId, nameSearch, true,
 			QueryUtil.ALL_POS, QueryUtil.ALL_POS);
 
+		Assert.assertTrue(
+			actualGroups.toString(), actualGroups.containsAll(expectedGroups));
 		Assert.assertEquals(
 			actualGroups.toString(), expectedGroups.size(),
 			actualGroups.size());
-		Assert.assertTrue(
-			actualGroups.toString(), actualGroups.containsAll(expectedGroups));
 
 		Assert.assertEquals(
 			expectedGroups.size(),
@@ -1546,9 +1548,6 @@ public class GroupServiceTest {
 
 	@Inject
 	private AssetTagLocalService _assetTagLocalService;
-
-	@Inject
-	private ClassNameLocalService _classNameLocalService;
 
 	@Inject
 	private CompanyLocalService _companyLocalService;

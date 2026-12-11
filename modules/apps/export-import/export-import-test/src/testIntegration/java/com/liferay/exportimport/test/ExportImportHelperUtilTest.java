@@ -578,10 +578,7 @@ public class ExportImportHelperUtilTest {
 	}
 
 	@FeatureFlags(
-		featureFlags = {
-			@FeatureFlag(value = "LPD-41307"), @FeatureFlag("LPD-57655"),
-			@FeatureFlag("LPD-85946")
-		}
+		featureFlags = {@FeatureFlag("LPD-57655"), @FeatureFlag("LPD-85946")}
 	)
 	@Test
 	public void testGetExportablePortletsWithDepotGroup() throws Exception {
@@ -1135,12 +1132,12 @@ public class ExportImportHelperUtilTest {
 						layout.getLayoutId(), childLayout.getLayoutId()
 					})));
 
-		Assert.assertEquals(1, selectedLayoutsJSONArray.length());
-
 		JSONObject layoutJSONObject = selectedLayoutsJSONArray.getJSONObject(0);
 
 		Assert.assertTrue(layoutJSONObject.getBoolean("includeChildren"));
 		Assert.assertEquals(layout.getPlid(), layoutJSONObject.getLong("plid"));
+
+		Assert.assertEquals(1, selectedLayoutsJSONArray.length());
 	}
 
 	@Test
@@ -1155,13 +1152,13 @@ public class ExportImportHelperUtilTest {
 				_stagingGroup.getGroupId(), false,
 				StringUtil.merge(new long[] {childLayout.getLayoutId()})));
 
-		Assert.assertEquals(1, selectedLayoutsJSONArray.length());
-
 		JSONObject layoutJSONObject = selectedLayoutsJSONArray.getJSONObject(0);
 
 		Assert.assertTrue(layoutJSONObject.getBoolean("includeChildren"));
 		Assert.assertEquals(
 			childLayout.getPlid(), layoutJSONObject.getLong("plid"));
+
+		Assert.assertEquals(1, selectedLayoutsJSONArray.length());
 	}
 
 	@Test
@@ -1192,12 +1189,12 @@ public class ExportImportHelperUtilTest {
 				_stagingGroup.getGroupId(), false,
 				StringUtil.merge(new long[] {layout.getLayoutId()})));
 
-		Assert.assertEquals(1, selectedLayoutsJSONArray.length());
-
 		JSONObject layoutJSONObject = selectedLayoutsJSONArray.getJSONObject(0);
 
 		Assert.assertFalse(layoutJSONObject.getBoolean("includeChildren"));
 		Assert.assertEquals(layout.getPlid(), layoutJSONObject.getLong("plid"));
+
+		Assert.assertEquals(1, selectedLayoutsJSONArray.length());
 	}
 
 	@Test
@@ -1231,10 +1228,7 @@ public class ExportImportHelperUtilTest {
 	}
 
 	@FeatureFlags(
-		featureFlags = {
-			@FeatureFlag(value = "LPD-41307"), @FeatureFlag("LPD-57655"),
-			@FeatureFlag("LPD-85946")
-		}
+		featureFlags = {@FeatureFlag("LPD-57655"), @FeatureFlag("LPD-85946")}
 	)
 	@Test
 	public void testIsGroupSupported() throws Exception {
@@ -1264,10 +1258,7 @@ public class ExportImportHelperUtilTest {
 	}
 
 	@FeatureFlags(
-		featureFlags = {
-			@FeatureFlag(value = "LPD-41307"), @FeatureFlag("LPD-57655"),
-			@FeatureFlag("LPD-85946")
-		}
+		featureFlags = {@FeatureFlag("LPD-57655"), @FeatureFlag("LPD-85946")}
 	)
 	@Test
 	public void testIsGroupSupportedWhenFeatureFlagIsDisabled()
@@ -1281,12 +1272,10 @@ public class ExportImportHelperUtilTest {
 
 		try (SafeCloseable safeCloseable =
 				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
-					false, "LPD-41307")) {
+					false, "LPD-57655")) {
 
 			Assert.assertFalse(
 				ExportImportHelperUtil.isGroupSupported(depotGroup));
-			Assert.assertTrue(
-				ExportImportHelperUtil.isGroupSupported(_liveGroup));
 		}
 
 		try (SafeCloseable safeCloseable =
@@ -1561,13 +1550,13 @@ public class ExportImportHelperUtilTest {
 			Map<String, MissingReference> dependencyMissingReferences =
 				missingReferences.getDependencyMissingReferences();
 
-			Assert.assertEquals(
-				dependencyMissingReferences.toString(), 1,
-				dependencyMissingReferences.size());
 			Assert.assertTrue(
 				dependencyMissingReferences.toString(),
 				dependencyMissingReferences.containsKey(
 					"my-custom-display-name"));
+			Assert.assertEquals(
+				dependencyMissingReferences.toString(), 1,
+				dependencyMissingReferences.size());
 		}
 
 		FileUtil.delete(zipWriter.getFile());

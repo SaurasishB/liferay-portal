@@ -37,7 +37,6 @@ import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
-import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.CompanyTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -122,8 +121,6 @@ public class AccountRoleLocalServiceTest {
 			_accountRoleLocalService.getAccountRolesByAccountEntryIds(
 				new long[] {_accountEntry1.getAccountEntryId()});
 
-		Assert.assertEquals(accountRoles.toString(), 1, accountRoles.size());
-
 		accountRole = accountRoles.get(0);
 
 		Assert.assertEquals(name, accountRole.getRoleName());
@@ -132,6 +129,8 @@ public class AccountRoleLocalServiceTest {
 
 		Assert.assertEquals(AccountRole.class.getName(), role.getClassName());
 		Assert.assertEquals(accountRole.getAccountRoleId(), role.getClassPK());
+
+		Assert.assertEquals(accountRoles.toString(), 1, accountRoles.size());
 	}
 
 	@Test
@@ -685,9 +684,6 @@ public class AccountRoleLocalServiceTest {
 
 	@Inject
 	private ResourcePermissionLocalService _resourcePermissionLocalService;
-
-	@Inject
-	private RoleLocalService _roleLocalService;
 
 	@DeleteAfterTestRun
 	private final List<User> _users = new ArrayList<>();

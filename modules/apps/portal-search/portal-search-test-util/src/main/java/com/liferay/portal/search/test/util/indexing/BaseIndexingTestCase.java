@@ -34,18 +34,9 @@ import com.liferay.portal.search.aggregation.pipeline.PipelineAggregation;
 import com.liferay.portal.search.document.DocumentBuilder;
 import com.liferay.portal.search.document.DocumentBuilderFactory;
 import com.liferay.portal.search.engine.adapter.SearchEngineAdapter;
-import com.liferay.portal.search.filter.ComplexQueryPartBuilderFactory;
-import com.liferay.portal.search.highlight.FieldConfigBuilderFactory;
-import com.liferay.portal.search.highlight.HighlightBuilderFactory;
 import com.liferay.portal.search.internal.aggregation.AggregationsImpl;
-import com.liferay.portal.search.internal.filter.ComplexQueryPartBuilderFactoryImpl;
-import com.liferay.portal.search.internal.highlight.FieldConfigBuilderFactoryImpl;
-import com.liferay.portal.search.internal.highlight.HighlightBuilderFactoryImpl;
 import com.liferay.portal.search.internal.legacy.searcher.SearchRequestBuilderImpl;
-import com.liferay.portal.search.internal.legacy.searcher.SearchResponseBuilderImpl;
-import com.liferay.portal.search.internal.rescore.RescoreBuilderFactoryImpl;
 import com.liferay.portal.search.internal.sort.SortsImpl;
-import com.liferay.portal.search.rescore.RescoreBuilderFactory;
 import com.liferay.portal.search.searcher.SearchRequestBuilder;
 import com.liferay.portal.search.searcher.SearchResponse;
 import com.liferay.portal.search.searcher.SearchResponseBuilder;
@@ -308,15 +299,6 @@ public abstract class BaseIndexingTestCase {
 	protected final AggregationFixture aggregationFixture =
 		new AggregationFixture();
 	protected final Aggregations aggregations = new AggregationsImpl();
-	protected final ComplexQueryPartBuilderFactory
-		complexQueryPartBuilderFactory =
-			new ComplexQueryPartBuilderFactoryImpl();
-	protected final FieldConfigBuilderFactory fieldConfigBuilderFactory =
-		new FieldConfigBuilderFactoryImpl();
-	protected final HighlightBuilderFactory highlightBuilderFactory =
-		new HighlightBuilderFactoryImpl();
-	protected final RescoreBuilderFactory rescoreBuilderFactory =
-		new RescoreBuilderFactoryImpl();
 	protected final Sorts sorts = new SortsImpl();
 
 	protected class IndexingTestHelper {
@@ -394,7 +376,7 @@ public abstract class BaseIndexingTestCase {
 				_searchContext, _getQuery());
 
 			SearchResponseBuilder searchResponseBuilder =
-				new SearchResponseBuilderImpl(_searchContext);
+				new SearchResponseBuilder(_searchContext);
 
 			_searchResponse = searchResponseBuilder.build();
 		}
@@ -404,7 +386,7 @@ public abstract class BaseIndexingTestCase {
 				_searchContext, _getQuery());
 
 			SearchResponseBuilder searchResponseBuilder =
-				new SearchResponseBuilderImpl(_searchContext);
+				new SearchResponseBuilder(_searchContext);
 
 			_searchResponse = searchResponseBuilder.build();
 

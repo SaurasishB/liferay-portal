@@ -22,7 +22,6 @@ import com.liferay.frontend.data.set.internal.filter.FDSFilterRegistryImpl;
 import com.liferay.frontend.data.set.internal.filter.SelectionFDSFilterContextContributor;
 import com.liferay.frontend.data.set.internal.url.FDSAPIURLResolverRegistryImpl;
 import com.liferay.frontend.data.set.internal.view.cards.CardsFDSViewContextContributor;
-import com.liferay.frontend.data.set.internal.view.cards.FDSCardSchemaBuilderImpl;
 import com.liferay.frontend.data.set.internal.view.list.ListFDSViewContextContributor;
 import com.liferay.frontend.data.set.internal.view.table.FDSTableSchemaBuilderImpl;
 import com.liferay.frontend.data.set.internal.view.table.TableFDSViewContextContributor;
@@ -37,7 +36,6 @@ import com.liferay.frontend.data.set.view.FDSView;
 import com.liferay.frontend.data.set.view.FDSViewContextContributor;
 import com.liferay.frontend.data.set.view.cards.BaseCardsFDSView;
 import com.liferay.frontend.data.set.view.cards.FDSCardSchema;
-import com.liferay.frontend.data.set.view.cards.FDSCardSchemaBuilder;
 import com.liferay.frontend.data.set.view.list.BaseListFDSView;
 import com.liferay.frontend.data.set.view.table.BaseTableFDSView;
 import com.liferay.frontend.data.set.view.table.FDSTableSchema;
@@ -51,6 +49,7 @@ import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMapFactory
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.ListUtil;
@@ -1230,6 +1229,38 @@ public class SystemFDSSerializerTest extends BaseFDSSerializerTestCase {
 	}
 
 	@Test
+	public void testSerializeShowColumnsVisibility() throws Exception {
+		String fdsName = RandomTestUtil.randomString();
+
+		_registerServices(
+			_registerSystemFDSEntry(
+				SystemFDSEntryFactory.create(
+					FDS_NAMES[0]
+				).withShowColumnsVisibility(
+					false
+				)),
+			_registerSystemFDSEntry(
+				SystemFDSEntryFactory.create(
+					FDS_NAMES[1]
+				).withShowColumnsVisibility(
+					true
+				)),
+			_registerSystemFDSEntry(fdsName));
+
+		Assert.assertFalse(
+			systemFDSSerializer.serializeShowColumnsVisibility(
+				FDS_NAMES[0], httpServletRequest));
+		Assert.assertTrue(
+			systemFDSSerializer.serializeShowColumnsVisibility(
+				FDS_NAMES[1], httpServletRequest));
+		Assert.assertTrue(
+			systemFDSSerializer.serializeShowColumnsVisibility(
+				fdsName, httpServletRequest));
+
+		_unregisterServices();
+	}
+
+	@Test
 	public void testSerializeShowPagination() throws Exception {
 		_registerServices(
 			_registerSystemFDSEntry(
@@ -1446,10 +1477,8 @@ public class SystemFDSSerializerTest extends BaseFDSSerializerTestCase {
 
 			@Override
 			public FDSCardSchema getFDSCardSchema(Locale locale) {
-				FDSCardSchemaBuilder fdsCardSchemaBuilder =
-					new FDSCardSchemaBuilderImpl();
-
-				return fdsCardSchemaBuilder.add(
+				return new FDSCardSchema.Builder(
+				).add(
 					DISPLAY_TYPE_KEYS[0], DISPLAY_TYPE_VALUES[0]
 				).add(
 					DISPLAY_TYPE_KEYS[1],
@@ -2014,6 +2043,16 @@ public class SystemFDSSerializerTest extends BaseFDSSerializerTestCase {
 					}
 
 					@Override
+					public boolean getShowColumnsVisibility() {
+						if (_showColumnsVisibility == null) {
+							return SystemFDSEntry.super.
+								getShowColumnsVisibility();
+						}
+
+						return _showColumnsVisibility;
+					}
+
+					@Override
 					public boolean getShowPagination() {
 						return _showPagination;
 					}
@@ -2087,6 +2126,14 @@ public class SystemFDSSerializerTest extends BaseFDSSerializerTestCase {
 			return this;
 		}
 
+		public SystemFDSEntryWrapper withShowColumnsVisibility(
+			boolean showColumnsVisibility) {
+
+			_showColumnsVisibility = showColumnsVisibility;
+
+			return this;
+		}
+
 		public SystemFDSEntryWrapper withShowPagination(
 			boolean showPagination) {
 
@@ -2117,6 +2164,7 @@ public class SystemFDSSerializerTest extends BaseFDSSerializerTestCase {
 		private String _propsTransformer;
 		private boolean _searchAsYouType;
 		private boolean _searchSuggestionsEnabled;
+		private Boolean _showColumnsVisibility;
 		private boolean _showPagination = true;
 		private boolean _showSearch;
 		private boolean _snapshotsEnabled;

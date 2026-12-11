@@ -9,6 +9,7 @@ import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.depot.constants.DepotConstants;
 import com.liferay.depot.model.DepotEntry;
 import com.liferay.depot.service.DepotEntryLocalService;
+import com.liferay.document.library.kernel.model.DLFileEntry;
 import com.liferay.fragment.configuration.FragmentServiceConfiguration;
 import com.liferay.fragment.constants.FragmentConstants;
 import com.liferay.fragment.constants.FragmentExportImportConstants;
@@ -35,12 +36,18 @@ import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.portletfilerepository.PortletFileRepositoryUtil;
 import com.liferay.portal.kernel.repository.model.FileEntry;
+import com.liferay.portal.kernel.search.Field;
+import com.liferay.portal.kernel.search.Hits;
+import com.liferay.portal.kernel.search.Indexer;
+import com.liferay.portal.kernel.search.IndexerRegistryUtil;
+import com.liferay.portal.kernel.search.SearchContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.SearchContextTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.ArrayUtil;
@@ -54,6 +61,7 @@ import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.URLUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.zip.ZipWriter;
+import com.liferay.portal.search.test.util.DocumentsAssert;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
@@ -64,6 +72,7 @@ import java.io.InputStream;
 import java.net.URL;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
@@ -142,9 +151,6 @@ public class FragmentsImporterTest {
 			_fragmentCollectionLocalService.getFragmentCollections(
 				_group.getGroupId(), QueryUtil.ALL_POS, QueryUtil.ALL_POS);
 
-		Assert.assertEquals(
-			fragmentCollections.toString(), 1, fragmentCollections.size());
-
 		FragmentCollection fragmentCollection = fragmentCollections.get(0);
 
 		List<FragmentEntry> fragmentEntries =
@@ -152,6 +158,9 @@ public class FragmentsImporterTest {
 				fragmentCollection.getFragmentCollectionId());
 
 		Assert.assertFalse(fragmentEntries.isEmpty());
+
+		Assert.assertEquals(
+			fragmentCollections.toString(), 1, fragmentCollections.size());
 	}
 
 	@Test
@@ -176,9 +185,6 @@ public class FragmentsImporterTest {
 			_fragmentCollectionLocalService.getFragmentCollections(
 				_group.getGroupId(), QueryUtil.ALL_POS, QueryUtil.ALL_POS);
 
-		Assert.assertEquals(
-			fragmentCollections.toString(), 1, fragmentCollections.size());
-
 		FragmentCollection fragmentCollection = fragmentCollections.get(0);
 
 		List<FragmentEntry> filteredFragmentEntries = ListUtil.filter(
@@ -186,10 +192,6 @@ public class FragmentsImporterTest {
 				fragmentCollection.getFragmentCollectionId()),
 			fragmentEntry -> Objects.equals(
 				fragmentEntry.getName(), "Fragment With Field Sets"));
-
-		Assert.assertEquals(
-			filteredFragmentEntries.toString(), 1,
-			filteredFragmentEntries.size());
 
 		FragmentEntry fragmentEntry = filteredFragmentEntries.get(0);
 
@@ -204,6 +206,13 @@ public class FragmentsImporterTest {
 		Assert.assertEquals(
 			"{SimpleInputField} from @liferay/fragment-impl/api",
 			fieldSetJSONObject.getString("customComponentModule"));
+
+		Assert.assertEquals(
+			filteredFragmentEntries.toString(), 1,
+			filteredFragmentEntries.size());
+
+		Assert.assertEquals(
+			fragmentCollections.toString(), 1, fragmentCollections.size());
 	}
 
 	@Test
@@ -273,10 +282,6 @@ public class FragmentsImporterTest {
 			_fragmentCollectionLocalService.getFragmentCollections(
 				CompanyConstants.SYSTEM, QueryUtil.ALL_POS, QueryUtil.ALL_POS);
 
-		Assert.assertEquals(
-			fragmentCollections.toString(), initialFragmentCollectionsCount + 1,
-			fragmentCollections.size());
-
 		FragmentCollection fragmentCollection = fragmentCollections.get(0);
 
 		List<FragmentEntry> fragmentEntries =
@@ -284,6 +289,10 @@ public class FragmentsImporterTest {
 				fragmentCollection.getFragmentCollectionId());
 
 		Assert.assertFalse(fragmentEntries.isEmpty());
+
+		Assert.assertEquals(
+			fragmentCollections.toString(), initialFragmentCollectionsCount + 1,
+			fragmentCollections.size());
 	}
 
 	@Test
@@ -336,7 +345,7 @@ public class FragmentsImporterTest {
 	}
 
 	@Test
-	@TestInfo("LPD-83633")
+	@TestInfo({"LPD-83633", "LPD-119806"})
 	public void testImportFragmentEntriesWithFolderResources()
 		throws Exception {
 
@@ -387,9 +396,6 @@ public class FragmentsImporterTest {
 			_fragmentCollectionLocalService.getFragmentCollections(
 				_group.getGroupId(), QueryUtil.ALL_POS, QueryUtil.ALL_POS);
 
-		Assert.assertEquals(
-			fragmentCollections.toString(), 1, fragmentCollections.size());
-
 		FragmentCollection fragmentCollection = fragmentCollections.get(0);
 
 		List<FragmentEntry> filteredFragmentEntries = ListUtil.filter(
@@ -398,13 +404,16 @@ public class FragmentsImporterTest {
 			fragmentEntry -> Objects.equals(
 				fragmentEntry.getName(), "Fragment With Icon"));
 
+		FragmentEntry headingFragmentEntry = filteredFragmentEntries.get(0);
+
+		Assert.assertEquals("heading", headingFragmentEntry.getIcon());
+
 		Assert.assertEquals(
 			filteredFragmentEntries.toString(), 1,
 			filteredFragmentEntries.size());
 
-		FragmentEntry headingFragmentEntry = filteredFragmentEntries.get(0);
-
-		Assert.assertEquals("heading", headingFragmentEntry.getIcon());
+		Assert.assertEquals(
+			fragmentCollections.toString(), 1, fragmentCollections.size());
 	}
 
 	@Test
@@ -428,13 +437,13 @@ public class FragmentsImporterTest {
 				fragmentEntry.getName(),
 				"Fragment With Invalid Configuration"));
 
-		Assert.assertEquals(
-			filteredFragmentEntries.toString(), 1,
-			filteredFragmentEntries.size());
-
 		FragmentEntry fragmentEntry = filteredFragmentEntries.get(0);
 
 		Assert.assertTrue(fragmentEntry.isDraft());
+
+		Assert.assertEquals(
+			filteredFragmentEntries.toString(), 1,
+			filteredFragmentEntries.size());
 	}
 
 	@Test
@@ -455,13 +464,13 @@ public class FragmentsImporterTest {
 			fragmentEntry -> Objects.equals(
 				fragmentEntry.getName(), "Fragment With Invalid HTML"));
 
-		Assert.assertEquals(
-			filteredFragmentEntries.toString(), 1,
-			filteredFragmentEntries.size());
-
 		FragmentEntry fragmentEntry = filteredFragmentEntries.get(0);
 
 		Assert.assertTrue(fragmentEntry.isDraft());
+
+		Assert.assertEquals(
+			filteredFragmentEntries.toString(), 1,
+			filteredFragmentEntries.size());
 	}
 
 	@Test
@@ -477,10 +486,6 @@ public class FragmentsImporterTest {
 					fragmentsImporterResultEntry.getName(),
 					"React Fragment With Invalid Configuration"));
 
-		Assert.assertEquals(
-			filteredFragmentsImporterResultEntries.toString(), 1,
-			filteredFragmentsImporterResultEntries.size());
-
 		FragmentsImporterResultEntry fragmentsImporterResultEntry =
 			filteredFragmentsImporterResultEntries.get(0);
 
@@ -490,6 +495,10 @@ public class FragmentsImporterTest {
 		Assert.assertEquals(
 			FragmentsImporterResultEntry.Type.FRAGMENT,
 			fragmentsImporterResultEntry.getType());
+
+		Assert.assertEquals(
+			filteredFragmentsImporterResultEntries.toString(), 1,
+			filteredFragmentsImporterResultEntries.size());
 	}
 
 	@Test
@@ -512,9 +521,6 @@ public class FragmentsImporterTest {
 			_fragmentCollectionLocalService.getFragmentCollections(
 				_group.getGroupId(), QueryUtil.ALL_POS, QueryUtil.ALL_POS);
 
-		Assert.assertEquals(
-			fragmentCollections.toString(), 1, fragmentCollections.size());
-
 		FragmentCollection fragmentCollection = fragmentCollections.get(0);
 
 		List<FragmentEntry> filteredFragmentEntries = ListUtil.filter(
@@ -524,6 +530,9 @@ public class FragmentsImporterTest {
 				fragmentEntry.getName(), "Fragment One"));
 
 		FragmentEntry filteredFragmentEntry = filteredFragmentEntries.get(0);
+
+		Assert.assertEquals(
+			fragmentCollections.toString(), 1, fragmentCollections.size());
 
 		String fragmentEntryKey = "fragment-one";
 
@@ -545,9 +554,6 @@ public class FragmentsImporterTest {
 			_fragmentCollectionLocalService.getFragmentCollections(
 				_group.getGroupId(), QueryUtil.ALL_POS, QueryUtil.ALL_POS);
 
-		Assert.assertEquals(
-			fragmentCollections.toString(), 1, fragmentCollections.size());
-
 		fragmentCollection = fragmentCollections.get(0);
 
 		filteredFragmentEntries = ListUtil.filter(
@@ -556,14 +562,17 @@ public class FragmentsImporterTest {
 			fragmentEntry -> Objects.equals(
 				fragmentEntry.getName(), "Fragment One Updated"));
 
-		Assert.assertEquals(
-			filteredFragmentEntries.toString(), 1,
-			filteredFragmentEntries.size());
-
 		filteredFragmentEntry = filteredFragmentEntries.get(0);
 
 		Assert.assertEquals(
 			fragmentEntryKey, filteredFragmentEntry.getFragmentEntryKey());
+
+		Assert.assertEquals(
+			filteredFragmentEntries.toString(), 1,
+			filteredFragmentEntries.size());
+
+		Assert.assertEquals(
+			fragmentCollections.toString(), 1, fragmentCollections.size());
 	}
 
 	@Test
@@ -723,9 +732,9 @@ public class FragmentsImporterTest {
 
 		List<FileEntry> fileEntries = fragmentCollection.getResources();
 
-		Assert.assertEquals(fileEntries.toString(), 1, fileEntries.size());
-
 		FileEntry fileEntry = fileEntries.get(0);
+
+		Assert.assertEquals(fileEntries.toString(), 1, fileEntries.size());
 
 		_fragmentsImporter.importFragmentEntries(
 			_user.getUserId(), _group.getGroupId(), 0, _resourcesFile,
@@ -733,12 +742,12 @@ public class FragmentsImporterTest {
 
 		fileEntries = fragmentCollection.getResources();
 
-		Assert.assertEquals(fileEntries.toString(), 1, fileEntries.size());
-
 		FileEntry reimportedFileEntry = fileEntries.get(0);
 
 		Assert.assertEquals(
 			fileEntry.getFileEntryId(), reimportedFileEntry.getFileEntryId());
+
+		Assert.assertEquals(fileEntries.toString(), 1, fileEntries.size());
 
 		List<FragmentEntry> fragmentEntries =
 			_fragmentEntryLocalService.getFragmentEntries(
@@ -797,17 +806,15 @@ public class FragmentsImporterTest {
 
 			List<FileEntry> resources = fragmentCollection.getResources();
 
-			Assert.assertEquals(resources.toString(), 1, resources.size());
-
 			FileEntry originalFileEntry = resources.get(0);
+
+			Assert.assertEquals(resources.toString(), 1, resources.size());
 
 			_fragmentsImporter.importFragmentEntries(
 				_user.getUserId(), _group.getGroupId(), 0, _resourcesFile,
 				FragmentsImportStrategy.OVERWRITE, false);
 
 			resources = fragmentCollection.getResources();
-
-			Assert.assertEquals(resources.toString(), 1, resources.size());
 
 			FileEntry reimportedFileEntry = resources.get(0);
 
@@ -819,6 +826,8 @@ public class FragmentsImporterTest {
 			Assert.assertEquals(
 				originalFileEntry.getFileEntryId(),
 				reimportedFileEntry.getFileEntryId());
+
+			Assert.assertEquals(resources.toString(), 1, resources.size());
 		}
 	}
 
@@ -841,9 +850,6 @@ public class FragmentsImporterTest {
 			_fragmentCollectionLocalService.getFragmentCollections(
 				_group.getGroupId(), QueryUtil.ALL_POS, QueryUtil.ALL_POS);
 
-		Assert.assertEquals(
-			fragmentCollections.toString(), 1, fragmentCollections.size());
-
 		FragmentCollection fragmentCollection = fragmentCollections.get(0);
 
 		List<FragmentEntry> filteredFragmentEntries = ListUtil.filter(
@@ -851,10 +857,6 @@ public class FragmentsImporterTest {
 				fragmentCollection.getFragmentCollectionId()),
 			fragmentEntry -> Objects.equals(
 				fragmentEntry.getName(), "Input Fragment With Type Options"));
-
-		Assert.assertEquals(
-			filteredFragmentEntries.toString(), 1,
-			filteredFragmentEntries.size());
 
 		FragmentEntry fragmentEntry = filteredFragmentEntries.get(0);
 
@@ -866,11 +868,19 @@ public class FragmentsImporterTest {
 		JSONArray jsonArray = jsonObject.getJSONArray("fieldTypes");
 
 		Assert.assertNotNull(jsonArray);
-		Assert.assertEquals(1, jsonArray.length());
 
 		String fieldType = jsonArray.getString(0);
 
 		Assert.assertEquals("string", fieldType);
+
+		Assert.assertEquals(1, jsonArray.length());
+
+		Assert.assertEquals(
+			filteredFragmentEntries.toString(), 1,
+			filteredFragmentEntries.size());
+
+		Assert.assertEquals(
+			fragmentCollections.toString(), 1, fragmentCollections.size());
 	}
 
 	@Test
@@ -887,10 +897,6 @@ public class FragmentsImporterTest {
 					fragmentsImporterResultEntry.getName(),
 					"Fragment./Composition"));
 
-		Assert.assertEquals(
-			filteredFragmentsImporterResultEntries.toString(), 1,
-			filteredFragmentsImporterResultEntries.size());
-
 		FragmentsImporterResultEntry fragmentsImporterResultEntry =
 			filteredFragmentsImporterResultEntries.get(0);
 
@@ -900,6 +906,10 @@ public class FragmentsImporterTest {
 		Assert.assertEquals(
 			FragmentsImporterResultEntry.Type.COMPOSITION,
 			fragmentsImporterResultEntry.getType());
+
+		Assert.assertEquals(
+			filteredFragmentsImporterResultEntries.toString(), 1,
+			filteredFragmentsImporterResultEntries.size());
 	}
 
 	private void _addFragmentEntryType(JSONObject jsonObject) {
@@ -963,6 +973,29 @@ public class FragmentsImporterTest {
 				fragmentsImporterResultEntry.toString(), type,
 				fragmentsImporterResultEntry.getType());
 		}
+	}
+
+	private void _assertSearchableFileEntries(
+			Collection<FileEntry> fileEntries, long groupId)
+		throws Exception {
+
+		SearchContext searchContext = SearchContextTestUtil.getSearchContext(
+			groupId);
+
+		searchContext.setFolderIds(
+			TransformUtil.transformToLongArray(
+				fileEntries, FileEntry::getFolderId));
+
+		Indexer<DLFileEntry> indexer = IndexerRegistryUtil.nullSafeGetIndexer(
+			DLFileEntry.class);
+
+		Hits hits = indexer.search(searchContext);
+
+		DocumentsAssert.assertValuesIgnoreRelevance(
+			String.valueOf(hits), hits.getDocs(), Field.ENTRY_CLASS_PK,
+			TransformUtil.transform(
+				fileEntries,
+				fileEntry -> String.valueOf(fileEntry.getFileEntryId())));
 	}
 
 	private void _deleteFragmentCollections(
@@ -1156,10 +1189,6 @@ public class FragmentsImporterTest {
 		Map<String, FileEntry> resourcesMap =
 			fragmentCollection.getResourcesMap();
 
-		Assert.assertEquals(
-			resourcesMap.toString(), expectedResourcesMap.size(),
-			resourcesMap.size());
-
 		for (Map.Entry<String, String> entry :
 				expectedResourcesMap.entrySet()) {
 
@@ -1168,6 +1197,12 @@ public class FragmentsImporterTest {
 			Assert.assertNotNull(fileEntry);
 			Assert.assertEquals(entry.getValue(), fileEntry.getTitle());
 		}
+
+		Assert.assertEquals(
+			resourcesMap.toString(), expectedResourcesMap.size(),
+			resourcesMap.size());
+		_assertSearchableFileEntries(
+			resourcesMap.values(), _group.getGroupId());
 	}
 
 	private void _testImportFragmentEntriesWithFolderResources(

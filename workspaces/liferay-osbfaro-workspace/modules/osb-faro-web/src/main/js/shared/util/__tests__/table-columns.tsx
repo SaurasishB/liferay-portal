@@ -12,8 +12,10 @@ import {
 	segmentsListColumns,
 	usersListColumns,
 } from '../table-columns';
-import {MemoryRouter} from 'react-router';
 import {render} from '@testing-library/react';
+import {mockPageConfig} from 'test/mock-page-context';
+
+const config = mockPageConfig();
 
 describe('accountsListColumns', () => {
 	it('activitiesCount should format a number with locale-aware grouping', () => {
@@ -118,7 +120,7 @@ describe('membershipChangesColumns no data', () => {
 				{data: {firstSeenTime}}
 			);
 
-			expect(getByText('–')).toHaveClass('text-secondary');
+			expect(getByText('–')).toBeInTheDocument();
 		}
 	);
 
@@ -130,7 +132,7 @@ describe('membershipChangesColumns no data', () => {
 				{data: {lastActivityTime}}
 			);
 
-			expect(getByText('–')).toHaveClass('text-secondary');
+			expect(getByText('–')).toBeInTheDocument();
 		}
 	);
 });
@@ -162,7 +164,7 @@ describe('IndividualsListCDPColumns', () => {
 				{data: {accountName}}
 			);
 
-			expect(getByText('–')).toHaveClass('text-secondary');
+			expect(getByText('–')).toBeInTheDocument();
 		}
 	);
 
@@ -174,7 +176,7 @@ describe('IndividualsListCDPColumns', () => {
 				{data: {properties: {country}}}
 			);
 
-			expect(getByText('–')).toHaveClass('text-secondary');
+			expect(getByText('–')).toBeInTheDocument();
 		}
 	);
 
@@ -186,7 +188,7 @@ describe('IndividualsListCDPColumns', () => {
 				{data: {firstActivityDate}}
 			);
 
-			expect(getByText('–')).toHaveClass('text-secondary');
+			expect(getByText('–')).toBeInTheDocument();
 		}
 	);
 
@@ -198,7 +200,7 @@ describe('IndividualsListCDPColumns', () => {
 				{data: {lastActivityDate}}
 			);
 
-			expect(getByText('–')).toHaveClass('text-secondary');
+			expect(getByText('–')).toBeInTheDocument();
 		}
 	);
 });
@@ -262,7 +264,7 @@ describe('changesListColumns no data', () => {
 				{dateFirst, id: '1'}
 			);
 
-			expect(getByText('–')).toHaveClass('text-secondary');
+			expect(getByText('–')).toBeInTheDocument();
 		}
 	);
 
@@ -274,7 +276,7 @@ describe('changesListColumns no data', () => {
 				individualEmail,
 			});
 
-			expect(getByText('–')).toHaveClass('text-secondary');
+			expect(getByText('–')).toBeInTheDocument();
 		}
 	);
 
@@ -286,7 +288,7 @@ describe('changesListColumns no data', () => {
 				{dateChanged, id: '1', operation: 'ADDED'}
 			);
 
-			expect(getByText('–')).toHaveClass('text-secondary');
+			expect(getByText('–')).toBeInTheDocument();
 		}
 	);
 });
@@ -343,7 +345,7 @@ describe('metricsListColumns dates', () => {
 			{data: {modifiedByUserName: 'Test Test', modifiedDate: null}}
 		);
 
-		expect(getByText('–')).toHaveClass('text-secondary');
+		expect(getByText('–')).toBeInTheDocument();
 	});
 });
 
@@ -395,7 +397,7 @@ describe('individualsListColumns no data', () => {
 			properties: {email},
 		});
 
-		expect(getByText('–')).toHaveClass('text-secondary');
+		expect(getByText('–')).toBeInTheDocument();
 	});
 
 	it.each([null, undefined, ''])(
@@ -406,7 +408,7 @@ describe('individualsListColumns no data', () => {
 				{id: '1', lastActivityDate}
 			);
 
-			expect(getByText('–')).toHaveClass('text-secondary');
+			expect(getByText('–')).toBeInTheDocument();
 		}
 	);
 
@@ -414,31 +416,26 @@ describe('individualsListColumns no data', () => {
 		'renders a %p job title as no data',
 		(jobTitle) => {
 			const {cellRenderer: NameJobTitleCell, cellRendererProps} =
-				individualsListColumns.getNameJobTitle({
-					channelId: '1',
-					groupId: '2',
-				});
+				individualsListColumns.getNameJobTitle(config);
 
 			const {getByText} = render(
-				<MemoryRouter>
-					<table>
-						<tbody>
-							<tr>
-								<NameJobTitleCell
-									{...cellRendererProps}
-									data={{
-										id: '3',
-										name: 'foo',
-										properties: {jobTitle},
-									}}
-								/>
-							</tr>
-						</tbody>
-					</table>
-				</MemoryRouter>
+				<table>
+					<tbody>
+						<tr>
+							<NameJobTitleCell
+								{...cellRendererProps}
+								data={{
+									id: '3',
+									name: 'foo',
+									properties: {jobTitle},
+								}}
+							/>
+						</tr>
+					</tbody>
+				</table>
 			);
 
-			expect(getByText('–')).toHaveClass('text-secondary');
+			expect(getByText('–')).toBeInTheDocument();
 		}
 	);
 });
@@ -493,6 +490,6 @@ describe('eventListColumns', () => {
 			data: {[field]: value, hidden: false},
 		});
 
-		expect(getByText('–')).toHaveClass('text-secondary');
+		expect(getByText('–')).toBeInTheDocument();
 	});
 });

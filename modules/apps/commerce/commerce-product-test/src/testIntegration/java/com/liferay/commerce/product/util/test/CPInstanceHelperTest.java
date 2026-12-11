@@ -23,7 +23,6 @@ import com.liferay.commerce.product.service.CPDefinitionLocalService;
 import com.liferay.commerce.product.service.CPDefinitionOptionRelLocalService;
 import com.liferay.commerce.product.service.CPInstanceLocalService;
 import com.liferay.commerce.product.service.CPOptionLocalService;
-import com.liferay.commerce.product.service.CommerceCatalogLocalService;
 import com.liferay.commerce.product.test.util.CPTestUtil;
 import com.liferay.commerce.product.type.simple.constants.SimpleCPTypeConstants;
 import com.liferay.commerce.test.util.CommerceTestUtil;
@@ -198,9 +197,6 @@ public class CPInstanceHelperTest {
 				WorkflowConstants.STATUS_APPROVED, QueryUtil.ALL_POS,
 				QueryUtil.ALL_POS, null);
 
-		Assert.assertEquals(
-			"Product instance count", 1, cpDefinitionInstances.size());
-
 		CPInstance fetchCPInstance = _cpInstanceHelper.fetchCPInstance(
 			cpDefinition.getCPDefinitionId(),
 			_getSerializedFormFieldValues(cpInstanceA));
@@ -221,6 +217,9 @@ public class CPInstanceHelperTest {
 					cpDefinition.getCPDefinitionId(),
 					deletedCPInstanceFormFieldSerializedValue));
 		}
+
+		Assert.assertEquals(
+			"Product instance count", 1, cpDefinitionInstances.size());
 	}
 
 	@Test
@@ -258,10 +257,10 @@ public class CPInstanceHelperTest {
 				WorkflowConstants.STATUS_APPROVED, QueryUtil.ALL_POS,
 				QueryUtil.ALL_POS, null);
 
+		CPInstance expectedCPInstance = cpDefinitionInstances.get(0);
+
 		Assert.assertEquals(
 			"Approved instances count", 1, cpDefinitionInstances.size());
-
-		CPInstance expectedCPInstance = cpDefinitionInstances.get(0);
 
 		CPInstance fetchCPInstance = _cpInstanceHelper.fetchCPInstance(
 			cpDefinition.getCPDefinitionId(), StringPool.BLANK);
@@ -348,11 +347,11 @@ public class CPInstanceHelperTest {
 				WorkflowConstants.STATUS_APPROVED, QueryUtil.ALL_POS,
 				QueryUtil.ALL_POS, null);
 
+		CPInstance cpInstance = approvedCPDefinitionInstances.get(0);
+
 		Assert.assertEquals(
 			"Product approved instances count", 1,
 			approvedCPDefinitionInstances.size());
-
-		CPInstance cpInstance = approvedCPDefinitionInstances.get(0);
 
 		CPInstance defaultCPInstance = _cpInstanceHelper.getDefaultCPInstance(
 			cpDefinition.getCPDefinitionId());
@@ -419,13 +418,13 @@ public class CPInstanceHelperTest {
 				QueryUtil.ALL_POS, null);
 
 		Assert.assertEquals(
-			"Product approved instances count", 1,
-			approvedCPDefinitionInstances.size());
-
-		Assert.assertEquals(
 			_cpInstanceHelper.getDefaultCPInstance(
 				cpDefinition.getCPDefinitionId()),
 			approvedCPDefinitionInstances.get(0));
+
+		Assert.assertEquals(
+			"Product approved instances count", 1,
+			approvedCPDefinitionInstances.size());
 	}
 
 	@Test
@@ -618,9 +617,6 @@ public class CPInstanceHelperTest {
 	private static Company _company;
 
 	private CommerceCatalog _commerceCatalog;
-
-	@Inject
-	private CommerceCatalogLocalService _commerceCatalogLocalService;
 
 	@DeleteAfterTestRun
 	private CommerceChannel _commerceChannel;

@@ -404,7 +404,7 @@ public class DynamicRegistrationServiceContainerRequestFilter
 		List<PathSegment> pathSegments = uriInfo.getPathSegments();
 
 		if (pathSegments.size() > 1) {
-			PathSegment pathSegment = pathSegments.get(pathSegments.size() - 1);
+			PathSegment pathSegment = pathSegments.getLast();
 
 			if (!Validator.isBlank(pathSegment.getPath())) {
 				return pathSegment.getPath();
@@ -676,7 +676,7 @@ public class DynamicRegistrationServiceContainerRequestFilter
 	@Reference
 	private Portal _portal;
 
-	private volatile PortalCache<String, RateLimitBucket> _portalCache;
+	private PortalCache<String, RateLimitBucket> _portalCache;
 	private final Object _rateLimitLock = new Object();
 
 	@Reference

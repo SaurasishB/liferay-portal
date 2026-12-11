@@ -27,7 +27,6 @@ import com.liferay.asset.kernel.model.AssetEntry;
 import com.liferay.asset.kernel.model.AssetVocabulary;
 import com.liferay.asset.kernel.service.AssetCategoryLocalService;
 import com.liferay.asset.kernel.service.AssetEntryLocalService;
-import com.liferay.asset.kernel.service.AssetTagLocalService;
 import com.liferay.asset.kernel.service.AssetVocabularyLocalService;
 import com.liferay.asset.test.util.AssetTestUtil;
 import com.liferay.document.library.kernel.model.DLFileEntry;
@@ -37,7 +36,6 @@ import com.liferay.expando.kernel.model.ExpandoColumn;
 import com.liferay.expando.kernel.model.ExpandoColumnConstants;
 import com.liferay.expando.kernel.model.ExpandoTable;
 import com.liferay.expando.kernel.service.ExpandoColumnLocalService;
-import com.liferay.expando.kernel.service.ExpandoTableLocalService;
 import com.liferay.expando.test.util.ExpandoTestUtil;
 import com.liferay.exportimport.test.rule.LazyReferencing;
 import com.liferay.exportimport.test.rule.LazyReferencingTestRule;
@@ -1008,7 +1006,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 	}
 
 	private void _assertProblemException(
-			UnsafeRunnable<Exception> unsafeRunnable)
+			String expectedStatus, UnsafeRunnable<Exception> unsafeRunnable)
 		throws Exception {
 
 		try {
@@ -1019,7 +1017,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		catch (Problem.ProblemException problemException) {
 			Problem problem = problemException.getProblem();
 
-			Assert.assertEquals("FORBIDDEN", problem.getStatus());
+			Assert.assertEquals(expectedStatus, problem.getStatus());
 		}
 	}
 
@@ -1301,6 +1299,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		AccountResource accountResource = _getAccountResource(_PASSWORD, user);
 
 		_assertProblemException(
+			"NOT_FOUND",
 			() ->
 				accountResource.
 					deleteOrganizationAccountsByExternalReferenceCode(
@@ -1332,6 +1331,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		AccountResource accountResource = _getAccountResource(_PASSWORD, user);
 
 		_assertProblemException(
+			"NOT_FOUND",
 			() -> accountResource.deleteOrganizationAccounts(
 				organization.getOrganizationId(),
 				new Long[] {accountEntry.getAccountEntryId()}));
@@ -2132,6 +2132,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		Organization organization2 = OrganizationTestUtil.addOrganization();
 
 		_assertProblemException(
+			"NOT_FOUND",
 			() -> accountResource.patchOrganizationMoveAccounts(
 				organization1.getOrganizationId(),
 				organization2.getOrganizationId(),
@@ -2683,7 +2684,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 			accountResource.postAccountHttpResponse(account);
 
 		Assert.assertEquals(
-			Response.Status.FORBIDDEN.getStatusCode(),
+			Response.Status.NOT_FOUND.getStatusCode(),
 			httpResponse.getStatusCode());
 
 		account = randomAccount();
@@ -2693,7 +2694,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		httpResponse = accountResource.postAccountHttpResponse(account);
 
 		Assert.assertEquals(
-			Response.Status.FORBIDDEN.getStatusCode(),
+			Response.Status.NOT_FOUND.getStatusCode(),
 			httpResponse.getStatusCode());
 
 		_resourcePermissionLocalService.setResourcePermissions(
@@ -2890,6 +2891,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		Organization organization = OrganizationTestUtil.addOrganization();
 
 		_assertProblemException(
+			"NOT_FOUND",
 			() ->
 				accountResource.postOrganizationAccountsByExternalReferenceCode(
 					organization.getOrganizationId(),
@@ -2915,6 +2917,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 		AccountResource accountResource = _getAccountResource(_PASSWORD, user);
 
 		_assertProblemException(
+			"NOT_FOUND",
 			() -> accountResource.postOrganizationAccounts(
 				organization.getOrganizationId(),
 				new Long[] {accountEntry.getAccountEntryId()}));
@@ -3220,6 +3223,7 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 			new Long[] {organization.getOrganizationId()});
 
 		_assertProblemException(
+			"FORBIDDEN",
 			() -> accountResource.putAccount(
 				accountEntry.getAccountEntryId(), account));
 
@@ -3314,9 +3318,6 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 	private AssetEntryLocalService _assetEntryLocalService;
 
 	@Inject
-	private AssetTagLocalService _assetTagLocalService;
-
-	@Inject
 	private AssetVocabularyLocalService _assetVocabularyLocalService;
 
 	@Inject
@@ -3324,9 +3325,6 @@ public class AccountResourceTest extends BaseAccountResourceTestCase {
 
 	@Inject
 	private ExpandoColumnLocalService _expandoColumnLocalService;
-
-	@Inject
-	private ExpandoTableLocalService _expandoTableLocalService;
 
 	@Inject
 	private GroupLocalService _groupLocalService;

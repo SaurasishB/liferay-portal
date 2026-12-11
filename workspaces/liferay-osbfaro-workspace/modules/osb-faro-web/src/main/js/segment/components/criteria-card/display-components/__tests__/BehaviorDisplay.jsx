@@ -1,3 +1,4 @@
+import * as API from 'shared/api';
 import * as data from 'test/data';
 import BehaviorDisplay from '../BehaviorDisplay';
 import React from 'react';
@@ -13,11 +14,7 @@ import {List, Map} from 'immutable';
 import {Property, Segment} from 'shared/util/records';
 import {SegmentCategories, SegmentTypes} from 'shared/util/constants';
 import {withReferencedObjectsProvider} from 'segment/segment-editor/dynamic/context/referencedObjects';
-
-jest.mock('react-router-dom', () => ({
-	...jest.requireActual('react-router-dom'),
-	useParams: () => ({channelId: '123', groupId: '456'})
-}));
+import {withWorkspacePage} from 'test/mock-page-context';
 
 jest.mock('shared/api', () => ({
 	assets: {
@@ -32,7 +29,9 @@ jest.mock('shared/api', () => ({
 
 describe('BehaviorDisplay', () => {
 	const WrappedBehaviorDisplay =
-		withReferencedObjectsProvider(BehaviorDisplay);
+		withWorkspacePage(
+		withReferencedObjectsProvider(BehaviorDisplay)
+	);
 
 	const mockSegment = data.getImmutableMock(Segment, data.mockSegment, 0, {
 		referencedObjects: {
@@ -106,8 +105,10 @@ describe('BehaviorDisplay', () => {
 			/>
 		);
 
-		expect(getByText(/^account$/i)).toBeTruthy();
-		expect(getByText(/^at least one individual who triggered$/i)).toBeTruthy();
+		expect(getByText(/^account$/i)).toBeInTheDocument();
+		expect(
+			getByText(/^at least one individual who triggered$/i)
+		).toBeInTheDocument();
 		expect(queryByText(/^individual$/i)).toBeNull();
 	});
 
@@ -166,7 +167,7 @@ describe('BehaviorDisplay', () => {
 			})
 		};
 
-		const {queryByText} = render(
+		const {getByText} = render(
 			<WrappedBehaviorDisplay
 				criterion={mockCriterionWithAttribute}
 				property={mockProperty}
@@ -175,7 +176,7 @@ describe('BehaviorDisplay', () => {
 			/>
 		);
 
-		expect(queryByText('Foo Attribute String')).toBeTruthy();
+		expect(getByText('Foo Attribute String')).toBeInTheDocument();
 	});
 
 	const getObjectEntryCriterion = objectDefinitionName => ({
@@ -218,6 +219,9 @@ describe('BehaviorDisplay', () => {
 
 		expect(await findByText('Product Sheet')).toBeInTheDocument();
 		expect(queryByText('ObjectEntry')).toBeNull();
+		expect(API.assets.searchTypes).toHaveBeenCalledWith(
+			expect.objectContaining({rangeKey: -1})
+		);
 	});
 
 	it('renders the name of the object definition when its label is unknown', async () => {

@@ -117,6 +117,88 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
+	public void testCollectionAssertionOrder() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"CollectionAssertionOrderTest.testjava"
+			).addExpectedMessage(
+				"Move the assertion on \"files.length\" at line \"35\" after " +
+					"line \"41\", where the elements are last used",
+				35
+			).addExpectedMessage(
+				"Move the assertion on \"actions.size()\" at line \"47\" " +
+					"after line \"49\", where the elements are last used",
+				47
+			).addExpectedMessage(
+				"Move the assertion on \"values.size()\" at line \"53\" " +
+					"after line \"58\", where the elements are last used",
+				53
+			).addExpectedMessage(
+				"Move the assertion on \"filters.size()\" at line \"64\" " +
+					"after line \"67\", where the elements are last used",
+				64
+			).addExpectedMessage(
+				"Move the assertion on \"filters.size()\" at line \"71\" " +
+					"after line \"73\", where the elements are last used",
+				71
+			).addExpectedMessage(
+				"Move the assertion on \"mappingTypes.size()\" at line " +
+					"\"86\" after line \"94\", where the elements are last " +
+						"used",
+				86
+			).addExpectedMessage(
+				"Move the assertion on \"subtypes.length\" at line \"90\" " +
+					"after line \"94\", where the elements are last used",
+				90
+			).addExpectedMessage(
+				"Move the assertion on \"primaryDropdownItems.size()\" at " +
+					"line \"101\" after line \"107\", where the elements are " +
+						"last used",
+				101
+			).addExpectedMessage(
+				"Move the assertion on \"tags.size()\" at line \"125\" after " +
+					"line \"133\", where the elements are last used",
+				125
+			).addExpectedMessage(
+				"Move the assertion on \"logRecords.size()\" at line \"143\" " +
+					"after line \"145\", where the elements are last used",
+				143
+			).addExpectedMessage(
+				"Move the assertion on \"values.size()\" at line \"149\" " +
+					"after line \"153\", where the elements are last used",
+				149
+			).addExpectedMessage(
+				"Move the assertion on \"roles.size()\" at line \"165\" " +
+					"after line \"167\", where the elements are last used",
+				165
+			).addExpectedMessage(
+				"Move the assertion on \"headers.size()\" at line \"173\" " +
+					"after line \"174\", where the elements are last used",
+				173
+			).addExpectedMessage(
+				"Move the assertion on \"filters.size()\" at line \"182\" " +
+					"after line \"185\", where the elements are last used",
+				182
+			).addExpectedMessage(
+				"Move the assertion on \"filters.size()\" at line \"189\" " +
+					"after line \"191\", where the elements are last used",
+				189
+			).addExpectedMessage(
+				"Move the assertion on \"values.size()\" at line \"195\" " +
+					"after line \"199\", where the elements are last used",
+				195
+			).addExpectedMessage(
+				"Move the assertion on \"names.size()\" at line \"207\" " +
+					"after line \"211\", where the elements are last used",
+				207
+			).addExpectedMessage(
+				"Move the assertion on \"actions.keySet()\" at line \"215\" " +
+					"after line \"217\", where the elements are last used",
+				215
+			));
+	}
+
+	@Test
 	public void testCombineIfStatementAndReturn() throws Exception {
 		test("CombineIfStatementAndReturn.testjava");
 	}
@@ -1035,11 +1117,51 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
+	public void testOSGiCommands() throws Exception {
+		String message =
+			"Class declaring \"osgi.command.function\" or " +
+				"\"osgi.command.scope\" property should implement " +
+					"\"OSGiCommands\"";
+
+		test("OSGiCommandsMissingImplementation.testjava", message, 15);
+		test("OSGiCommandsMissingImplementationConstant.testjava", message, 13);
+
+		String serviceTypeMessage =
+			"Register services with \"osgi.command.function\" or " +
+				"\"osgi.command.scope\" property as \"OSGiCommands.class\"";
+
+		test(
+			SourceProcessorTestParameters.create(
+				"OSGiCommandsRegisterService.testjava"
+			).addExpectedMessage(
+				serviceTypeMessage, 29
+			).addExpectedMessage(
+				serviceTypeMessage, 43
+			));
+
+		test(
+			SourceProcessorTestParameters.create(
+				"osgi/commands/SampleOSGiCommands.testjava"
+			).addExpectedMessage(
+				"Missing a public method for implementing \"list\"", 15
+			).addExpectedMessage(
+				"Name of public method in *OSGiCommands class should be the " +
+					"value of \"osgi.command.function\" property",
+				29
+			));
+	}
+
+	@Test
 	public void testPackageName() throws Exception {
 		test(
 			"PackageName.testjava",
 			"The declared package \"com.liferay.source.formatter.hello." +
 				"world\" does not match the expected package");
+	}
+
+	@Test
+	public void testPanelAppPortletId() throws Exception {
+		test("PanelAppPortletId.testjava");
 	}
 
 	@Test
@@ -1464,6 +1586,28 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 		test(
 			"SwitchExpression.testjava",
 			"Use \"if/else\" statement instead of \"switch\"", 14);
+	}
+
+	@Test
+	public void testTestClassGetterSetterCallOrder() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"TestClassGetterSetterCallOrderTest.testjava"
+			).addExpectedMessage(
+				"Move the call to \"themeDisplay.getPortletDisplay\" at line " +
+					"\"29\" before the setter calls starting at line \"26\"",
+				29
+			).addExpectedMessage(
+				"Move the call to \"mockHttpServletRequest.getAttribute\" at " +
+					"line \"38\" before the setter calls starting at line " +
+						"\"35\"",
+				38
+			).addExpectedMessage(
+				"Move the call to \"mockHttpServletRequest.getAttribute\" at " +
+					"line \"84\" before the setter calls starting at line " +
+						"\"80\"",
+				84
+			));
 	}
 
 	@Test

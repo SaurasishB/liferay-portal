@@ -204,7 +204,6 @@ modules/apps/mcp/    @liferay-headless
 modules/apps/mentions/    @liferay-content-management
 modules/apps/message-boards/    @liferay-content-management
 modules/apps/microblogs/    @liferay-content-management
-modules/apps/microsoft-translator/
 modules/apps/mobile-device-rules/
 modules/apps/monitoring/
 modules/apps/my-subscriptions/    @liferay-content-management
@@ -304,6 +303,7 @@ modules/apps/portal-scheduler/    @liferay-core-infra
 modules/apps/portal-scripting/
 modules/apps/portal-search/    @liferay-search
 modules/apps/portal-search-elasticsearch8/    @liferay-search
+modules/apps/portal-search-elasticsearch9/    @liferay-search
 modules/apps/portal-search-opensearch2/    @liferay-search
 modules/apps/portal-security/    @liferay-appsec
 modules/apps/portal-security/portal-security-content-security-policy    @liferay-frontend
@@ -361,8 +361,6 @@ modules/apps/site/site-cms-site-initializer/test/js/structure_builder/    @lifer
 modules/apps/site/site-cms-site-initializer-api/    @liferay-content-management
 modules/apps/site/site-cms-site-initializer-test/    @liferay-content-management
 modules/apps/site/site-cms-standalone-site-initializer/    @liferay-content-management
-modules/apps/site/site-demo-data-creator-api/
-modules/apps/site/site-demo-data-creator-impl/
 modules/apps/site/site-dsr-analytics-rest-api/    @liferay-commerce
 modules/apps/site/site-dsr-analytics-rest-client/    @liferay-commerce
 modules/apps/site/site-dsr-analytics-rest-impl/    @liferay-commerce

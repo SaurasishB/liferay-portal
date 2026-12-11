@@ -60,6 +60,8 @@ import com.liferay.portal.kernel.test.util.UserGroupTestUtil;
 import com.liferay.portal.kernel.test.util.UserNotificationEventTestUtil;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.HttpComponentsUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
@@ -105,6 +107,7 @@ public class AddContentItemCommentStrutsActionTest {
 
 	@Test
 	public void testExecute() throws Exception {
+		_testExecuteWithJSONContentType();
 		_testExecuteWithMentionedAuthor();
 		_testExecuteWithMentionedUser();
 		_testExecuteWithMentionedUserGroup();
@@ -194,6 +197,17 @@ public class AddContentItemCommentStrutsActionTest {
 			String body, Layout layout, ObjectEntry objectEntry, User user)
 		throws Exception {
 
+		MockHttpServletResponse mockHttpServletResponse = _executeAction(
+			body, layout, objectEntry, user);
+
+		return _jsonFactory.createJSONObject(
+			mockHttpServletResponse.getContentAsString());
+	}
+
+	private MockHttpServletResponse _executeAction(
+			String body, Layout layout, ObjectEntry objectEntry, User user)
+		throws Exception {
+
 		MockHttpServletRequest mockHttpServletRequest =
 			ContentLayoutTestUtil.getMockHttpServletRequest(
 				_companyLocalService.getCompany(TestPropsValues.getCompanyId()),
@@ -205,16 +219,16 @@ public class AddContentItemCommentStrutsActionTest {
 			_objectDefinitionLocalService.getObjectDefinition(
 				objectEntry.getObjectDefinitionId());
 
+		ThemeDisplay themeDisplay =
+			(ThemeDisplay)mockHttpServletRequest.getAttribute(
+				WebKeys.THEME_DISPLAY);
+
 		mockHttpServletRequest.setParameter(
 			"className", objectDefinition.getClassName());
 
 		mockHttpServletRequest.setParameter(
 			"classPK", String.valueOf(objectEntry.getObjectEntryId()));
 		mockHttpServletRequest.setRequestURI(layout.getFriendlyURL());
-
-		ThemeDisplay themeDisplay =
-			(ThemeDisplay)mockHttpServletRequest.getAttribute(
-				WebKeys.THEME_DISPLAY);
 
 		PermissionChecker permissionChecker =
 			PermissionCheckerFactoryUtil.create(user);
@@ -233,8 +247,7 @@ public class AddContentItemCommentStrutsActionTest {
 				mockHttpServletRequest, mockHttpServletResponse);
 		}
 
-		return _jsonFactory.createJSONObject(
-			mockHttpServletResponse.getContentAsString());
+		return mockHttpServletResponse;
 	}
 
 	private String _getMentionHTML(User user) {
@@ -271,6 +284,31 @@ public class AddContentItemCommentStrutsActionTest {
 			ResourceConstants.SCOPE_INDIVIDUAL,
 			String.valueOf(objectEntry.getObjectEntryId()), role.getRoleId(),
 			new String[0]);
+	}
+
+	private void _testExecuteWithJSONContentType() throws Exception {
+		Layout layout = LayoutTestUtil.addTypeContentLayout(
+			_groupLocalService.getGroup(
+				TestPropsValues.getCompanyId(), GroupConstants.CMS));
+
+		DepotEntry depotEntry = _addDepotEntry();
+
+		ObjectEntry objectEntry = _addObjectEntry(
+			depotEntry, RandomTestUtil.randomString());
+
+		MockHttpServletResponse mockHttpServletResponse = _executeAction(
+			RandomTestUtil.randomString(), layout, objectEntry,
+			TestPropsValues.getUser());
+
+		String contentType = GetterUtil.getString(
+			mockHttpServletResponse.getContentType());
+
+		Assert.assertTrue(
+			contentType.startsWith(ContentTypes.APPLICATION_JSON));
+
+		_depotEntryLocalService.deleteDepotEntry(depotEntry);
+		_layoutLocalService.deleteLayout(layout);
+		_objectEntryLocalService.deleteObjectEntry(objectEntry);
 	}
 
 	private void _testExecuteWithMentionedAuthor() throws Exception {
@@ -335,10 +373,6 @@ public class AddContentItemCommentStrutsActionTest {
 			UserNotificationEventTestUtil.getUserNotificationEvents(
 				user1.getUserId());
 
-		Assert.assertEquals(
-			userNotificationEvents.toString(), 1,
-			userNotificationEvents.size());
-
 		UserNotificationEvent userNotificationEvent =
 			userNotificationEvents.get(0);
 
@@ -369,6 +403,10 @@ public class AddContentItemCommentStrutsActionTest {
 				ServiceContextTestUtil.getServiceContext());
 
 		String body = userNotificationFeedEntry.getBody();
+
+		Assert.assertEquals(
+			userNotificationEvents.toString(), 1,
+			userNotificationEvents.size());
 
 		User author = TestPropsValues.getUser();
 
@@ -473,10 +511,6 @@ public class AddContentItemCommentStrutsActionTest {
 			_userNotificationEventLocalService.getUserNotificationEvents(
 				user1.getUserId(), MentionsPortletKeys.MENTIONS, 0, true);
 
-		Assert.assertEquals(
-			userNotificationEvents.toString(), 1,
-			userNotificationEvents.size());
-
 		UserNotificationFeedEntry userNotificationFeedEntry =
 			UserNotificationManagerUtil.interpret(
 				StringPool.BLANK, userNotificationEvents.get(0),
@@ -490,6 +524,10 @@ public class AddContentItemCommentStrutsActionTest {
 				StringBundler.concat(
 					author.getFullName(), " mentioned ", userGroup.getName(),
 					" in a comment on ", title, ".")));
+
+		Assert.assertEquals(
+			userNotificationEvents.toString(), 1,
+			userNotificationEvents.size());
 
 		MailMessage mailMessage = MailServiceTestUtil.getLastMailMessage();
 
@@ -672,10 +710,6 @@ public class AddContentItemCommentStrutsActionTest {
 			_userNotificationEventLocalService.getUserNotificationEvents(
 				user2.getUserId(), MentionsPortletKeys.MENTIONS, 0, true);
 
-		Assert.assertEquals(
-			userNotificationEvents.toString(), 1,
-			userNotificationEvents.size());
-
 		UserNotificationEvent userNotificationEvent =
 			userNotificationEvents.get(0);
 
@@ -683,6 +717,10 @@ public class AddContentItemCommentStrutsActionTest {
 			userNotificationEvent.getPayload());
 
 		Assert.assertFalse(payloadJSONObject.has("userGroupName"));
+
+		Assert.assertEquals(
+			userNotificationEvents.toString(), 1,
+			userNotificationEvents.size());
 
 		_depotEntryLocalService.deleteDepotEntry(depotEntry);
 		_layoutLocalService.deleteLayout(layout);
@@ -728,10 +766,6 @@ public class AddContentItemCommentStrutsActionTest {
 			UserNotificationEventTestUtil.getUserNotificationEvents(
 				user.getUserId());
 
-		Assert.assertEquals(
-			userNotificationEvents.toString(), 1,
-			userNotificationEvents.size());
-
 		UserNotificationEvent userNotificationEvent =
 			userNotificationEvents.get(0);
 
@@ -747,6 +781,10 @@ public class AddContentItemCommentStrutsActionTest {
 		Assert.assertEquals(
 			jsonObject.getString("commentId"),
 			HttpComponentsUtil.getParameter(entryURL, "messageId", false));
+
+		Assert.assertEquals(
+			userNotificationEvents.toString(), 1,
+			userNotificationEvents.size());
 
 		_groupLocalService.deleteGroup(group);
 		_layoutLocalService.deleteLayout(layout);
@@ -780,10 +818,6 @@ public class AddContentItemCommentStrutsActionTest {
 			UserNotificationEventTestUtil.getUserNotificationEvents(
 				user.getUserId());
 
-		Assert.assertEquals(
-			userNotificationEvents.toString(), 1,
-			userNotificationEvents.size());
-
 		UserNotificationEvent userNotificationEvent =
 			userNotificationEvents.get(0);
 
@@ -801,6 +835,10 @@ public class AddContentItemCommentStrutsActionTest {
 		Assert.assertEquals(
 			StringPool.BLANK,
 			HttpComponentsUtil.getParameter(entryURL, "p_l_mode", false));
+
+		Assert.assertEquals(
+			userNotificationEvents.toString(), 1,
+			userNotificationEvents.size());
 
 		_layoutLocalService.deleteLayout(layout);
 		_objectDefinitionLocalService.deleteObjectDefinition(objectDefinition);

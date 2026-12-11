@@ -37,6 +37,7 @@ import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.service.GroupServiceUtil;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.AssetTagGroupRelTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -113,8 +114,6 @@ public class AssetTagsPortletDataHandlerTest
 
 			List<LogEntry> logEntries = logCapture.getLogEntries();
 
-			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
-
 			LogEntry logEntry = logEntries.get(0);
 
 			Assert.assertEquals(LoggerTestUtil.ERROR, logEntry.getPriority());
@@ -126,6 +125,8 @@ public class AssetTagsPortletDataHandlerTest
 			Assert.assertEquals(
 				"A tag with the name " + name + " already exists",
 				throwable.getMessage());
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
 		}
 
 		List<ExportImportReportEntry> exportImportReportEntries =
@@ -222,8 +223,6 @@ public class AssetTagsPortletDataHandlerTest
 
 			List<LogEntry> logEntries = logCapture.getLogEntries();
 
-			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
-
 			LogEntry logEntry = logEntries.get(0);
 
 			Assert.assertEquals(LoggerTestUtil.ERROR, logEntry.getPriority());
@@ -235,6 +234,8 @@ public class AssetTagsPortletDataHandlerTest
 			Assert.assertEquals(
 				"A tag with the name " + name + " already exists",
 				throwable.getMessage());
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
 		}
 	}
 
@@ -306,7 +307,7 @@ public class AssetTagsPortletDataHandlerTest
 			Assert.assertNotNull(importedTag);
 
 			List<AssetTagGroupRel> assetTagGroupRels =
-				_assetTagGroupRelLocalService.getAssetTagGroupRelsByGroupId(
+				AssetTagGroupRelTestUtil.getAssetTagGroupRelsByGroupId(
 					depotGroup.getGroupId());
 
 			Assert.assertTrue(

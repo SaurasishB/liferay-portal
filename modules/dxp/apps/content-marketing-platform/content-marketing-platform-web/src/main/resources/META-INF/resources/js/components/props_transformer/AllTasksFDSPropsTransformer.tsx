@@ -19,15 +19,12 @@ import {
 import React from 'react';
 
 import {styleActions, styleBulkActions} from '../../utils/actionStyles';
-import {
-	installCMPTabPersistence,
-	registerTabFDS,
-} from '../../utils/cmpTabPersistence';
 import {WORKFLOW_TASK_ACTION_LINK_ID} from '../../utils/constants';
 import deleteTasksBulkAction from '../../utils/deleteTasksBulkAction';
 import getCMPProjectObjectEntryIds from '../../utils/getCMPProjectObjectEntryIds';
 import {getFormattedLabel} from '../../utils/getFormattedText';
 import {openCMPModal} from '../../utils/openCMPModal';
+import {addSubtaskWatchActions} from '../../utils/subtaskWatchActions';
 import {
 	getDeleteTaskConfirmationMessage,
 	getSubtasksCount,
@@ -99,9 +96,6 @@ export default function AllTasksFDSPropsTransformer({
 		default: false,
 		initialPaginationDelta: 20,
 	}));
-
-	registerTabFDS(id, 0);
-	installCMPTabPersistence();
 
 	return {
 		...otherProps,
@@ -278,7 +272,7 @@ export default function AllTasksFDSPropsTransformer({
 		},
 		hideManagementBarInEmptyState: true,
 		id,
-		itemsActions: styleActions(itemsActions),
+		itemsActions: addSubtaskWatchActions(styleActions(itemsActions)),
 		async onActionDropdownItemClick({
 			action,
 			itemData,

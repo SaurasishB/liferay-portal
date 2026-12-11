@@ -645,8 +645,7 @@ public class FreeMarkerManager extends BaseTemplateManager {
 	private volatile FreeMarkerEngineConfiguration
 		_freeMarkerEngineConfiguration;
 	private FreeMarkerTemplateResourceCache _freeMarkerTemplateResourceCache;
-	private volatile FreeMarkerTemplateResourceLoader
-		_freeMarkerTemplateResourceLoader;
+	private FreeMarkerTemplateResourceLoader _freeMarkerTemplateResourceLoader;
 	private volatile NoticeableExecutorService _noticeableExecutorService;
 
 	@Reference
@@ -797,7 +796,7 @@ public class FreeMarkerManager extends BaseTemplateManager {
 
 			List<URL> urls = Collections.list(enumeration);
 
-			return urls.get(urls.size() - 1);
+			return urls.getLast();
 		}
 
 		private URL _getResource(String path) {

@@ -12,11 +12,15 @@ import com.liferay.document.library.kernel.model.DLVersionNumberIncrease;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
 import com.liferay.document.library.kernel.service.DLFileEntryLocalService;
 import com.liferay.document.library.kernel.service.DLFolderLocalService;
+import com.liferay.exportimport.kernel.lar.ExportImportThreadLocal;
 import com.liferay.fragment.constants.FragmentActionKeys;
 import com.liferay.fragment.constants.FragmentConstants;
 import com.liferay.fragment.model.FragmentCollection;
 import com.liferay.fragment.service.FragmentCollectionLocalService;
 import com.liferay.fragment.service.FragmentCollectionService;
+import com.liferay.fragment.util.FragmentCollectionUtil;
+import com.liferay.friendly.url.model.FriendlyURLEntry;
+import com.liferay.friendly.url.service.FriendlyURLEntryLocalService;
 import com.liferay.headless.admin.fragment.dto.v1_0.FileURLReference;
 import com.liferay.headless.admin.fragment.dto.v1_0.ResourceFile;
 import com.liferay.headless.admin.fragment.internal.odata.entity.v1_0.ResourceFileEntityModel;
@@ -44,6 +48,7 @@ import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.Base64;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.MimeTypes;
+import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.odata.entity.EntityModel;
 import com.liferay.portal.vulcan.dto.converter.DTOConverter;
@@ -58,6 +63,7 @@ import jakarta.ws.rs.core.MultivaluedMap;
 import java.io.IOException;
 
 import java.util.Collections;
+import java.util.Objects;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -257,18 +263,57 @@ public class ResourceFileResourceImpl extends BaseResourceFileResourceImpl {
 
 		_checkName(resourceFile.getName());
 
+		_checkFriendlyUrlPath(
+			dlFileEntry.getFileEntryId(), resourceFile.getFriendlyUrlPath(),
+			groupId);
+
 		byte[] bytes = _toByteArray(resourceFile.getFileURLReference());
 
 		_checkBytes(bytes);
 
-		return _toResourceFile(
-			_dlAppLocalService.updateFileEntry(
-				contextUser.getUserId(), dlFileEntry.getFileEntryId(),
-				resourceFile.getName(),
-				_mimeTypes.getContentType(resourceFile.getName()),
-				resourceFile.getName(), null, null, null,
-				DLVersionNumberIncrease.NONE, bytes, null, null, null,
-				_getServiceContext(groupId, resourceFile)));
+		ServiceContext serviceContext = _getServiceContext(
+			groupId, resourceFile);
+
+		FileEntry fileEntry = _dlAppLocalService.updateFileEntry(
+			contextUser.getUserId(), dlFileEntry.getFileEntryId(),
+			resourceFile.getName(),
+			_mimeTypes.getContentType(resourceFile.getName()),
+			resourceFile.getName(), resourceFile.getFriendlyUrlPath(), null,
+			null, DLVersionNumberIncrease.NONE, bytes, null, null, null,
+			serviceContext);
+
+		_addMainFriendlyURLEntry(
+			fileEntry, resourceFile.getFriendlyUrlPath(), serviceContext);
+
+		return _toResourceFile(fileEntry);
+	}
+
+	private void _addMainFriendlyURLEntry(
+			FileEntry fileEntry, String friendlyUrlPath,
+			ServiceContext serviceContext)
+		throws Exception {
+
+		if (!ExportImportThreadLocal.isImportInProcess() ||
+			Validator.isNull(friendlyUrlPath)) {
+
+			return;
+		}
+
+		FriendlyURLEntry friendlyURLEntry =
+			_friendlyURLEntryLocalService.fetchMainFriendlyURLEntry(
+				_portal.getClassNameId(FileEntry.class),
+				fileEntry.getFileEntryId());
+
+		if ((friendlyURLEntry != null) &&
+			Objects.equals(friendlyURLEntry.getUrlTitle(), friendlyUrlPath)) {
+
+			return;
+		}
+
+		_friendlyURLEntryLocalService.setMainFriendlyURLEntry(
+			_friendlyURLEntryLocalService.addFriendlyURLEntry(
+				fileEntry.getGroupId(), _portal.getClassNameId(FileEntry.class),
+				fileEntry.getFileEntryId(), friendlyUrlPath, serviceContext));
 	}
 
 	private ResourceFile _addResourceFile(
@@ -277,6 +322,8 @@ public class ResourceFileResourceImpl extends BaseResourceFileResourceImpl {
 		throws Exception {
 
 		_checkName(resourceFile.getName());
+
+		_checkFriendlyUrlPath(0, resourceFile.getFriendlyUrlPath(), groupId);
 
 		byte[] bytes = _toByteArray(resourceFile.getFileURLReference());
 
@@ -290,14 +337,21 @@ public class ResourceFileResourceImpl extends BaseResourceFileResourceImpl {
 			resourceFile.getResourceFolderExternalReferenceCode(),
 			contextUser.getUserId());
 
-		return _toResourceFile(
-			_dlAppLocalService.addFileEntry(
-				resourceFile.getExternalReferenceCode(),
-				contextUser.getUserId(), dlFolder.getRepositoryId(),
-				dlFolder.getFolderId(), resourceFile.getName(),
-				_mimeTypes.getContentType(resourceFile.getName()),
-				resourceFile.getName(), null, null, null, bytes, null, null,
-				null, _getServiceContext(groupId, resourceFile)));
+		ServiceContext serviceContext = _getServiceContext(
+			groupId, resourceFile);
+
+		FileEntry fileEntry = _dlAppLocalService.addFileEntry(
+			resourceFile.getExternalReferenceCode(), contextUser.getUserId(),
+			dlFolder.getRepositoryId(), dlFolder.getFolderId(),
+			resourceFile.getName(),
+			_mimeTypes.getContentType(resourceFile.getName()),
+			resourceFile.getName(), resourceFile.getFriendlyUrlPath(), null,
+			null, bytes, null, null, null, serviceContext);
+
+		_addMainFriendlyURLEntry(
+			fileEntry, resourceFile.getFriendlyUrlPath(), serviceContext);
+
+		return _toResourceFile(fileEntry);
 	}
 
 	private void _checkBytes(byte[] bytes) {
@@ -307,6 +361,19 @@ public class ResourceFileResourceImpl extends BaseResourceFileResourceImpl {
 					contextAcceptLanguage.getPreferredLocale(),
 					"a-file-url-reference-with-content-is-required"));
 		}
+	}
+
+	private void _checkFriendlyUrlPath(
+			long classPK, String friendlyUrlPath, long groupId)
+		throws Exception {
+
+		if (Validator.isNull(friendlyUrlPath)) {
+			return;
+		}
+
+		_friendlyURLEntryLocalService.validate(
+			groupId, _portal.getClassNameId(FileEntry.class), classPK,
+			friendlyUrlPath);
 	}
 
 	private void _checkManageFragmentEntriesPermission(long groupId)
@@ -331,7 +398,7 @@ public class ResourceFileResourceImpl extends BaseResourceFileResourceImpl {
 			fileEntry.getFolderId());
 
 		FragmentCollection fragmentCollection =
-			FragmentSetUtil.getFragmentCollection(dlFolder);
+			FragmentCollectionUtil.getFragmentCollection(dlFolder);
 
 		if (fragmentCollection == null) {
 			throw new NoSuchFileEntryException(
@@ -477,10 +544,16 @@ public class ResourceFileResourceImpl extends BaseResourceFileResourceImpl {
 	private FragmentCollectionService _fragmentCollectionService;
 
 	@Reference
+	private FriendlyURLEntryLocalService _friendlyURLEntryLocalService;
+
+	@Reference
 	private Language _language;
 
 	@Reference
 	private MimeTypes _mimeTypes;
+
+	@Reference
+	private Portal _portal;
 
 	@Reference(
 		target = "(resource.name=" + FragmentConstants.RESOURCE_NAME + ")"

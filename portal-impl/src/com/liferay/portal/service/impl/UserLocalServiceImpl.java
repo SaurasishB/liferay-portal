@@ -134,7 +134,6 @@ import com.liferay.portal.kernel.service.PortletPreferencesLocalService;
 import com.liferay.portal.kernel.service.RecentLayoutBranchLocalService;
 import com.liferay.portal.kernel.service.RecentLayoutRevisionLocalService;
 import com.liferay.portal.kernel.service.RecentLayoutSetBranchLocalService;
-import com.liferay.portal.kernel.service.RememberMeTokenLocalService;
 import com.liferay.portal.kernel.service.ResourceLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
@@ -1217,8 +1216,6 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 			autoScreenName = true;
 		}
 
-		// PLACEHOLDER 01
-
 		long userId = counterLocalService.increment();
 
 		EmailAddressGenerator emailAddressGenerator =
@@ -1575,7 +1572,7 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 	 * @see    AuthPipeline
 	 */
 	@Override
-	@Transactional(propagation = Propagation.SUPPORTS)
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public int authenticateByEmailAddress(
 			long companyId, String emailAddress, String password,
 			Map<String, String[]> headerMap, Map<String, String[]> parameterMap,
@@ -1607,7 +1604,7 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 	 * @see    AuthPipeline
 	 */
 	@Override
-	@Transactional(propagation = Propagation.SUPPORTS)
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public int authenticateByScreenName(
 			long companyId, String screenName, String password,
 			Map<String, String[]> headerMap, Map<String, String[]> parameterMap,
@@ -1639,7 +1636,7 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 	 * @see    AuthPipeline
 	 */
 	@Override
-	@Transactional(propagation = Propagation.SUPPORTS)
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public int authenticateByUserId(
 			long companyId, long userId, String password,
 			Map<String, String[]> headerMap, Map<String, String[]> parameterMap,
@@ -1668,7 +1665,7 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 	 */
 	@Deprecated
 	@Override
-	@Transactional(propagation = Propagation.SUPPORTS)
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public long authenticateForDigest(
 			long companyId, String userName, String realm, String nonce,
 			String method, String uri, String response)
@@ -2081,7 +2078,11 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 	public void deletePortrait(long userId) throws PortalException {
 		User user = userPersistence.findByPrimaryKey(userId);
 
-		PortalUtil.updateImageId(user, false, null, "portraitId", 0, 0, 0);
+		PortalUtil.updateImageId(
+			user.getCompanyId(), user.getPortraitId(), user::setPortraitId,
+			false, null, 0, 0, 0);
+
+		userPersistence.update(user);
 	}
 
 	/**
@@ -2328,11 +2329,6 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 		_recentLayoutSetBranchLocalService.deleteUserRecentLayoutSetBranches(
 			user.getUserId());
 
-		// Remember me tokens
-
-		_rememberMeTokenLocalService.deleteUserRememberMeTokens(
-			user.getUserId());
-
 		// Resources
 
 		_resourceLocalService.deleteResource(
@@ -2505,7 +2501,7 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 					" and facebook ID ", facebookId));
 		}
 
-		return users.get(users.size() - 1);
+		return users.getLast();
 	}
 
 	/**
@@ -2543,7 +2539,7 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 			_log.warn("More than one user uses portrait ID " + portraitId);
 		}
 
-		return users.get(users.size() - 1);
+		return users.getLast();
 	}
 
 	/**
@@ -5386,8 +5382,8 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 			_userFileUploadsSettingsSnapshot.get();
 
 		PortalUtil.updateImageId(
-			user, true, bytes, "portraitId",
-			userFileUploadsSettings.getImageMaxSize(),
+			user.getCompanyId(), user.getPortraitId(), user::setPortraitId,
+			true, bytes, userFileUploadsSettings.getImageMaxSize(),
 			userFileUploadsSettings.getImageMaxHeight(),
 			userFileUploadsSettings.getImageMaxWidth());
 
@@ -5674,7 +5670,8 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 			_userFileUploadsSettingsSnapshot.get();
 
 		PortalUtil.updateImageId(
-			user, hasPortrait, portraitBytes, "portraitId",
+			user.getCompanyId(), user.getPortraitId(), user::setPortraitId,
+			hasPortrait, portraitBytes,
 			userFileUploadsSettings.getImageMaxSize(),
 			userFileUploadsSettings.getImageMaxHeight(),
 			userFileUploadsSettings.getImageMaxWidth());
@@ -6063,7 +6060,7 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 			user = userPersistence.fetchByC_SN(companyId, login);
 		}
 		else if (authType.equals(CompanyConstants.AUTH_TYPE_ID)) {
-			user = userPersistence.fetchByPrimaryKey(GetterUtil.getLong(login));
+			user = userPersistence.fetchByC_U(companyId, userId);
 		}
 
 		if (user == null) {
@@ -7834,9 +7831,6 @@ public class UserLocalServiceImpl extends UserLocalServiceBaseImpl {
 	@BeanReference(type = RecentLayoutSetBranchLocalService.class)
 	private RecentLayoutSetBranchLocalService
 		_recentLayoutSetBranchLocalService;
-
-	@BeanReference(type = RememberMeTokenLocalService.class)
-	private RememberMeTokenLocalService _rememberMeTokenLocalService;
 
 	@BeanReference(type = ResourceLocalService.class)
 	private ResourceLocalService _resourceLocalService;

@@ -305,12 +305,18 @@ public class ObjectEntryModelDocumentContributor
 			Map<String, Serializable> locationMap =
 				(Map<String, Serializable>)fieldValue;
 
+			String address = MapUtil.getString(locationMap, "address");
+
+			if (Validator.isNull(address)) {
+				return;
+			}
+
 			document.addGeoLocation(
 				fieldName + "_geolocation",
 				MapUtil.getDouble(locationMap, "latitude"),
 				MapUtil.getDouble(locationMap, "longitude"));
 
-			fieldValue = MapUtil.getString(locationMap, "address");
+			fieldValue = address;
 		}
 		else if (StringUtil.equals(
 					objectField.getBusinessType(),
@@ -326,8 +332,8 @@ public class ObjectEntryModelDocumentContributor
 			String valueString = null;
 
 			if (fieldValue instanceof List) {
-				valueString = ListUtil.toString(
-					(List)fieldValue, (String)null, StringPool.COMMA_AND_SPACE);
+				valueString = StringUtil.merge(
+					(List)fieldValue, StringPool.COMMA_AND_SPACE);
 			}
 			else {
 				valueString = String.valueOf(fieldValue);

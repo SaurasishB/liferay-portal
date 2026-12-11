@@ -3,8 +3,11 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
+import type {AddToLaunchAsset} from '@liferay/launch-web';
+
 import type {LayoutType} from '../app/config/constants/layoutTypes';
 import type {SidebarPanel} from './SidebarPanel';
+
 export interface Config {
 	actionableInfoItemSelectorURL: string;
 	addFragmentCollectionURL: string;
@@ -13,6 +16,10 @@ export interface Config {
 	addFragmentEntryLinkURL: string;
 	addFragmentEntryLinksURL: string;
 	addItemURL: string;
+	addLaunchEntryOptions: {
+		enabled: boolean;
+		payload?: AddToLaunchAsset;
+	};
 	addPortletURL: string;
 	addRuleURL: string;
 	addSegmentsExperienceURL: string;
@@ -175,6 +182,7 @@ export interface Config {
 	getInfoItemActionErrorMessageURL: string;
 	getInfoItemFieldValueURL: string;
 	getInfoItemOneToManyRelationshipsURL: string;
+	getLayoutDataURL: string;
 	getLayoutFriendlyURL: string;
 	getLayoutPageTemplateCollectionsURL: string;
 	getPageContentsURL: string;
@@ -191,8 +199,8 @@ export interface Config {
 	isPrivateLayoutsEnabled: boolean;
 	launchSetId: number;
 	layoutConversionWarningMessages: string[] | null;
+	layoutExternalReferenceCode: string;
 	layoutItemSelectorURL: String;
-	layoutName: string;
 	layoutType: LayoutType;
 	lookAndFeelURL: string;
 	mappingFieldsURL: string;
@@ -240,6 +248,7 @@ export interface Config {
 	sidebarPanelsMap: Record<string, SidebarPanel>;
 
 	singleSegmentsExperienceMode: boolean;
+	siteExternalReferenceCode: string;
 	siteNavigationMenuItemSelectorURL: string;
 	styleBookEnabled: boolean;
 	styleBookEntryERC: string;

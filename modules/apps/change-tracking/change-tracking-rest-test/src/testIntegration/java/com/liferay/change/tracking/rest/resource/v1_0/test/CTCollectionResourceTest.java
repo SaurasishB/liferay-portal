@@ -30,8 +30,6 @@ import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.User;
-import com.liferay.portal.kernel.service.ClassNameLocalService;
-import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.ResourceLocalService;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
@@ -554,15 +552,12 @@ public class CTCollectionResourceTest extends BaseCTCollectionResourceTestCase {
 		Map<String, Map<String, String>> actions = ctCollection.getActions();
 
 		if (status == WorkflowConstants.STATUS_EXPIRED) {
-			Assert.assertEquals(actions.toString(), 3, actions.size());
-
 			Assert.assertTrue(actions.containsKey("delete"));
 			Assert.assertTrue(actions.containsKey("get"));
 			Assert.assertTrue(actions.containsKey("reactivate"));
+			Assert.assertEquals(actions.toString(), 3, actions.size());
 		}
 		else if (status == WorkflowConstants.STATUS_INCOMPLETE) {
-			Assert.assertEquals(actions.toString(), 7, actions.size());
-
 			Assert.assertTrue(actions.containsKey("checkout"));
 			Assert.assertTrue(actions.containsKey("delete"));
 			Assert.assertTrue(actions.containsKey("get"));
@@ -570,6 +565,7 @@ public class CTCollectionResourceTest extends BaseCTCollectionResourceTestCase {
 			Assert.assertTrue(actions.containsKey("publish"));
 			Assert.assertTrue(actions.containsKey("schedule"));
 			Assert.assertTrue(actions.containsKey("update"));
+			Assert.assertEquals(actions.toString(), 7, actions.size());
 		}
 	}
 
@@ -690,9 +686,6 @@ public class CTCollectionResourceTest extends BaseCTCollectionResourceTestCase {
 		}
 	}
 
-	@Inject
-	private ClassNameLocalService _classNameLocalService;
-
 	private List<Long> _ctCollectionIds;
 
 	@Inject
@@ -706,9 +699,6 @@ public class CTCollectionResourceTest extends BaseCTCollectionResourceTestCase {
 
 	@Inject
 	private JSONFactory _jsonFactory;
-
-	@Inject
-	private LayoutLocalService _layoutLocalService;
 
 	@Inject
 	private PublishScheduler _publishScheduler;

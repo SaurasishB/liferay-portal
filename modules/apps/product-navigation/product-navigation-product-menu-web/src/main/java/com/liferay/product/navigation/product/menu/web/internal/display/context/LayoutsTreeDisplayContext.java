@@ -40,6 +40,7 @@ import com.liferay.portal.kernel.service.permission.GroupPermissionUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.HttpComponentsUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
@@ -296,15 +297,11 @@ public class LayoutsTreeDisplayContext {
 					PropsValues.LAYOUT_MANAGE_PAGES_INITIAL_CHILDREN)
 			).put(
 				"moveItemURL",
-				() -> {
-					StringBundler sb = new StringBundler(3);
-
-					sb.append(PortalUtil.getPortalURL(_httpServletRequest));
-					sb.append(_themeDisplay.getPathMain());
-					sb.append("/portal/edit_layout");
-
-					return sb.toString();
-				}
+				() -> PortletURLBuilder.createActionURL(
+					_mimeResponse
+				).setActionName(
+					"/product_navigation_product_menu/move_layout"
+				).buildString()
 			).put(
 				"stagingEnabled",
 				() -> {
@@ -689,9 +686,10 @@ public class LayoutsTreeDisplayContext {
 		String url = StringPool.BLANK;
 
 		try {
-			url = siteNavigationMenuItemType.getRegularURL(
-				_liferayPortletRequest.getHttpServletRequest(),
-				siteNavigationMenuItem);
+			url = HtmlUtil.escapeJSLink(
+				siteNavigationMenuItemType.getRegularURL(
+					_liferayPortletRequest.getHttpServletRequest(),
+					siteNavigationMenuItem));
 		}
 		catch (Exception exception) {
 			_log.error(

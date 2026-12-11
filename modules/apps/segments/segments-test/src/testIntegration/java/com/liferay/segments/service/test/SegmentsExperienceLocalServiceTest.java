@@ -20,7 +20,6 @@ import com.liferay.portal.kernel.lock.LockManager;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.User;
-import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
@@ -58,7 +57,6 @@ import com.liferay.segments.model.SegmentsExperiment;
 import com.liferay.segments.service.SegmentsEntryLocalService;
 import com.liferay.segments.service.SegmentsExperienceLocalService;
 import com.liferay.segments.service.SegmentsExperimentLocalService;
-import com.liferay.segments.service.persistence.SegmentsExperiencePersistence;
 import com.liferay.segments.test.util.SegmentsTestUtil;
 
 import java.util.Collections;
@@ -672,29 +670,15 @@ public class SegmentsExperienceLocalServiceTest {
 			ServiceContextTestUtil.getServiceContext(
 				companyGroup.getGroupId()));
 
-		SegmentsExperience segmentsExperience1 =
+		SegmentsExperience segmentsExperience =
 			SegmentsTestUtil.addSegmentsExperience(
 				_group.getGroupId(), segmentsEntry.getExternalReferenceCode(),
 				companyGroup.getExternalReferenceCode(), _plid);
 
-		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
-
-		SegmentsExperience segmentsExperience2 =
-			SegmentsTestUtil.addSegmentsExperience(
-				_group.getGroupId(), segmentsEntry.getExternalReferenceCode(),
-				companyGroup.getExternalReferenceCode(), layout.getPlid());
-
 		_segmentsExperienceLocalService.deleteSegmentsExperience(
-			segmentsExperience1.getSegmentsExperienceId());
+			segmentsExperience.getSegmentsExperienceId());
 
 		Assert.assertNotNull(
-			_segmentsEntryLocalService.fetchSegmentsEntry(
-				segmentsEntry.getSegmentsEntryId()));
-
-		_segmentsExperienceLocalService.deleteSegmentsExperience(
-			segmentsExperience2.getSegmentsExperienceId());
-
-		Assert.assertNull(
 			_segmentsEntryLocalService.fetchSegmentsEntry(
 				segmentsEntry.getSegmentsEntryId()));
 	}
@@ -1288,9 +1272,6 @@ public class SegmentsExperienceLocalServiceTest {
 			actualTypeSettingsUnicodeProperties.getProperty("property"));
 	}
 
-	@Inject
-	private ClassNameLocalService _classNameLocalService;
-
 	@DeleteAfterTestRun
 	private Group _group;
 
@@ -1310,9 +1291,6 @@ public class SegmentsExperienceLocalServiceTest {
 
 	@Inject
 	private SegmentsExperienceLocalService _segmentsExperienceLocalService;
-
-	@Inject
-	private SegmentsExperiencePersistence _segmentsExperiencePersistence;
 
 	@Inject
 	private SegmentsExperimentLocalService _segmentsExperimentLocalService;

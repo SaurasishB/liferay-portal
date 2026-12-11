@@ -367,15 +367,15 @@ public class ExpandoBridgeIndexerImpl implements ExpandoBridgeIndexer {
 						String localClassName = classNames.computeIfAbsent(
 							(Long)tableInfo[2],
 							classNameId -> {
-								ClassName classNameObject =
-									_classNameLocalService.fetchByClassNameId(
+								ClassName classNameModel =
+									_classNameLocalService.fetchClassName(
 										classNameId);
 
-								if (classNameObject == null) {
+								if (classNameModel == null) {
 									return null;
 								}
 
-								return classNameObject.getClassName();
+								return classNameModel.getClassName();
 							});
 
 						if (localClassName == null) {

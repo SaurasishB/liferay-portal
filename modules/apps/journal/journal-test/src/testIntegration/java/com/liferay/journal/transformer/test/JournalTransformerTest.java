@@ -17,26 +17,24 @@ import com.liferay.dynamic.data.mapping.model.DDMStructure;
 import com.liferay.dynamic.data.mapping.model.DDMTemplate;
 import com.liferay.dynamic.data.mapping.test.util.DDMStructureTestUtil;
 import com.liferay.dynamic.data.mapping.test.util.DDMTemplateTestUtil;
-import com.liferay.dynamic.data.mapping.util.DDMFormValuesToFieldsConverter;
 import com.liferay.journal.constants.JournalArticleConstants;
 import com.liferay.journal.constants.JournalFolderConstants;
 import com.liferay.journal.constants.JournalPortletKeys;
 import com.liferay.journal.constants.JournalStructureConstants;
 import com.liferay.journal.model.JournalArticle;
 import com.liferay.journal.test.util.JournalTestUtil;
-import com.liferay.journal.util.JournalConverter;
 import com.liferay.journal.util.JournalHelper;
 import com.liferay.layout.display.page.LayoutDisplayPageProviderRegistry;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.osgi.service.tracker.collections.list.ServiceTrackerList;
 import com.liferay.osgi.service.tracker.collections.list.ServiceTrackerListFactory;
+import com.liferay.petra.reflect.ReflectionUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.test.util.ConfigurationTestUtil;
 import com.liferay.portal.kernel.cache.CacheRegistryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
-import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.LayoutSet;
@@ -136,7 +134,8 @@ public class JournalTransformerTest {
 		Class<?> journalTransformerClass = classLoader.loadClass(
 			"com.liferay.journal.internal.transformer.JournalTransformer");
 
-		_journalTransformer = journalTransformerClass.newInstance();
+		_journalTransformer = ReflectionUtil.newInstance(
+			journalTransformerClass);
 		_transformMethod = ReflectionTestUtil.getMethod(
 			journalTransformerClass, "transform", JournalArticle.class,
 			DDMTemplate.class, JournalHelper.class, String.class,
@@ -830,8 +829,6 @@ public class JournalTransformerTest {
 
 		List<LogEntry> logEntries = logCapture.getLogEntries();
 
-		Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
-
 		LogEntry logEntry = logEntries.get(0);
 
 		Assert.assertEquals(
@@ -840,6 +837,8 @@ public class JournalTransformerTest {
 				" cannot include itself with dynamic data mapping template ",
 				ddmTemplateKey),
 			logEntry.getMessage());
+
+		Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
 	}
 
 	private void _assertReservedVariable(
@@ -1042,8 +1041,9 @@ public class JournalTransformerTest {
 
 		List<String> options = templateNode.getOptions();
 
-		Assert.assertEquals(options.toString(), 1, options.size());
 		Assert.assertEquals(json, options.get(0));
+
+		Assert.assertEquals(options.toString(), 1, options.size());
 
 		Assert.assertTrue(MapUtil.isEmpty(templateNode.getOptionsMap()));
 	}
@@ -1193,8 +1193,9 @@ public class JournalTransformerTest {
 
 		List<String> options = templateNode.getOptions();
 
-		Assert.assertEquals(options.toString(), 1, options.size());
 		Assert.assertEquals("value", options.get(0));
+
+		Assert.assertEquals(options.toString(), 1, options.size());
 	}
 
 	private void _testCreateTemplateNodeTextDDMFormField(String text) {
@@ -1343,22 +1344,13 @@ public class JournalTransformerTest {
 	@Inject
 	private DataDefinitionResource.Factory _dataDefinitionResourceFactory;
 
-	@Inject
-	private DDMFormValuesToFieldsConverter _ddmFormValuesToFieldsConverter;
-
 	@DeleteAfterTestRun
 	private Group _group;
 
 	private JournalArticle _journalArticle;
 
 	@Inject
-	private JournalConverter _journalConverter;
-
-	@Inject
 	private JournalHelper _journalHelper;
-
-	@Inject
-	private Language _language;
 
 	@Inject
 	private LayoutDisplayPageProviderRegistry

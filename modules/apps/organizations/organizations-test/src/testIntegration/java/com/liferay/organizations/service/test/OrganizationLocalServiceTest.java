@@ -18,6 +18,7 @@ import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.test.util.ConfigurationTestUtil;
+import com.liferay.portal.image.ImageToolUtil;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.DuplicateOrganizationException;
 import com.liferay.portal.kernel.exception.GroupFriendlyURLException;
@@ -67,6 +68,8 @@ import com.liferay.portal.search.test.rule.SearchTestRule;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.vulcan.util.LocalizedMapUtil;
+
+import java.awt.image.BufferedImage;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -270,6 +273,23 @@ public class OrganizationLocalServiceTest {
 	}
 
 	@Test
+	public void testDeleteLogo() throws Exception {
+		Organization organization = OrganizationTestUtil.addOrganization();
+
+		_organizationLocalService.updateLogo(
+			organization.getOrganizationId(),
+			ImageToolUtil.getBytes(
+				new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB), "png"));
+
+		_organizationLocalService.deleteLogo(organization.getOrganizationId());
+
+		organization = _organizationLocalService.getOrganization(
+			organization.getOrganizationId());
+
+		Assert.assertEquals(0, organization.getLogoId());
+	}
+
+	@Test
 	public void testDeleteOrganization() throws Exception {
 		Group group = GroupTestUtil.addGroup();
 		Organization organization = OrganizationTestUtil.addOrganization();
@@ -410,8 +430,9 @@ public class OrganizationLocalServiceTest {
 		List<Organization> organizations =
 			_organizationLocalService.getNoAssetOrganizations();
 
-		Assert.assertEquals(organizations.toString(), 1, organizations.size());
 		Assert.assertEquals(organization2, organizations.get(0));
+
+		Assert.assertEquals(organizations.toString(), 1, organizations.size());
 	}
 
 	@Test
@@ -578,14 +599,14 @@ public class OrganizationLocalServiceTest {
 		List<Organization> actualOrganizations =
 			baseModelSearchResult.getBaseModels();
 
-		Assert.assertEquals(
-			actualOrganizations.toString(), expectedOrganizations.size(),
-			actualOrganizations.size());
-
 		for (int i = 0; i < expectedOrganizations.size(); i++) {
 			Assert.assertEquals(
 				expectedOrganizations.get(i), actualOrganizations.get(i));
 		}
+
+		Assert.assertEquals(
+			actualOrganizations.toString(), expectedOrganizations.size(),
+			actualOrganizations.size());
 	}
 
 	private void _assertSearchUser(

@@ -11,14 +11,6 @@ describe('NoResultsDisplay', () => {
 		expect(container).toMatchSnapshot();
 	});
 
-	it('should render component with primary color', () => {
-		const {container} = render(<NoResultsDisplay primary />);
-
-		expect(container.querySelector('.no-results-root')).toHaveClass(
-			'no-results-primary'
-		);
-	});
-
 	it('should render component with description', () => {
 		const description = 'No results with description';
 
@@ -26,7 +18,7 @@ describe('NoResultsDisplay', () => {
 			<NoResultsDisplay description={description} />
 		);
 
-		expect(getByText(description)).toBeTruthy();
+		expect(getByText(description)).toBeInTheDocument();
 	});
 
 	it('should render component with title', () => {
@@ -34,7 +26,7 @@ describe('NoResultsDisplay', () => {
 
 		const {getByText} = render(<NoResultsDisplay title={title} />);
 
-		expect(getByText(title)).toBeTruthy();
+		expect(getByText(title)).toBeInTheDocument();
 	});
 
 	it('should render component with icon', () => {

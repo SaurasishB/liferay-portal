@@ -12,8 +12,6 @@ import com.liferay.application.list.constants.ApplicationListWebKeys;
 import com.liferay.application.list.constants.PanelCategoryKeys;
 import com.liferay.application.list.display.context.logic.PanelCategoryHelper;
 import com.liferay.application.list.util.PanelCategoryRegistryUtil;
-import com.liferay.item.selector.ItemSelector;
-import com.liferay.item.selector.criteria.URLItemSelectorReturnType;
 import com.liferay.layout.admin.constants.LayoutAdminPortletKeys;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringPool;
@@ -45,7 +43,6 @@ import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.product.navigation.product.menu.constants.ProductNavigationProductMenuPortletKeys;
-import com.liferay.site.item.selector.SiteItemSelectorCriterion;
 import com.liferay.site.manager.RecentGroupManager;
 
 import jakarta.portlet.ResourceURL;
@@ -85,11 +82,6 @@ public class ProductMenuSidebarDisplayContext {
 		if (_panelCategory == null) {
 			return Collections.emptyMap();
 		}
-
-		String itemSelectedEventName = String.format(
-			"_%s_selectSite",
-			ProductNavigationProductMenuPortletKeys.
-				PRODUCT_NAVIGATION_PRODUCT_MENU);
 
 		return HashMapBuilder.<String, Object>put(
 			"canonicalName", _panelCategory.getLabel(LocaleUtil.ENGLISH)
@@ -132,24 +124,7 @@ public class ProductMenuSidebarDisplayContext {
 		).put(
 			"selectedPortletId", _getSelectedPortletId()
 		).put(
-			"siteItemSelectedEventName", itemSelectedEventName
-		).put(
-			"siteItemSelectorURL",
-			() -> {
-				ItemSelector itemSelector = _itemSelectorSnapshot.get();
-
-				SiteItemSelectorCriterion siteItemSelectorCriterion =
-					new SiteItemSelectorCriterion();
-
-				siteItemSelectorCriterion.setDesiredItemSelectorReturnTypes(
-					new URLItemSelectorReturnType());
-
-				return String.valueOf(
-					itemSelector.getItemSelectorURL(
-						RequestBackedPortletURLFactoryUtil.create(
-							_httpServletRequest),
-						itemSelectedEventName, siteItemSelectorCriterion));
-			}
+			"sidebarStateSessionKey", _SESSION_KEY_SIDEBAR_STATE
 		).put(
 			"staging",
 			() -> {
@@ -162,14 +137,12 @@ public class ProductMenuSidebarDisplayContext {
 			}
 		).put(
 			"visible", isVisible()
-		).put(
-			"visibleSessionKey", _SESSION_KEY_VISIBLE
 		).build();
 	}
 
 	public boolean isVisible() {
 		String state = SessionClicks.get(
-			_httpServletRequest, _SESSION_KEY_VISIBLE, "open");
+			_httpServletRequest, _SESSION_KEY_SIDEBAR_STATE, "closed");
 
 		return Objects.equals(state, "open");
 	}
@@ -499,15 +472,12 @@ public class ProductMenuSidebarDisplayContext {
 	private static final String _SESSION_KEY_PAGE_TREE_GROUP_ID =
 		"com.liferay.product.navigation.product.menu.web_sidebarPageTree";
 
-	private static final String _SESSION_KEY_VISIBLE =
-		"com.liferay.product.navigation.product.menu.web_productMenuState";
+	private static final String _SESSION_KEY_SIDEBAR_STATE =
+		"com.liferay.application.list_sidebarState";
 
 	private static final Snapshot<GroupProvider> _groupProviderSnapshot =
 		new Snapshot<>(
 			ProductMenuSidebarDisplayContext.class, GroupProvider.class);
-	private static final Snapshot<ItemSelector> _itemSelectorSnapshot =
-		new Snapshot<>(
-			ProductMenuSidebarDisplayContext.class, ItemSelector.class);
 	private static final Snapshot<RecentGroupManager>
 		_recentGroupManagerSnapshot = new Snapshot<>(
 			ProductMenuSidebarDisplayContext.class, RecentGroupManager.class);

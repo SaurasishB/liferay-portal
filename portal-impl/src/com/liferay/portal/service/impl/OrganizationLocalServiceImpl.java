@@ -228,7 +228,8 @@ public class OrganizationLocalServiceImpl
 				_userFileUploadsSettingsSnapshot.get();
 
 			PortalUtil.updateImageId(
-				organization, hasLogo, logoBytes, "logoId",
+				organization.getCompanyId(), organization.getLogoId(),
+				organization::setLogoId, hasLogo, logoBytes,
 				userFileUploadsSettings.getImageMaxSize(),
 				userFileUploadsSettings.getImageMaxHeight(),
 				userFileUploadsSettings.getImageMaxWidth());
@@ -650,8 +651,13 @@ public class OrganizationLocalServiceImpl
 	 */
 	@Override
 	public void deleteLogo(long organizationId) throws PortalException {
+		Organization organization = getOrganization(organizationId);
+
 		PortalUtil.updateImageId(
-			getOrganization(organizationId), false, null, "logoId", 0, 0, 0);
+			organization.getCompanyId(), organization.getLogoId(),
+			organization::setLogoId, false, null, 0, 0, 0);
+
+		organizationPersistence.update(organization);
 	}
 
 	/**
@@ -1865,7 +1871,8 @@ public class OrganizationLocalServiceImpl
 			_userFileUploadsSettingsSnapshot.get();
 
 		PortalUtil.updateImageId(
-			organization, true, logoBytes, "logoId",
+			organization.getCompanyId(), organization.getLogoId(),
+			organization::setLogoId, true, logoBytes,
 			userFileUploadsSettings.getImageMaxSize(),
 			userFileUploadsSettings.getImageMaxHeight(),
 			userFileUploadsSettings.getImageMaxWidth());
@@ -1935,7 +1942,8 @@ public class OrganizationLocalServiceImpl
 			_userFileUploadsSettingsSnapshot.get();
 
 		PortalUtil.updateImageId(
-			organization, hasLogo, logoBytes, "logoId",
+			organization.getCompanyId(), organization.getLogoId(),
+			organization::setLogoId, hasLogo, logoBytes,
 			userFileUploadsSettings.getImageMaxSize(),
 			userFileUploadsSettings.getImageMaxHeight(),
 			userFileUploadsSettings.getImageMaxWidth());

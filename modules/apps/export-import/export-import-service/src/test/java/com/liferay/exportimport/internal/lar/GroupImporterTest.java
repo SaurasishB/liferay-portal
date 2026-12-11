@@ -214,7 +214,7 @@ public class GroupImporterTest {
 
 			featureFlagManagerUtilMockedStatic.when(
 				() -> FeatureFlagManagerUtil.isEnabled(
-					Mockito.anyLong(), Mockito.eq("LPD-85946"))
+					Mockito.anyLong(), Mockito.eq("LPD-57655"))
 			).thenReturn(
 				true
 			);
@@ -241,9 +241,6 @@ public class GroupImporterTest {
 
 				List<LogEntry> logEntries = logCapture.getLogEntries();
 
-				Assert.assertEquals(
-					logEntries.toString(), 1, logEntries.size());
-
 				LogEntry logEntry = logEntries.get(0);
 
 				Throwable throwable = logEntry.getThrowable();
@@ -251,6 +248,9 @@ public class GroupImporterTest {
 				Assert.assertSame(
 					PrincipalException.MustHavePermission.class,
 					throwable.getClass());
+
+				Assert.assertEquals(
+					logEntries.toString(), 1, logEntries.size());
 			}
 		}
 
@@ -672,7 +672,7 @@ public class GroupImporterTest {
 
 			featureFlagManagerUtilMockedStatic.when(
 				() -> FeatureFlagManagerUtil.isEnabled(
-					Mockito.anyLong(), Mockito.eq("LPD-85946"))
+					Mockito.anyLong(), Mockito.eq("LPD-57655"))
 			).thenReturn(
 				groupExportImportEnabled
 			);
@@ -762,13 +762,13 @@ public class GroupImporterTest {
 
 			List<LogEntry> logEntries = logCapture.getLogEntries();
 
-			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
-
 			LogEntry logEntry = logEntries.get(0);
 
 			Throwable throwable = logEntry.getThrowable();
 
 			Assert.assertSame(throwableClass, throwable.getClass());
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
 		}
 	}
 

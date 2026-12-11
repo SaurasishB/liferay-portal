@@ -126,7 +126,7 @@ public class FragmentEntryLinkDisplayContextTest {
 	}
 
 	@Test
-	@TestInfo({"LPD-99652", "LPD-112319"})
+	@TestInfo({"LPD-99652", "LPD-112319", "LPD-119189"})
 	public void testGetFragmentEntryLinkName() throws Exception {
 		FragmentEntry fragmentEntry = _addFragmentEntry();
 
@@ -186,7 +186,7 @@ public class FragmentEntryLinkDisplayContextTest {
 
 		String restrictedPageLabel = StringBundler.concat(
 			StringPool.OPEN_BRACKET,
-			LanguageUtil.get(LocaleUtil.getDefault(), "restricted-page"),
+			LanguageUtil.get(LocaleUtil.getDefault(), "restricted"),
 			StringPool.CLOSE_BRACKET);
 
 		Assert.assertEquals(
@@ -221,7 +221,7 @@ public class FragmentEntryLinkDisplayContextTest {
 	}
 
 	@Test
-	@TestInfo("LPD-114647")
+	@TestInfo({"LPD-114647", "LPD-117986"})
 	public void testGetFragmentEntryLinkPreviewURL() throws Exception {
 		FragmentEntry fragmentEntry = _addFragmentEntry();
 
@@ -251,7 +251,7 @@ public class FragmentEntryLinkDisplayContextTest {
 		_assertNullPreviewURL(
 			_displayPageTemplateFragmentEntryLink,
 			fragmentEntryLinkDisplayContext);
-		_assertNullPreviewURL(
+		_assertPreviewURL(
 			_masterPageFragmentEntryLink, fragmentEntryLinkDisplayContext);
 		_assertPreviewURL(
 			_pageTemplateFragmentEntryLink, fragmentEntryLinkDisplayContext);
@@ -340,6 +340,24 @@ public class FragmentEntryLinkDisplayContextTest {
 	@TestInfo("LPD-104425")
 	public void testGetMasterPagesUsageCount() throws Exception {
 		Assert.assertEquals(1, _getUsageCount("getMasterPagesUsageCount"));
+	}
+
+	@Test
+	@TestInfo("LPD-119249")
+	public void testGetNavigation() throws Exception {
+		Assert.assertEquals(
+			"all",
+			ReflectionTestUtil.invoke(
+				_getFragmentEntryLinkDisplayContext(
+					_fragmentEntry.getFragmentEntryId(),
+					RandomTestUtil.randomString()),
+				"getNavigation", new Class<?>[0]));
+		Assert.assertEquals(
+			"pages",
+			ReflectionTestUtil.invoke(
+				_getFragmentEntryLinkDisplayContext(
+					_fragmentEntry.getFragmentEntryId(), "pages"),
+				"getNavigation", new Class<?>[0]));
 	}
 
 	@Test

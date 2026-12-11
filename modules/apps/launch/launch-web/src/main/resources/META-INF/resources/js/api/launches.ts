@@ -32,14 +32,40 @@ export interface Launch {
 	description?: string;
 	id: number;
 	name: string;
+	publishErrorsCount?: number | string;
 	scheduledDate?: string;
 	status?: {code: number};
 }
 
+export type LaunchStatus = 'failed' | 'open' | 'published' | 'scheduled';
+
 const WORKFLOW_STATUS_APPROVED = 0;
 
+const WORKFLOW_STATUS_DRAFT = 2;
+
+const WORKFLOW_STATUS_SCHEDULED = 7;
+
+export function getLaunchStatus(launch: Launch): LaunchStatus {
+	if (launch.status?.code === WORKFLOW_STATUS_APPROVED) {
+		return 'published';
+	}
+
+	if (launch.status?.code === WORKFLOW_STATUS_SCHEDULED) {
+		return 'scheduled';
+	}
+
+	if (
+		launch.status?.code === WORKFLOW_STATUS_DRAFT &&
+		Number(launch.publishErrorsCount) > 0
+	) {
+		return 'failed';
+	}
+
+	return 'open';
+}
+
 export function isPublished(launch: Launch): boolean {
-	return launch.status?.code === WORKFLOW_STATUS_APPROVED;
+	return getLaunchStatus(launch) === 'published';
 }
 
 export interface LaunchEntry {
@@ -48,7 +74,7 @@ export interface LaunchEntry {
 	classPK: number;
 	draftId: number;
 	id: number;
-	r_launchSetToLaunchEntries_c_launchSetId: number;
+	r_launchSetToLaunchEntries_l_launchSetId: number;
 	versionKey?: string;
 }
 
@@ -111,7 +137,7 @@ export async function createLaunchEntry({
 			baseVersionKey,
 			className,
 			classPK,
-			r_launchSetToLaunchEntries_c_launchSetId: launchSetId,
+			r_launchSetToLaunchEntries_l_launchSetId: launchSetId,
 		}),
 		headers: DEFAULT_HEADERS,
 		method: 'POST',
@@ -168,6 +194,17 @@ export async function listLaunchEntriesForAsset({
 	return data.items || [];
 }
 
+export async function listLaunchIdsForAsset(asset: {
+	className: string;
+	classPK: number;
+}): Promise<number[]> {
+	const launchEntries = await listLaunchEntriesForAsset(asset);
+
+	return launchEntries.map(
+		(launchEntry) => launchEntry.r_launchSetToLaunchEntries_l_launchSetId
+	);
+}
+
 export async function listLaunchEntries({
 	className,
 	classPK,
@@ -178,7 +215,7 @@ export async function listLaunchEntries({
 	launchSetId: number;
 }): Promise<LaunchEntry[]> {
 	const filter = encodeURIComponent(
-		`className eq '${className}' and classPK eq ${classPK} and r_launchSetToLaunchEntries_c_launchSetId eq '${launchSetId}'`
+		`className eq '${className}' and classPK eq ${classPK} and r_launchSetToLaunchEntries_l_launchSetId eq '${launchSetId}'`
 	);
 
 	const response = await fetch(
@@ -220,6 +257,7 @@ export async function getLaunchEntrySummary({
 	className,
 	classPK,
 	draftId,
+	launchSetId,
 	portletNamespace,
 	resourceURL,
 	versionKey,
@@ -227,6 +265,7 @@ export async function getLaunchEntrySummary({
 	className: string;
 	classPK: number;
 	draftId: number;
+	launchSetId: number;
 	portletNamespace: string;
 	resourceURL: string;
 	versionKey?: string;
@@ -236,6 +275,7 @@ export async function getLaunchEntrySummary({
 	url.searchParams.set(`${portletNamespace}className`, className);
 	url.searchParams.set(`${portletNamespace}classPK`, String(classPK));
 	url.searchParams.set(`${portletNamespace}draftId`, String(draftId));
+	url.searchParams.set(`${portletNamespace}launchSetId`, String(launchSetId));
 	url.searchParams.set(`${portletNamespace}redirect`, window.location.href);
 	url.searchParams.set(`${portletNamespace}versionKey`, versionKey ?? '');
 

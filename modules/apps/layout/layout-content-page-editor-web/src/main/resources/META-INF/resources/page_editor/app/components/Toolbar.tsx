@@ -9,14 +9,14 @@ import ClayIcon from '@clayui/icon';
 import ClayLayout from '@clayui/layout';
 import ClayLink from '@clayui/link';
 import {ReactPortal, useIsMounted} from '@liferay/frontend-js-react-web';
-import {openConfirmModal as openLayoutConfirmModal} from '@liferay/layout-js-components-web';
+import {openAddToLaunchModal} from '@liferay/launch-web';
 import classNames from 'classnames';
 import {
 	FeatureIndicator,
 	openConfirmModal,
 	openToast,
 } from 'frontend-js-components-web';
-import {escapeHTML, fetch, sub} from 'frontend-js-web';
+import {fetch} from 'frontend-js-web';
 import React, {useEffect, useRef, useState} from 'react';
 
 import * as Actions from '../actions/index';
@@ -38,14 +38,13 @@ import {
 	useDropClear,
 } from '../js-index';
 import selectCanPublish from '../selectors/selectCanPublish';
-import {isLaunchDraft} from '../utils/isLaunchDraft';
+import {isLaunchSetDraft} from '../utils/isLaunchSetDraft';
 import DiscardDraftButton from './DiscardDraftButton';
 import EditModeSelector from './EditModeSelector';
 import PublishButton from './PublishButton';
 import ToggleConfigurationSidebarButton from './ToggleConfigurationSidebarButton';
 import ViewportSizeSelector from './ViewportSizeSelector';
-
-const IN_LAUNCH = false;
+import AIAssistantButton from './ai_assistant/AIAssistantButton';
 
 function ToolbarBody({className}: {className?: string}) {
 	const discardDraftFormRef = useRef<HTMLFormElement>(null);
@@ -91,39 +90,7 @@ function ToolbarBody({className}: {className?: string}) {
 		}
 	};
 
-	const onAddToLaunch = () => {
-		const launch = {name: 'Launch'};
-		const page = config.layoutName;
-
-		const addToLaunch = () => {
-			openToast({
-				message: sub(
-					Liferay.Language.get('x-was-successfully-added-to-x'),
-					escapeHTML(page),
-					escapeHTML(launch.name)
-				),
-				type: 'success',
-			});
-		};
-
-		if (IN_LAUNCH) {
-			openLayoutConfirmModal({
-				buttonLabel: Liferay.Language.get('update-launch'),
-				onConfirm: async () => addToLaunch(),
-				status: 'warning',
-				text: sub(
-					Liferay.Language.get('x-launch-already-includes-x'),
-					escapeHTML(launch.name),
-					escapeHTML(page)
-				),
-				title: Liferay.Language.get('update-launch'),
-			});
-
-			return;
-		}
-
-		addToLaunch();
-	};
+	const {enabled, payload} = config.addLaunchEntryOptions;
 
 	const isCMSFreeTier = config.isCMS && config.freeTier;
 
@@ -138,7 +105,7 @@ function ToolbarBody({className}: {className?: string}) {
 	else if (config.workflowEnabled) {
 		publishButtonLabel = Liferay.Language.get('submit-for-workflow');
 	}
-	else if (isLaunchDraft()) {
+	else if (isLaunchSetDraft()) {
 		publishButtonLabel = Liferay.Language.get('ready-to-publish');
 	}
 
@@ -243,6 +210,13 @@ function ToolbarBody({className}: {className?: string}) {
 					<NetworkStatusBar {...network} />
 				</li>
 
+				{Liferay.FeatureFlags['LPD-62272'] &&
+					Liferay.FeatureFlags['LPD-94002'] && (
+						<li className="nav-item">
+							<AIAssistantButton />
+						</li>
+					)}
+
 				<li className="d-lg-flex d-none nav-item">
 					<Undo />
 				</li>
@@ -259,15 +233,17 @@ function ToolbarBody({className}: {className?: string}) {
 					</ul>
 				</li>
 
-				<li className="d-lg-flex d-none nav-item">
-					<form
-						action={config.discardDraftURL}
-						method="POST"
-						ref={discardDraftFormRef}
-					>
-						<DiscardDraftButton />
-					</form>
-				</li>
+				{!isLaunchSetDraft() && (
+					<li className="d-lg-flex d-none nav-item">
+						<form
+							action={config.discardDraftURL}
+							method="POST"
+							ref={discardDraftFormRef}
+						>
+							<DiscardDraftButton />
+						</form>
+					</li>
+				)}
 
 				<li className="d-lg-none nav-item">
 					<ToolbarActionsDropdown
@@ -284,12 +260,14 @@ function ToolbarBody({className}: {className?: string}) {
 						icon={icon}
 						label={publishButtonLabel}
 						onAddToLaunch={
-							Liferay.FeatureFlags['LPD-72278'] &&
+							enabled &&
+							payload &&
 							config.layoutType === LAYOUT_TYPES.content &&
 							!config.isCMS &&
-							!config.singleSegmentsExperienceMode &&
-							!isLaunchDraft()
-								? onAddToLaunch
+							!config.singleSegmentsExperienceMode
+								? () => {
+										openAddToLaunchModal(payload);
+									}
 								: undefined
 						}
 						onPublish={onPublish}

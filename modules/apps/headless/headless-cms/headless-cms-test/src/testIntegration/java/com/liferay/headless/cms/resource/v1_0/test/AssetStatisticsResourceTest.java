@@ -31,17 +31,19 @@ import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.object.service.ObjectFieldLocalService;
 import com.liferay.object.service.ObjectFolderLocalService;
 import com.liferay.object.test.util.ObjectDefinitionTestUtil;
+import com.liferay.portal.kernel.model.GroupConstants;
+import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserGroupRoleLocalService;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.service.WorkflowDefinitionLinkLocalService;
-import com.liferay.portal.kernel.test.rule.AggregateTestRule;
-import com.liferay.portal.kernel.test.rule.SynchronousDestinationTestRule;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
@@ -52,6 +54,7 @@ import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
+import com.liferay.portal.kernel.workflow.WorkflowTaskManagerUtil;
 import com.liferay.portal.search.document.DocumentBuilderFactory;
 import com.liferay.portal.search.engine.adapter.SearchEngineAdapter;
 import com.liferay.portal.search.engine.adapter.document.DeleteDocumentRequest;
@@ -59,7 +62,6 @@ import com.liferay.portal.search.engine.adapter.document.IndexDocumentRequest;
 import com.liferay.portal.search.index.IndexNameBuilder;
 import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
-import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 import com.liferay.portal.vulcan.util.LocalizedMapUtil;
 import com.liferay.portal.workflow.kaleo.model.KaleoTaskInstanceToken;
@@ -89,11 +91,9 @@ public class AssetStatisticsResourceTest
 
 	@ClassRule
 	@Rule
-	public static final AggregateTestRule aggregateTestRule =
-		new AggregateTestRule(
-			new LiferayIntegrationTestRule(),
-			PermissionCheckerMethodTestRule.INSTANCE,
-			SynchronousDestinationTestRule.INSTANCE);
+	public static final PermissionCheckerMethodTestRule
+		permissionCheckerMethodTestRule =
+			PermissionCheckerMethodTestRule.INSTANCE;
 
 	@Before
 	@Override
@@ -289,6 +289,7 @@ public class AssetStatisticsResourceTest
 		_testGetAssetStatisticsUnlinkedCount();
 		_testGetAssetStatisticsWithFreeTier();
 		_testGetAssetStatisticsWorkflowTasksCounts();
+		_testGetAssetStatisticsWorkflowTasksCountsByUser();
 	}
 
 	@Override
@@ -474,20 +475,34 @@ public class AssetStatisticsResourceTest
 	}
 
 	private void _assertSLABreachedWorkflowTasksCount(
+			Long assetLibraryId,
+			AssetStatisticsResource assetStatisticsResource,
+			long expectedSLABreachedWorkflowTasksCount)
+		throws Exception {
+
+		AssetStatistics assetStatistics =
+			assetStatisticsResource.getAssetStatistics(assetLibraryId);
+
+		Assert.assertEquals(
+			expectedSLABreachedWorkflowTasksCount,
+			GetterUtil.getLong(
+				assetStatistics.getSlaBreachedWorkflowTasksCount()));
+	}
+
+	private void _assertSLABreachedWorkflowTasksCount(
 			Long assetLibraryId, long expectedSLABreachedWorkflowTasksCount)
 		throws Exception {
 
-		for (AssetStatisticsResource assetStatisticsResource :
-				_assetStatisticsResources) {
-
-			AssetStatistics assetStatistics =
-				assetStatisticsResource.getAssetStatistics(assetLibraryId);
-
-			Assert.assertEquals(
-				expectedSLABreachedWorkflowTasksCount,
-				GetterUtil.getLong(
-					assetStatistics.getSlaBreachedWorkflowTasksCount()));
-		}
+		_assertSLABreachedWorkflowTasksCount(
+			assetLibraryId,
+			_buildAssetStatisticsResource(_cmsAdministratorUser),
+			expectedSLABreachedWorkflowTasksCount);
+		_assertSLABreachedWorkflowTasksCount(
+			assetLibraryId, _buildAssetStatisticsResource(_companyAdminUser),
+			expectedSLABreachedWorkflowTasksCount);
+		_assertSLABreachedWorkflowTasksCount(
+			assetLibraryId, assetStatisticsResource,
+			expectedSLABreachedWorkflowTasksCount);
 	}
 
 	private void _assertTotalCount(
@@ -521,29 +536,66 @@ public class AssetStatisticsResourceTest
 	}
 
 	private void _assertWorkflowTasksCounts(
+			Long assetLibraryId,
+			AssetStatisticsResource assetStatisticsResource,
+			long expectedCompletedWorkflowTasksCount,
+			long expectedOverdueWorkflowTasksCount,
+			long expectedWorkflowTasksCount)
+		throws Exception {
+
+		AssetStatistics assetStatistics =
+			assetStatisticsResource.getAssetStatistics(assetLibraryId);
+
+		Assert.assertEquals(
+			expectedCompletedWorkflowTasksCount,
+			GetterUtil.getLong(
+				assetStatistics.getCompletedWorkflowTasksCount()));
+		Assert.assertEquals(
+			expectedOverdueWorkflowTasksCount,
+			GetterUtil.getLong(assetStatistics.getOverdueWorkflowTasksCount()));
+		Assert.assertEquals(
+			expectedWorkflowTasksCount,
+			GetterUtil.getLong(assetStatistics.getWorkflowTasksCount()));
+	}
+
+	private void _assertWorkflowTasksCounts(
 			Long assetLibraryId, long expectedCompletedWorkflowTasksCount,
 			long expectedOverdueWorkflowTasksCount,
 			long expectedWorkflowTasksCount)
 		throws Exception {
 
-		for (AssetStatisticsResource assetStatisticsResource :
-				_assetStatisticsResources) {
+		_assertWorkflowTasksCounts(
+			assetLibraryId,
+			_buildAssetStatisticsResource(_cmsAdministratorUser),
+			expectedCompletedWorkflowTasksCount,
+			expectedOverdueWorkflowTasksCount, expectedWorkflowTasksCount);
+		_assertWorkflowTasksCounts(
+			assetLibraryId, _buildAssetStatisticsResource(_companyAdminUser),
+			expectedCompletedWorkflowTasksCount,
+			expectedOverdueWorkflowTasksCount, expectedWorkflowTasksCount);
+		_assertWorkflowTasksCounts(
+			assetLibraryId, assetStatisticsResource,
+			expectedCompletedWorkflowTasksCount,
+			expectedOverdueWorkflowTasksCount, expectedWorkflowTasksCount);
+	}
 
-			AssetStatistics assetStatistics =
-				assetStatisticsResource.getAssetStatistics(assetLibraryId);
+	private void _assignWorkflowTaskToUser(
+			ObjectDefinition objectDefinition, ObjectEntry objectEntry,
+			User user)
+		throws Exception {
 
-			Assert.assertEquals(
-				expectedCompletedWorkflowTasksCount,
-				GetterUtil.getLong(
-					assetStatistics.getCompletedWorkflowTasksCount()));
-			Assert.assertEquals(
-				expectedOverdueWorkflowTasksCount,
-				GetterUtil.getLong(
-					assetStatistics.getOverdueWorkflowTasksCount()));
-			Assert.assertEquals(
-				expectedWorkflowTasksCount,
-				GetterUtil.getLong(assetStatistics.getWorkflowTasksCount()));
-		}
+		List<KaleoTaskInstanceToken> kaleoTaskInstanceTokens =
+			_kaleoTaskInstanceTokenLocalService.getKaleoTaskInstanceTokens(
+				objectDefinition.getClassName(),
+				objectEntry.getObjectEntryId());
+
+		KaleoTaskInstanceToken kaleoTaskInstanceToken =
+			kaleoTaskInstanceTokens.get(0);
+
+		WorkflowTaskManagerUtil.assignWorkflowTaskToUser(
+			TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
+			kaleoTaskInstanceToken.getKaleoTaskInstanceTokenId(),
+			user.getUserId(), RandomTestUtil.randomString(), null, null);
 	}
 
 	private AssetStatisticsResource _buildAssetStatisticsResource(User user) {
@@ -556,6 +608,20 @@ public class AssetStatisticsResourceTest
 		).locale(
 			LocaleUtil.getDefault()
 		).build();
+	}
+
+	private void _deleteSLATaskResults() throws Exception {
+		for (String slaTaskResultUid : _slaTaskResultUids) {
+			DeleteDocumentRequest deleteDocumentRequest =
+				new DeleteDocumentRequest(
+					_getSLATaskResultsIndexName(), slaTaskResultUid);
+
+			deleteDocumentRequest.setRefresh(true);
+
+			_searchEngineAdapter.execute(deleteDocumentRequest);
+		}
+
+		_slaTaskResultUids.clear();
 	}
 
 	private ObjectDefinition _getCMSBasicWebContentObjectDefinition()
@@ -1051,15 +1117,7 @@ public class AssetStatisticsResourceTest
 
 		_assertSLABreachedWorkflowTasksCount(depotEntry1.getGroupId(), 2);
 
-		for (String slaTaskResultUid : _slaTaskResultUids) {
-			DeleteDocumentRequest deleteDocumentRequest =
-				new DeleteDocumentRequest(
-					_getSLATaskResultsIndexName(), slaTaskResultUid);
-
-			deleteDocumentRequest.setRefresh(true);
-
-			_searchEngineAdapter.execute(deleteDocumentRequest);
-		}
+		_deleteSLATaskResults();
 
 		_depotEntryLocalService.deleteDepotEntry(depotEntry1.getDepotEntryId());
 		_depotEntryLocalService.deleteDepotEntry(depotEntry2.getDepotEntryId());
@@ -1151,6 +1209,7 @@ public class AssetStatisticsResourceTest
 		_assertWorkflowTasksCounts(depotEntry1.getDepotEntryId(), 1, 1, 1);
 		_assertWorkflowTasksCounts(depotEntry2.getGroupId(), 0, 1, 1);
 		_assertWorkflowTasksCounts(depotEntry2.getDepotEntryId(), 0, 1, 1);
+		_assertWorkflowTasksCounts(null, 1, 2, 2);
 
 		// Add object entry with workflow task due in the future
 
@@ -1168,6 +1227,112 @@ public class AssetStatisticsResourceTest
 
 		_depotEntryLocalService.deleteDepotEntry(depotEntry1.getDepotEntryId());
 		_depotEntryLocalService.deleteDepotEntry(depotEntry2.getDepotEntryId());
+	}
+
+	private void _testGetAssetStatisticsWorkflowTasksCountsByUser()
+		throws Exception {
+
+		DepotEntry depotEntry = _addSpaceDepotEntry(
+			ServiceContextTestUtil.getServiceContext());
+
+		ObjectDefinition objectDefinition =
+			_getCMSBasicWebContentObjectDefinition();
+
+		_workflowDefinitionLinkLocalService.updateWorkflowDefinitionLink(
+			TestPropsValues.getUserId(), TestPropsValues.getCompanyId(),
+			depotEntry.getGroupId(), objectDefinition.getClassName(), 0, 0,
+			"Single Approver", 1);
+
+		Role role = RoleTestUtil.addRole(
+			RandomTestUtil.randomString(), RoleConstants.TYPE_DEPOT,
+			DepotEntry.class.getName(), ResourceConstants.SCOPE_GROUP_TEMPLATE,
+			String.valueOf(GroupConstants.DEFAULT_PARENT_GROUP_ID),
+			ActionKeys.VIEW_SITE_ADMINISTRATION);
+
+		User user1 = UserTestUtil.addUser(
+			testCompany, RandomTestUtil.randomString());
+
+		_addGroupUserWithRole(depotEntry.getGroupId(), role.getName(), user1);
+
+		User user3 = _addUserWithRole(RoleConstants.PORTAL_CONTENT_REVIEWER);
+
+		_addGroupUserWithRole(depotEntry.getGroupId(), role.getName(), user3);
+
+		User user4 = UserTestUtil.addUser(
+			testCompany, RandomTestUtil.randomString());
+
+		_addGroupUserWithRole(
+			depotEntry.getGroupId(),
+			DepotRolesConstants.ASSET_LIBRARY_ADMINISTRATOR, user4);
+
+		ObjectEntry objectEntry1 = _addObjectEntry(
+			depotEntry, objectDefinition);
+
+		Date date = new Date(System.currentTimeMillis() - Time.DAY);
+
+		_updateKaleoTaskInstanceToken(
+			false, date, objectDefinition, objectEntry1);
+
+		ObjectEntry objectEntry2 = _addObjectEntry(
+			depotEntry, objectDefinition);
+
+		_assignWorkflowTaskToUser(objectDefinition, objectEntry2, user1);
+		_updateKaleoTaskInstanceToken(
+			false, date, objectDefinition, objectEntry2);
+
+		ObjectEntry objectEntry3 = _addObjectEntry(
+			depotEntry, objectDefinition);
+
+		User user2 = UserTestUtil.addUser(
+			testCompany, RandomTestUtil.randomString());
+
+		_assignWorkflowTaskToUser(objectDefinition, objectEntry3, user2);
+
+		_updateKaleoTaskInstanceToken(
+			false, date, objectDefinition, objectEntry3);
+
+		_indexSLATaskResult(
+			true, objectDefinition, objectEntry1, false,
+			WorkflowMetricsSLAStatus.RUNNING);
+		_indexSLATaskResult(
+			true, objectDefinition, objectEntry2, false,
+			WorkflowMetricsSLAStatus.RUNNING);
+		_indexSLATaskResult(
+			true, objectDefinition, objectEntry3, false,
+			WorkflowMetricsSLAStatus.RUNNING);
+
+		_assertWorkflowTasksCounts(
+			depotEntry.getGroupId(),
+			_buildAssetStatisticsResource(_cmsAdministratorUser), 0, 3, 3);
+		_assertWorkflowTasksCounts(
+			depotEntry.getGroupId(), _buildAssetStatisticsResource(user1), 0, 1,
+			1);
+		_assertWorkflowTasksCounts(
+			depotEntry.getGroupId(), _buildAssetStatisticsResource(user3), 0, 3,
+			3);
+		_assertWorkflowTasksCounts(
+			depotEntry.getGroupId(), _buildAssetStatisticsResource(user4), 0, 3,
+			3);
+		_assertWorkflowTasksCounts(
+			depotEntry.getGroupId(), assetStatisticsResource, 0, 3, 3);
+
+		_assertSLABreachedWorkflowTasksCount(
+			depotEntry.getGroupId(),
+			_buildAssetStatisticsResource(_cmsAdministratorUser), 3);
+		_assertSLABreachedWorkflowTasksCount(
+			depotEntry.getGroupId(), _buildAssetStatisticsResource(user1), 1);
+		_assertSLABreachedWorkflowTasksCount(
+			depotEntry.getGroupId(), _buildAssetStatisticsResource(user3), 3);
+		_assertSLABreachedWorkflowTasksCount(
+			depotEntry.getGroupId(), _buildAssetStatisticsResource(user4), 3);
+		_assertSLABreachedWorkflowTasksCount(
+			depotEntry.getGroupId(), assetStatisticsResource, 3);
+
+		_deleteSLATaskResults();
+
+		_depotEntryLocalService.deleteDepotEntry(depotEntry.getDepotEntryId());
+
+		_roleLocalService.deleteRole(role);
 	}
 
 	private void _updateKaleoTaskInstanceToken(

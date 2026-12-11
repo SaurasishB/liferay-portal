@@ -739,6 +739,68 @@
 		},
 		{
 			"properties": {
+				"apiKey": {
+					"description": "Set the API key used to authenticate the purge requests sent to the selected CDN provider.",
+					"title": "API Key",
+					"type": "string"
+				},
+				"coalesceWindow": {
+					"default": 2000,
+					"description": "Set the window, in milliseconds, within which purge requests are batched and sent to the CDN together.",
+					"title": "Coalesce Window",
+					"type": "number"
+				},
+				"emitCacheTags": {
+					"default": false,
+					"description": "The guest page responses carry cache tags that let the CDN purge each page by any of them.",
+					"title": "Emit Cache Tags",
+					"type": "boolean"
+				},
+				"enabled": {
+					"default": false,
+					"title": "Enabled",
+					"type": "boolean"
+				},
+				"endpoint": {
+					"description": "Set the URL that receives the purge requests. Leave it empty to use the selected CDN provider's default endpoint.",
+					"title": "Endpoint",
+					"type": "string"
+				},
+				"namespace": {
+					"default": "lfr-",
+					"description": "Set the prefix of every cache tag, so the cache tags added by the portal never match the cache tags added by the CDN or by another environment that shares the CDN service.",
+					"title": "Namespace",
+					"type": "string"
+				},
+				"pid": {
+					"const": "com.liferay.cdn.configuration.CDNConfiguration",
+					"title": "CDN"
+				},
+				"providerKey": {
+					"default": "fastly",
+					"description": "Select the CDN provider to use.",
+					"title": "Provider Key",
+					"type": "string"
+				},
+				"serviceId": {
+					"description": "Set the service ID used by the selected CDN provider.",
+					"title": "Service ID",
+					"type": "string"
+				},
+				"softPurge": {
+					"default": true,
+					"description": "A CDN that supports soft purges marks purged content as stale instead of removing it.",
+					"title": "Soft Purge",
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"pid"
+			],
+			"title": "CDN"
+		},
+		{
+			"properties": {
 				"emailFromAddress": {
 					"default": "",
 					"title": "Email from Address",
@@ -1037,22 +1099,6 @@
 				"key"
 			],
 			"title": "Refund Reasons"
-		},
-		{
-			"properties": {
-				"cpConfigurationListDiscovery": {
-					"title": "Product Configuration Discovery Method",
-					"type": "string"
-				},
-				"pid": {
-					"const": "com.liferay.commerce.product.configuration.CPConfigurationListRelConfiguration",
-					"title": "Product Configurations"
-				}
-			},
-			"required": [
-				"pid"
-			],
-			"title": "Product Configurations"
 		},
 		{
 			"properties": {
@@ -2684,7 +2730,7 @@
 				},
 				"enabled": {
 					"default": false,
-					"description": "Enabling multi-factor authentication implies enabling Email One-Time Password. It is strongly advised that other forms of user authentication that only support a single factor are disabled (e.g. Basic, Digest, WEBDAV).",
+					"description": "Enable email one-time password. Enabling it also enables multi-factor authentication. It is strongly advised that other forms of user authentication that only support a single factor are disabled.",
 					"title": "Enabled",
 					"type": "boolean"
 				},
@@ -2708,7 +2754,7 @@
 				},
 				"pid": {
 					"const": "com.liferay.multi.factor.authentication.email.otp.configuration.MFAEmailOTPConfiguration",
-					"title": "Multi-Factor Authentication and Email One-Time Password Configuration"
+					"title": "Email One-Time Password Configuration"
 				},
 				"resendEmailTimeout": {
 					"default": 30,
@@ -2726,7 +2772,7 @@
 			"required": [
 				"pid"
 			],
-			"title": "Multi-Factor Authentication and Email One-Time Password Configuration"
+			"title": "Email One-Time Password Configuration"
 		},
 		{
 			"properties": {
@@ -2896,6 +2942,24 @@
 				"pid"
 			],
 			"title": "Time-Based One-Time Password Configuration"
+		},
+		{
+			"properties": {
+				"enabled": {
+					"default": false,
+					"description": "Enable multi-factor authentication. It is strongly advised that other forms of user authentication that only support a single factor are disabled.",
+					"title": "Enabled",
+					"type": "boolean"
+				},
+				"pid": {
+					"const": "com.liferay.multi.factor.authentication.web.internal.company.configuration.MFACompanyConfiguration",
+					"title": "Multi-Factor Authentication Configuration"
+				}
+			},
+			"required": [
+				"pid"
+			],
+			"title": "Multi-Factor Authentication Configuration"
 		},
 		{
 			"properties": {
@@ -3649,6 +3713,30 @@
 		},
 		{
 			"properties": {
+				"enableDeepPagination": {
+					"default": false,
+					"description": "Enable deep pagination to paginate through all the results of a search query.",
+					"title": "Enable Deep Pagination",
+					"type": "boolean"
+				},
+				"pid": {
+					"const": "com.liferay.portal.search.elasticsearch9.configuration.DeepPaginationConfiguration",
+					"title": "Deep Pagination Configuration"
+				},
+				"pointInTimeKeepAliveSeconds": {
+					"default": 60,
+					"description": "The amount of time in seconds the search engine will keep a point in time alive (between 1 and 60).",
+					"title": "Point in Time Keep Alive",
+					"type": "number"
+				}
+			},
+			"required": [
+				"pid"
+			],
+			"title": "Deep Pagination Configuration"
+		},
+		{
+			"properties": {
 				"cacheTimeout": {
 					"default": 14400,
 					"title": "Cache Timeout",
@@ -3790,6 +3878,23 @@
 				"pid"
 			],
 			"title": "File System Audit Message Processor"
+		},
+		{
+			"properties": {
+				"enabled": {
+					"default": true,
+					"title": "Enabled",
+					"type": "boolean"
+				},
+				"pid": {
+					"const": "com.liferay.portal.security.audit.router.configuration.PersistentAuditMessageProcessorCompanyConfiguration",
+					"title": "Persistent Message Audit Message Processor"
+				}
+			},
+			"required": [
+				"pid"
+			],
+			"title": "Persistent Message Audit Message Processor"
 		},
 		{
 			"properties": {
@@ -5009,25 +5114,6 @@
 		},
 		{
 			"properties": {
-				"checkInterval": {
-					"default": 15,
-					"description": "Set the check interval in minutes.",
-					"min": 1,
-					"title": "Check Interval",
-					"type": "number"
-				},
-				"pid": {
-					"const": "com.liferay.site.cms.site.initializer.configuration.BulkActionTaskConfiguration",
-					"title": "Bulk Action Task Configuration"
-				}
-			},
-			"required": [
-				"pid"
-			],
-			"title": "Bulk Action Task Configuration"
-		},
-		{
-			"properties": {
 				"content": {
 					"default": "",
 					"title": "llms.txt Content",
@@ -5421,6 +5507,7 @@
 				"com.liferay.batch.engine.configuration.BatchEngineTaskCompanyConfiguration",
 				"com.liferay.captcha.configuration.CaptchaConfiguration",
 				"com.liferay.captcha.internal.configuration.FunctionCaptchaImplConfiguration",
+				"com.liferay.cdn.configuration.CDNConfiguration",
 				"com.liferay.change.tracking.configuration.CTCollectionEmailConfiguration",
 				"com.liferay.change.tracking.configuration.CTSettingsConfiguration",
 				"com.liferay.change.tracking.web.internal.configuration.CTConfiguration",
@@ -5428,7 +5515,6 @@
 				"com.liferay.client.extension.type.configuration.CETConfiguration",
 				"com.liferay.commerce.payment.configuration.CommercePaymentEntryAuditConfiguration",
 				"com.liferay.commerce.payment.configuration.CommercePaymentEntryRefundTypeConfiguration",
-				"com.liferay.commerce.product.configuration.CPConfigurationListRelConfiguration",
 				"com.liferay.commerce.product.configuration.CPDefinitionOptionRelConfiguration",
 				"com.liferay.commerce.product.configuration.CPFriendlyURLConfiguration",
 				"com.liferay.commerce.product.configuration.CProductVersionConfiguration",
@@ -5484,6 +5570,7 @@
 				"com.liferay.multi.factor.authentication.ip.address.internal.configuration.MFAIPAddressConfiguration",
 				"com.liferay.multi.factor.authentication.sample.internal.configuration.MFASampleConfiguration",
 				"com.liferay.multi.factor.authentication.timebased.otp.web.internal.configuration.MFATimeBasedOTPConfiguration",
+				"com.liferay.multi.factor.authentication.web.internal.company.configuration.MFACompanyConfiguration",
 				"com.liferay.oauth.client.persistence.configuration.OAuthClientCompanyConfiguration",
 				"com.liferay.oauth2.provider.rest.internal.configuration.OAuth2DynamicRegistrationConfiguration",
 				"com.liferay.oauth2.provider.rest.internal.configuration.OAuth2InAssertionConfiguration",
@@ -5499,12 +5586,14 @@
 				"com.liferay.portal.remote.cors.configuration.PortalCORSConfiguration",
 				"com.liferay.portal.search.configuration.SemanticSearchConfiguration",
 				"com.liferay.portal.search.elasticsearch8.configuration.DeepPaginationConfiguration",
+				"com.liferay.portal.search.elasticsearch9.configuration.DeepPaginationConfiguration",
 				"com.liferay.portal.search.internal.configuration.SiteActivityAsahConfiguration",
 				"com.liferay.portal.search.internal.configuration.UserActivityAsahConfiguration",
 				"com.liferay.portal.search.opensearch2.configuration.DeepPaginationConfiguration",
 				"com.liferay.portal.search.rest.configuration.SearchSuggestionsCompanyConfiguration",
 				"com.liferay.portal.security.audit.configuration.AuditConfiguration",
 				"com.liferay.portal.security.audit.router.configuration.FileSystemAuditMessageProcessorConfiguration",
+				"com.liferay.portal.security.audit.router.configuration.PersistentAuditMessageProcessorCompanyConfiguration",
 				"com.liferay.portal.security.auto.login.internal.basic.auth.header.configuration.BasicAuthHeaderAutoLoginConfiguration",
 				"com.liferay.portal.security.configuration.BasicAuthHeaderSupportConfiguration",
 				"com.liferay.portal.security.configuration.URLFetchSecurityCompanyConfiguration",
@@ -5530,7 +5619,6 @@
 				"com.liferay.sharepoint.rest.repository.internal.configuration.SharepointRepositoryConfiguration",
 				"com.liferay.sharing.configuration.SharingEntryCollaborationEmailConfiguration",
 				"com.liferay.sharing.internal.configuration.SharingCompanyConfiguration",
-				"com.liferay.site.cms.site.initializer.configuration.BulkActionTaskConfiguration",
 				"com.liferay.site.internal.configuration.LLMSCompanyConfiguration",
 				"com.liferay.site.internal.configuration.SiteVirtualHostConfiguration",
 				"com.liferay.site.internal.configuration.SitemapCompanyConfiguration",

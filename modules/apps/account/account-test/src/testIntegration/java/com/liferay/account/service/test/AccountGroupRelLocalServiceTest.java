@@ -11,7 +11,6 @@ import com.liferay.account.exception.NoSuchGroupException;
 import com.liferay.account.model.AccountEntry;
 import com.liferay.account.model.AccountGroup;
 import com.liferay.account.model.AccountGroupRel;
-import com.liferay.account.service.AccountEntryLocalService;
 import com.liferay.account.service.AccountGroupLocalService;
 import com.liferay.account.service.AccountGroupRelLocalService;
 import com.liferay.account.service.test.util.AccountEntryTestUtil;
@@ -234,21 +233,17 @@ public class AccountGroupRelLocalServiceTest {
 				AccountEntry.class.getName(), _accountEntry.getAccountEntryId(),
 				accountGroup1.getName(), 0, 10);
 
-		Assert.assertEquals(
-			accountGroupRels.toString(), 1, accountGroupRels.size());
-
 		AccountGroupRel accountGroupRel = accountGroupRels.get(0);
 
 		Assert.assertEquals(
 			accountGroup1.getAccountGroupId(),
 			accountGroupRel.getAccountGroupId());
+
+		Assert.assertEquals(
+			accountGroupRels.toString(), 1, accountGroupRels.size());
 	}
 
 	private AccountEntry _accountEntry;
-
-	@Inject
-	private AccountEntryLocalService _accountEntryLocalService;
-
 	private AccountGroup _accountGroup;
 
 	@Inject

@@ -163,7 +163,7 @@ public class FragmentEntryLinkDisplayContext {
 		if (!_hasPermission(layout, themeDisplay.getPermissionChecker())) {
 			return StringBundler.concat(
 				StringPool.OPEN_BRACKET,
-				LanguageUtil.get(themeDisplay.getLocale(), "restricted-page"),
+				LanguageUtil.get(themeDisplay.getLocale(), "restricted"),
 				StringPool.CLOSE_BRACKET);
 		}
 
@@ -311,7 +311,19 @@ public class FragmentEntryLinkDisplayContext {
 			return _navigation;
 		}
 
-		_navigation = ParamUtil.getString(_renderRequest, "navigation", "all");
+		String navigation = ParamUtil.getString(
+			_renderRequest, "navigation", "all");
+
+		if (Objects.equals(navigation, "display-page-templates") ||
+			Objects.equals(navigation, "master-pages") ||
+			Objects.equals(navigation, "page-templates") ||
+			Objects.equals(navigation, "pages")) {
+
+			_navigation = navigation;
+		}
+		else {
+			_navigation = "all";
+		}
 
 		return _navigation;
 	}
@@ -775,7 +787,9 @@ public class FragmentEntryLinkDisplayContext {
 
 		if ((layoutPageTemplateEntry == null) ||
 			(layoutPageTemplateEntry.getType() ==
-				LayoutPageTemplateEntryTypeConstants.BASIC)) {
+				LayoutPageTemplateEntryTypeConstants.BASIC) ||
+			(layoutPageTemplateEntry.getType() ==
+				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT)) {
 
 			return true;
 		}

@@ -1440,11 +1440,9 @@ public class FragmentLayoutStructureItemImporter
 								(Map<String, Object>)urlMap);
 					}
 
-					if (
-							fragmentImageMap.get(
-								"fragmentImageClassPKReference") instanceof
-									Map<?, ?>
-										fragmentImageClassPKReferenceMap) {
+					if (fragmentImageMap.get(
+							"fragmentImageClassPKReference") instanceof
+								Map<?, ?> fragmentImageClassPKReferenceMap) {
 
 						Map<String, Object> fragmentImageClassPKReferences =
 							(Map<String, Object>)
@@ -1476,6 +1474,35 @@ public class FragmentLayoutStructureItemImporter
 								JSONUtil.put(
 									"imageConfiguration",
 									amImageConfigurationJSONObject));
+						}
+						catch (JSONException jsonException) {
+							if (_log.isWarnEnabled()) {
+								_log.warn(jsonException);
+							}
+						}
+					}
+
+					if (fragmentImageMap.get(
+							"fragmentImageConfiguration") instanceof
+								Map<?, ?> fragmentImageConfigurationMap) {
+
+						JSONObject imageConfigurationJSONObject =
+							JSONFactoryUtil.createJSONObject();
+
+						for (Map.Entry<?, ?> entry :
+								fragmentImageConfigurationMap.entrySet()) {
+
+							imageConfigurationJSONObject.put(
+								GetterUtil.getString(entry.getKey()),
+								GetterUtil.getString(entry.getValue()));
+						}
+
+						try {
+							editableFieldConfigJSONObject = JSONUtil.merge(
+								editableFieldConfigJSONObject,
+								JSONUtil.put(
+									"imageConfiguration",
+									imageConfigurationJSONObject));
 						}
 						catch (JSONException jsonException) {
 							if (_log.isWarnEnabled()) {

@@ -54,7 +54,7 @@ public class SearchRequestBuilderImpl implements SearchRequestBuilder {
 		_searchRequestBuilderFactory = searchRequestBuilderFactory;
 		_searchContext = searchContext;
 
-		_facetContext = new FacetContextImpl(searchContext);
+		_facetContext = new FacetContext(searchContext);
 	}
 
 	public SearchRequestBuilderImpl(
@@ -233,6 +233,15 @@ public class SearchRequestBuilderImpl implements SearchRequestBuilder {
 	public SearchRequestBuilder explain(boolean explain) {
 		_withSearchRequestImpl(
 			searchRequestImpl -> searchRequestImpl.setExplain(explain));
+
+		return this;
+	}
+
+	@Override
+	public SearchRequestBuilder facetSampleSize(Integer facetSampleSize) {
+		_withSearchRequestImpl(
+			searchRequestImpl -> searchRequestImpl.setFacetSampleSize(
+				facetSampleSize));
 
 		return this;
 	}

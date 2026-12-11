@@ -36,6 +36,7 @@ import {HeadlessCommerceAdminOrderAttachmentApiHelper} from './HeadlessCommerceA
 import {HeadlessCommerceAdminPaymentApiHelper} from './HeadlessCommerceAdminPaymentApiHelper';
 import {HeadlessCommerceAdminPricingApiHelper} from './HeadlessCommerceAdminPricingApiHelper';
 import {HeadlessCommerceAdminShipmentApiHelper} from './HeadlessCommerceAdminShipmentApiHelper';
+import {HeadlessCommerceAdminSiteSettingApiHelper} from './HeadlessCommerceAdminSiteSettingApiHelper';
 import {HeadlessCommerceDeliveryCartApiHelper} from './HeadlessCommerceDeliveryCartApiHelper';
 import {HeadlessCommerceDeliveryCatalogApiHelper} from './HeadlessCommerceDeliveryCatalogApiHelper';
 import {HeadlessCommerceReturnApiHelper} from './HeadlessCommerceReturnApiHelper';
@@ -53,6 +54,7 @@ import {SEOStudioApiHelper} from './SEOStudioApiHelper';
 import {SearchExperiencesApiHelper} from './SearchExperiencesApiHelper';
 import {JSONWebServicesAnnouncementsEntryApiHelper} from './json-web-services/JSONWebServicesAnnouncementsEntryApiHelper';
 import {JSONWebServicesAssetDisplayPageEntryApiHelper} from './json-web-services/JSONWebServicesAssetDisplayPageEntryApiHelper';
+import {JSONWebServicesAssetEntryApiHelper} from './json-web-services/JSONWebServicesAssetEntryApiHelper';
 import {JSONWebServicesAssetListEntryApiHelper} from './json-web-services/JSONWebServicesAssetListEntryApiHelper';
 import {JSONWebServicesAudiencesEntryApiHelper} from './json-web-services/JSONWebServicesAudiencesEntryApiHelper';
 import {JSONWebServicesBlogsApiHelper} from './json-web-services/JSONWebServicesBlogsApiHelper';
@@ -60,7 +62,9 @@ import {JSONWebServicesCalendarApiHelper} from './json-web-services/JSONWebServi
 import {JSONWebServicesCalendarResourceApiHelper} from './json-web-services/JSONWebServicesCalendarResourceApiHelper';
 import {JSONWebServicesClassNameApiHelper} from './json-web-services/JSONWebServicesClassNameApiHelper';
 import {JSONWebServicesClientExtensionApiHelper} from './json-web-services/JSONWebServicesClientExtensionApiHelper';
+import {JSONWebServicesCommerceChannelApiHelper} from './json-web-services/JSONWebServicesCommerceChannelApiHelper';
 import {JSONWebServicesCommercePaymentMethodGroupRelApiHelper} from './json-web-services/JSONWebServicesCommercePaymentMethodGroupRelApiHelper';
+import {JSONWebServicesCommerceShippingMethodApiHelper} from './json-web-services/JSONWebServicesCommerceShippingMethodApiHelper';
 import {JSONWebServicesCompanyApiHelper} from './json-web-services/JSONWebServicesCompanyApiHelper';
 import {JSONWebServicesDDMApiHelper} from './json-web-services/JSONWebServicesDDMApiHelper';
 import {JSONWebServicesDepotApiHelper} from './json-web-services/JSONWebServicesDepotApiHelper';
@@ -80,6 +84,7 @@ import {JSONWebServicesMBApiHelper} from './json-web-services/JSONWebServicesMBA
 import {JSONWebServicesOSBAsahApiHelper} from './json-web-services/JSONWebServicesOSBAsahApiHelper';
 import {JSONWebServicesOSBFaroApiHelper} from './json-web-services/JSONWebServicesOSBFaroApiHelper';
 import {JSONWebServicesOrganizationApiHelper} from './json-web-services/JSONWebServicesOrganizationApiHelper';
+import {JSONWebServicesPasswordPolicyApiHelper} from './json-web-services/JSONWebServicesPasswordPolicyApiHelper';
 import {JSONWebServicesPushNotificationsDeviceApiHelper} from './json-web-services/JSONWebServicesPushNotificationsDeviceApiHelper';
 import {JSONWebServicesResourcePermissionApiHelper} from './json-web-services/JSONWebServicesResourcePermissionApiHelper';
 import {JSONWebServicesRoleApiHelper} from './json-web-services/JSONWebServicesRoleApiHelper';
@@ -97,9 +102,9 @@ export class ApiHelpers extends BaseApiHelpers {
 	readonly analyticsSettingsRest: AnalyticsSettingsRestApiHelper;
 	readonly apiBuilder: ApiBuilderHelper;
 	readonly cookies: CookiesApiHelper;
-	readonly featureFlag: FeatureFlagApiHelper;
 	readonly dataEngine: DataEngineApiHelper;
 	readonly dynamicDataMapping: DynamicDataMappingApiHelper;
+	readonly featureFlag: FeatureFlagApiHelper;
 	readonly headlessAdminAddress: HeadlessAdminAddressApiHelper;
 	readonly headlessAdminContent: HeadlessAdminContentApiHelper;
 	readonly headlessAdminSite: HeadlessAdminSiteApiHelper;
@@ -118,14 +123,16 @@ export class ApiHelpers extends BaseApiHelpers {
 	readonly headlessCommerceAdminPaymentApiHelper: HeadlessCommerceAdminPaymentApiHelper;
 	readonly headlessCommerceAdminPricing: HeadlessCommerceAdminPricingApiHelper;
 	readonly headlessCommerceAdminShipment: HeadlessCommerceAdminShipmentApiHelper;
-	readonly headlessCommerceDeliveryCatalog: HeadlessCommerceDeliveryCatalogApiHelper;
+	readonly headlessCommerceAdminSiteSetting: HeadlessCommerceAdminSiteSettingApiHelper;
 	readonly headlessCommerceDeliveryCart: HeadlessCommerceDeliveryCartApiHelper;
+	readonly headlessCommerceDeliveryCatalog: HeadlessCommerceDeliveryCatalogApiHelper;
 	readonly headlessCommerceReturn: HeadlessCommerceReturnApiHelper;
 	readonly headlessDelivery: HeadlessDeliveryApiHelper;
 	readonly headlessDigitalSalesRoom: HeadlessDigitalSalesRoomApiHelper;
 	readonly headlessPortalInstance: HeadlessPortalInstanceApiHelper;
 	readonly jsonWebServicesAnnouncementsEntryApiHelper: JSONWebServicesAnnouncementsEntryApiHelper;
 	readonly jsonWebServicesAssetDisplayPageEntry: JSONWebServicesAssetDisplayPageEntryApiHelper;
+	readonly jsonWebServicesAssetEntry: JSONWebServicesAssetEntryApiHelper;
 	readonly jsonWebServicesAssetListEntry: JSONWebServicesAssetListEntryApiHelper;
 	readonly jsonWebServicesAudiencesEntry: JSONWebServicesAudiencesEntryApiHelper;
 	readonly jsonWebServicesBlogs: JSONWebServicesBlogsApiHelper;
@@ -133,26 +140,29 @@ export class ApiHelpers extends BaseApiHelpers {
 	readonly jsonWebServicesCalendarResource: JSONWebServicesCalendarResourceApiHelper;
 	readonly jsonWebServicesClassName: JSONWebServicesClassNameApiHelper;
 	readonly jsonWebServicesClientExtension: JSONWebServicesClientExtensionApiHelper;
+	readonly jsonWebServicesCommerceChannel: JSONWebServicesCommerceChannelApiHelper;
 	readonly jsonWebServicesCommercePaymentMethodGroupRel: JSONWebServicesCommercePaymentMethodGroupRelApiHelper;
+	readonly jsonWebServicesCommerceShippingMethod: JSONWebServicesCommerceShippingMethodApiHelper;
 	readonly jsonWebServicesCompany: JSONWebServicesCompanyApiHelper;
 	readonly jsonWebServicesDDM: JSONWebServicesDDMApiHelper;
 	readonly jsonWebServicesDepot: JSONWebServicesDepotApiHelper;
 	readonly jsonWebServicesDepotGroupRel: JSONWebServicesDepotGroupRelApiHelper;
 	readonly jsonWebServicesDocumentLibrary: JSONWebServicesDocumentLibraryApiHelper;
-	readonly jsonWebServicesFragmentEntry: JSONWebServicesFragmentEntryApiHelper;
 	readonly jsonWebServicesFragmentCollection: JSONWebServicesFragmentCollectionApiHelper;
+	readonly jsonWebServicesFragmentEntry: JSONWebServicesFragmentEntryApiHelper;
 	readonly jsonWebServicesGroup: JSONWebServicesGroupApiHelper;
 	readonly jsonWebServicesJournal: JSONWebServicesJournalApiHelper;
 	readonly jsonWebServicesKnowledgeBase: JSONWebServicesKnowledgeBaseApiHelper;
 	readonly jsonWebServicesLayout: JSONWebServicesLayoutApiHelper;
-	readonly jsonWebServicesLayoutPageTemplateEntry: JSONWebServicesLayoutPageTemplateEntryApiHelper;
 	readonly jsonWebServicesLayoutPageTemplateCollection: JSONWebServicesLayoutPageTemplateCollectionApiHelper;
+	readonly jsonWebServicesLayoutPageTemplateEntry: JSONWebServicesLayoutPageTemplateEntryApiHelper;
 	readonly jsonWebServicesLayoutSet: JSONWebServicesLayoutSetApiHelper;
 	readonly jsonWebServicesLayoutSetPrototype: JSONWebServicesLayoutSetPrototypeApiHelper;
 	readonly jsonWebServicesMBApiHelper: JSONWebServicesMBApiHelper;
 	readonly jsonWebServicesOrganization: JSONWebServicesOrganizationApiHelper;
 	readonly jsonWebServicesOSBAsah: JSONWebServicesOSBAsahApiHelper;
 	readonly jsonWebServicesOSBFaro: JSONWebServicesOSBFaroApiHelper;
+	readonly jsonWebServicesPasswordPolicy: JSONWebServicesPasswordPolicyApiHelper;
 	readonly jsonWebServicesPushNotificationsDevice: JSONWebServicesPushNotificationsDeviceApiHelper;
 	readonly jsonWebServicesResourcePermissionApiHelper: JSONWebServicesResourcePermissionApiHelper;
 	readonly jsonWebServicesRole: JSONWebServicesRoleApiHelper;
@@ -179,9 +189,9 @@ export class ApiHelpers extends BaseApiHelpers {
 		this.analyticsSettingsRest = new AnalyticsSettingsRestApiHelper(this);
 		this.apiBuilder = new ApiBuilderHelper(this);
 		this.cookies = new CookiesApiHelper(this);
-		this.featureFlag = new FeatureFlagApiHelper(page);
 		this.dataEngine = new DataEngineApiHelper(this);
 		this.dynamicDataMapping = new DynamicDataMappingApiHelper(this);
+		this.featureFlag = new FeatureFlagApiHelper(this);
 		this.headlessAdminAddress = new HeadlessAdminAddressApiHelper(this);
 		this.headlessAdminContent = new HeadlessAdminContentApiHelper(this);
 		this.headlessAdminSite = new HeadlessAdminSiteApiHelper(this);
@@ -209,10 +219,12 @@ export class ApiHelpers extends BaseApiHelpers {
 			new HeadlessCommerceAdminPricingApiHelper(this);
 		this.headlessCommerceAdminShipment =
 			new HeadlessCommerceAdminShipmentApiHelper(this);
-		this.headlessCommerceDeliveryCatalog =
-			new HeadlessCommerceDeliveryCatalogApiHelper(this);
+		this.headlessCommerceAdminSiteSetting =
+			new HeadlessCommerceAdminSiteSettingApiHelper(this);
 		this.headlessCommerceDeliveryCart =
 			new HeadlessCommerceDeliveryCartApiHelper(this);
+		this.headlessCommerceDeliveryCatalog =
+			new HeadlessCommerceDeliveryCatalogApiHelper(this);
 		this.headlessCommerceReturn = new HeadlessCommerceReturnApiHelper(this);
 		this.headlessDelivery = new HeadlessDeliveryApiHelper(this);
 		this.headlessDigitalSalesRoom = new HeadlessDigitalSalesRoomApiHelper(
@@ -223,6 +235,9 @@ export class ApiHelpers extends BaseApiHelpers {
 			new JSONWebServicesAnnouncementsEntryApiHelper(this);
 		this.jsonWebServicesAssetDisplayPageEntry =
 			new JSONWebServicesAssetDisplayPageEntryApiHelper(this);
+		this.jsonWebServicesAssetEntry = new JSONWebServicesAssetEntryApiHelper(
+			this
+		);
 		this.jsonWebServicesAssetListEntry =
 			new JSONWebServicesAssetListEntryApiHelper(this);
 		this.jsonWebServicesAudiencesEntry =
@@ -238,8 +253,12 @@ export class ApiHelpers extends BaseApiHelpers {
 		);
 		this.jsonWebServicesClientExtension =
 			new JSONWebServicesClientExtensionApiHelper(this);
+		this.jsonWebServicesCommerceChannel =
+			new JSONWebServicesCommerceChannelApiHelper(this);
 		this.jsonWebServicesCommercePaymentMethodGroupRel =
 			new JSONWebServicesCommercePaymentMethodGroupRelApiHelper(this);
+		this.jsonWebServicesCommerceShippingMethod =
+			new JSONWebServicesCommerceShippingMethodApiHelper(this);
 		this.jsonWebServicesCompany = new JSONWebServicesCompanyApiHelper(this);
 		this.jsonWebServicesDDM = new JSONWebServicesDDMApiHelper(this);
 		this.jsonWebServicesDepot = new JSONWebServicesDepotApiHelper(this);
@@ -247,19 +266,19 @@ export class ApiHelpers extends BaseApiHelpers {
 			new JSONWebServicesDepotGroupRelApiHelper(this);
 		this.jsonWebServicesDocumentLibrary =
 			new JSONWebServicesDocumentLibraryApiHelper(this);
-		this.jsonWebServicesFragmentEntry =
-			new JSONWebServicesFragmentEntryApiHelper(this);
 		this.jsonWebServicesFragmentCollection =
 			new JSONWebServicesFragmentCollectionApiHelper(this);
+		this.jsonWebServicesFragmentEntry =
+			new JSONWebServicesFragmentEntryApiHelper(this);
 		this.jsonWebServicesGroup = new JSONWebServicesGroupApiHelper(this);
 		this.jsonWebServicesJournal = new JSONWebServicesJournalApiHelper(this);
 		this.jsonWebServicesKnowledgeBase =
 			new JSONWebServicesKnowledgeBaseApiHelper(this);
 		this.jsonWebServicesLayout = new JSONWebServicesLayoutApiHelper(this);
-		this.jsonWebServicesLayoutPageTemplateEntry =
-			new JSONWebServicesLayoutPageTemplateEntryApiHelper(this);
 		this.jsonWebServicesLayoutPageTemplateCollection =
 			new JSONWebServicesLayoutPageTemplateCollectionApiHelper(this);
+		this.jsonWebServicesLayoutPageTemplateEntry =
+			new JSONWebServicesLayoutPageTemplateEntryApiHelper(this);
 		this.jsonWebServicesLayoutSet = new JSONWebServicesLayoutSetApiHelper(
 			this
 		);
@@ -268,8 +287,10 @@ export class ApiHelpers extends BaseApiHelpers {
 		this.jsonWebServicesMBApiHelper = new JSONWebServicesMBApiHelper(this);
 		this.jsonWebServicesOrganization =
 			new JSONWebServicesOrganizationApiHelper(this);
-		this.jsonWebServicesOSBFaro = new JSONWebServicesOSBFaroApiHelper(this);
 		this.jsonWebServicesOSBAsah = new JSONWebServicesOSBAsahApiHelper(this);
+		this.jsonWebServicesOSBFaro = new JSONWebServicesOSBFaroApiHelper(this);
+		this.jsonWebServicesPasswordPolicy =
+			new JSONWebServicesPasswordPolicyApiHelper(this);
 		this.jsonWebServicesPushNotificationsDevice =
 			new JSONWebServicesPushNotificationsDeviceApiHelper(this);
 		this.jsonWebServicesResourcePermissionApiHelper =
@@ -384,6 +405,11 @@ export class DataApiHelpers extends ApiHelpers {
 		else if (item.type === 'listTypeDefinition') {
 			await this.listTypeAdmin.deleteListTypeDefinition(item.id);
 		}
+		else if (item.type === 'measurementUnit') {
+			await this.headlessCommerceAdminSiteSetting.deleteMeasurementUnit(
+				item.id
+			);
+		}
 		else if (item.type === 'navigationMenu') {
 			const [
 				siteExternalReferenceCode,
@@ -468,6 +494,11 @@ export class DataApiHelpers extends ApiHelpers {
 				emailAddress
 			);
 		}
+		else if (item.type === 'passwordPolicy') {
+			await this.jsonWebServicesPasswordPolicy.deletePasswordPolicy(
+				item.id
+			);
+		}
 		else if (item.type === 'payment') {
 			await this.headlessCommerceAdminPaymentApiHelper.deletePayment(
 				item.id
@@ -485,9 +516,6 @@ export class DataApiHelpers extends ApiHelpers {
 		else if (item.type === 'product') {
 			await this.headlessCommerceAdminCatalog.deleteProduct(item.id);
 		}
-		else if (item.type === 'productGroup') {
-			await this.headlessCommerceAdminCatalog.deleteProductGroup(item.id);
-		}
 		else if (item.type === 'productConfiguration') {
 			await this.headlessCommerceAdminCatalog.deleteProductConfiguration(
 				item.id
@@ -497,6 +525,9 @@ export class DataApiHelpers extends ApiHelpers {
 			await this.headlessCommerceAdminCatalog.deleteProductConfigurationList(
 				item.id
 			);
+		}
+		else if (item.type === 'productGroup') {
+			await this.headlessCommerceAdminCatalog.deleteProductGroup(item.id);
 		}
 		else if (item.type === 'pushNotificationsDevice') {
 			await this.jsonWebServicesPushNotificationsDevice.deletePushNotificationsDevice(

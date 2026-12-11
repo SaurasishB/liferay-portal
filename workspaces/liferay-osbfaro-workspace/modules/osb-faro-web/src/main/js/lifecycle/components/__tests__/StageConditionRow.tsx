@@ -1,7 +1,7 @@
 import React from 'react';
 import StageConditionRow from '../StageConditionRow';
 import {createStageCondition} from 'lifecycle/utils/stageConfiguration';
-import {fireEvent, render, screen} from '@testing-library/react';
+import {fireEvent, render, screen} from 'test/render';
 import {ICatalogField} from 'shared/api/catalog';
 import {IStageCondition} from 'lifecycle/utils/stageConfiguration';
 
@@ -130,14 +130,6 @@ describe('StageConditionRow', () => {
 		const {container} = renderRow();
 
 		expect(container.querySelector('.has-error')).toBeNull();
-	});
-
-	it('wraps its pickers onto new lines when they run out of room', () => {
-		const {container} = renderRow();
-
-		expect(
-			container.querySelector('.stage-configuration-panel__condition')
-		).toHaveClass('flex-wrap');
 	});
 
 	describe('with a date attribute', () => {

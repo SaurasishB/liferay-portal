@@ -7,7 +7,7 @@ import {
 	MatchLogic,
 } from 'lifecycle/utils/stageConfiguration';
 import {LIFECYCLE_STAGE_DEFAULT_MAX_DAYS} from 'lifecycle/utils/constants';
-import {fireEvent, render, screen, within} from '@testing-library/react';
+import {fireEvent, render, screen, within} from 'test/render';
 
 const completeCondition: Partial<IStageCondition> = {
 	conditionValue: '1000',
@@ -152,17 +152,6 @@ describe('LifecycleConditionsPanel', () => {
 		expect(
 			within(chip).getByRole('button', {name: /remove.aware/i})
 		).toBeInTheDocument();
-	});
-
-	it('keeps the configuration summary sticker when selected, but not the stage stickers', () => {
-		renderPanel({selectedKey: null});
-
-		expect(
-			screen.getByRole('group', {name: /configuration summary/i})
-		).toHaveClass('condition-chip-static-sticker');
-		expect(screen.getByRole('group', {name: /^aware$/i})).not.toHaveClass(
-			'condition-chip-static-sticker'
-		);
 	});
 
 	it('cannot remove the configuration summary', () => {

@@ -16,7 +16,8 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
-import com.liferay.portal.kernel.launch.LaunchPreviewThreadLocal;
+import com.liferay.portal.kernel.launch.LaunchSetMode;
+import com.liferay.portal.kernel.launch.LaunchSetThreadLocal;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.LayoutConstants;
@@ -43,6 +44,7 @@ import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LoggingTimer;
@@ -112,7 +114,7 @@ public class GetLayoutsStrutsActionTest {
 	}
 
 	@Test
-	@TestInfo({"LPD-112154", "LPD-116822"})
+	@TestInfo({"LPD-112154", "LPD-116822", "LPD-119256"})
 	public void testGetLayoutsStrutsActionWithIncludeDraftLayouts()
 		throws Exception {
 
@@ -153,7 +155,9 @@ public class GetLayoutsStrutsActionTest {
 
 	@Test
 	@TestInfo("LPD-112154")
-	public void testGetLayoutsStrutsActionWithLaunchDraft() throws Exception {
+	public void testGetLayoutsStrutsActionWithLaunchSetDraft()
+		throws Exception {
+
 		Layout layout = _layoutLocalService.addLayout(
 			null, TestPropsValues.getUserId(), _group.getGroupId(), false,
 			LayoutConstants.DEFAULT_PARENT_LAYOUT_ID,
@@ -166,13 +170,13 @@ public class GetLayoutsStrutsActionTest {
 
 		long launchSetId = RandomTestUtil.randomLong();
 
-		LayoutTestUtil.addLaunchDraftLayout(launchSetId, layout);
+		LayoutTestUtil.addLaunchSetDraftLayout(launchSetId, layout);
 
 		_assertLayoutInTree(false, layout);
 
 		try (SafeCloseable safeCloseable =
-				LaunchPreviewThreadLocal.setLaunchSetIdWithSafeCloseable(
-					launchSetId)) {
+				LaunchSetThreadLocal.setLaunchSetIdWithSafeCloseable(
+					launchSetId, LaunchSetMode.PREVIEW)) {
 
 			_assertLayoutInTree(true, layout);
 		}
@@ -223,8 +227,6 @@ public class GetLayoutsStrutsActionTest {
 
 		JSONArray jsonArray = jsonObject.getJSONArray("items");
 
-		Assert.assertEquals(count, jsonArray.length());
-
 		for (int j = 0; j < jsonArray.length(); j++) {
 			JSONObject layoutJSONObject = jsonArray.getJSONObject(j);
 
@@ -245,6 +247,8 @@ public class GetLayoutsStrutsActionTest {
 					PropsValues.LAYOUT_MANAGE_PAGES_INITIAL_CHILDREN),
 				layoutJSONObject.getBoolean("paginated"));
 		}
+
+		Assert.assertEquals(count, jsonArray.length());
 	}
 
 	private void _assertLayoutInTree(boolean expected, Layout layout)
@@ -367,6 +371,10 @@ public class GetLayoutsStrutsActionTest {
 
 			_themeDisplay.setPermissionChecker(originalPermissionChecker);
 		}
+
+		Assert.assertEquals(
+			ContentTypes.APPLICATION_JSON,
+			mockHttpServletResponse.getContentType());
 
 		return _jsonFactory.createJSONObject(
 			mockHttpServletResponse.getContentAsString());

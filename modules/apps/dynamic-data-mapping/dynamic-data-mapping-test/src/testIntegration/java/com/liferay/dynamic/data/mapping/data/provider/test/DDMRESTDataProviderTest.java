@@ -25,7 +25,6 @@ import com.liferay.portal.configuration.test.util.ConfigurationTestUtil;
 import com.liferay.portal.kernel.cache.PortalCache;
 import com.liferay.portal.kernel.cache.PortalCacheHelperUtil;
 import com.liferay.portal.kernel.cache.PortalCacheManagerNames;
-import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.Role;
@@ -219,12 +218,12 @@ public class DDMRESTDataProviderTest {
 		List<KeyValuePair> keyValuePairs = ddmDataProviderResponse.getOutput(
 			outputParameterId, List.class);
 
-		Assert.assertEquals(keyValuePairs.toString(), 1, keyValuePairs.size());
-
 		KeyValuePair keyValuePair = keyValuePairs.get(0);
 
 		Assert.assertEquals("brazil", keyValuePair.getKey());
 		Assert.assertEquals("Brazil", keyValuePair.getValue());
+
+		Assert.assertEquals(keyValuePairs.toString(), 1, keyValuePairs.size());
 	}
 
 	@Test
@@ -248,12 +247,12 @@ public class DDMRESTDataProviderTest {
 		List<KeyValuePair> keyValuePairs = ddmDataProviderResponse.getOutput(
 			outputParameterId, List.class);
 
-		Assert.assertEquals(keyValuePairs.toString(), 1, keyValuePairs.size());
-
 		KeyValuePair keyValuePair = keyValuePairs.get(0);
 
 		Assert.assertEquals("Brazil", keyValuePair.getKey());
 		Assert.assertEquals("Brazil", keyValuePair.getValue());
+
+		Assert.assertEquals(keyValuePairs.toString(), 1, keyValuePairs.size());
 	}
 
 	@Test
@@ -278,12 +277,12 @@ public class DDMRESTDataProviderTest {
 		List<KeyValuePair> keyValuePairs = ddmDataProviderResponse.getOutput(
 			outputParameterId, List.class);
 
-		Assert.assertEquals(keyValuePairs.toString(), 1, keyValuePairs.size());
-
 		KeyValuePair keyValuePair = keyValuePairs.get(0);
 
 		Assert.assertEquals("Brazil", keyValuePair.getKey());
 		Assert.assertEquals("Brazil", keyValuePair.getValue());
+
+		Assert.assertEquals(keyValuePairs.toString(), 1, keyValuePairs.size());
 
 		String firstName = RandomTestUtil.randomString();
 		String lastName = RandomTestUtil.randomString();
@@ -458,12 +457,12 @@ public class DDMRESTDataProviderTest {
 		List<KeyValuePair> keyValuePairs = ddmDataProviderResponse.getOutput(
 			outputParameterId, List.class);
 
-		Assert.assertEquals(keyValuePairs.toString(), 1, keyValuePairs.size());
-
 		KeyValuePair keyValuePair = keyValuePairs.get(0);
 
 		Assert.assertEquals("canada", keyValuePair.getKey());
 		Assert.assertEquals("Canada", keyValuePair.getValue());
+
+		Assert.assertEquals(keyValuePairs.toString(), 1, keyValuePairs.size());
 	}
 
 	@Test
@@ -755,9 +754,6 @@ public class DDMRESTDataProviderTest {
 	@Inject(type = DDMDataProviderInstanceLocalService.class)
 	private DDMDataProviderInstanceLocalService
 		_ddmDataProviderInstanceLocalService;
-
-	@Inject
-	private Language _language;
 
 	private PermissionChecker _originalPermissionChecker;
 

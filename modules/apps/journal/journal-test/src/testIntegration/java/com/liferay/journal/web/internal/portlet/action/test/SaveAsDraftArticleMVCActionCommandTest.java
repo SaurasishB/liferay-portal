@@ -13,7 +13,6 @@ import com.liferay.journal.model.JournalArticle;
 import com.liferay.journal.service.JournalArticleLocalServiceUtil;
 import com.liferay.journal.test.util.JournalTestUtil;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
-import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
 import com.liferay.layout.page.template.test.util.DisplayPageTemplateTestUtil;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.petra.string.StringBundler;
@@ -25,8 +24,8 @@ import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.portlet.LiferayPortletRequest;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
 import com.liferay.portal.kernel.service.CompanyLocalService;
-import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.servlet.SessionMessages;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletActionRequest;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletActionResponse;
@@ -140,6 +139,8 @@ public class SaveAsDraftArticleMVCActionCommandTest {
 
 		Assert.assertTrue(
 			previewURL.contains(String.valueOf(journalArticle.getVersion())));
+
+		_assertHideDefaultSuccessMessage(mockLiferayPortletActionRequest);
 	}
 
 	@Test
@@ -174,6 +175,18 @@ public class SaveAsDraftArticleMVCActionCommandTest {
 			1,
 			JournalArticleLocalServiceUtil.getArticlesCount(
 				_group.getGroupId(), journalArticle.getArticleId()));
+
+		_assertHideDefaultSuccessMessage(mockLiferayPortletActionRequest);
+	}
+
+	private void _assertHideDefaultSuccessMessage(
+		MockLiferayPortletActionRequest mockLiferayPortletActionRequest) {
+
+		Assert.assertNotNull(
+			SessionMessages.get(
+				mockLiferayPortletActionRequest,
+				_portal.getPortletId(mockLiferayPortletActionRequest) +
+					SessionMessages.KEY_SUFFIX_HIDE_DEFAULT_SUCCESS_MESSAGE));
 	}
 
 	private MockMultipartHttpServletRequest
@@ -272,13 +285,6 @@ public class SaveAsDraftArticleMVCActionCommandTest {
 
 	@DeleteAfterTestRun
 	private Group _group;
-
-	@Inject
-	private LayoutLocalService _layoutLocalService;
-
-	@Inject
-	private LayoutPageTemplateEntryLocalService
-		_layoutPageTemplateEntryLocalService;
 
 	@Inject(filter = "mvc.command.name=/journal/save_as_draft_article")
 	private MVCActionCommand _mvcActionCommand;

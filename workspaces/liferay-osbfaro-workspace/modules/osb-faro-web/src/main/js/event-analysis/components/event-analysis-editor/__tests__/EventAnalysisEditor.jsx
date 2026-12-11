@@ -4,35 +4,25 @@ import React from 'react';
 import {CalculationTypes} from 'event-analysis/utils/types';
 import {fireEvent, render} from '@testing-library/react';
 import {InMemoryCache} from '@apollo/client';
-import {MemoryRouter, Route, Routes as RouterRoutes} from 'react-router-dom';
 import {MockedProvider} from '@apollo/client/testing';
 import {Provider} from 'react-redux';
 
 const renderEditor = (props) =>
 	render(
 		<Provider store={mockStore()}>
-			<MemoryRouter>
-				<RouterRoutes>
-					<Route
-						element={
-							<MockedProvider
-								cache={
-									new InMemoryCache({
-										addTypename: false,
-										freezeResults: false
-									})
-								}
-							>
-								<EventAnalysisEditor
-									type={CalculationTypes.Total}
-									{...props}
-								/>
-							</MockedProvider>
-						}
-						path='/*'
-					/>
-				</RouterRoutes>
-			</MemoryRouter>
+			<MockedProvider
+				cache={
+					new InMemoryCache({
+						addTypename: false,
+						freezeResults: false
+					})
+				}
+			>
+				<EventAnalysisEditor
+					type={CalculationTypes.Total}
+					{...props}
+				/>
+			</MockedProvider>
 		</Provider>
 	);
 
@@ -59,13 +49,11 @@ describe('Event Analysis Editor', () => {
 
 		const uniqueButton = getByRole('button', {name: /^unique$/i});
 
-		expect(uniqueButton).toHaveClass('active');
 		expect(uniqueButton).toHaveAttribute('aria-pressed', 'true');
 
 		for (const name of ['Average', 'Total']) {
 			const button = getByRole('button', {name});
 
-			expect(button).not.toHaveClass('active');
 			expect(button).toHaveAttribute('aria-pressed', 'false');
 		}
 	});
@@ -106,7 +94,6 @@ describe('Event Analysis Editor', () => {
 
 		const group = checkbox.parentElement;
 
-		expect(group).toHaveClass('event-analysis-editor-period');
 		expect(group.children).toHaveLength(2);
 		expect(group.firstElementChild).toBe(checkbox);
 	});

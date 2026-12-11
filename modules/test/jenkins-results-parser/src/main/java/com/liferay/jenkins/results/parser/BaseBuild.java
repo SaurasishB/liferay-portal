@@ -344,6 +344,12 @@ public abstract class BaseBuild implements Build {
 			return _buildJSONObject;
 		}
 
+		if (_cachedDownstreamBuildReport != null) {
+			_buildJSONObject = _getCachedBuildJSONObject();
+
+			return _buildJSONObject;
+		}
+
 		String archiveFileContent = getArchiveFileContent("api/json");
 
 		if (!JenkinsResultsParserUtil.isNullOrEmpty(archiveFileContent)) {
@@ -374,6 +380,10 @@ public abstract class BaseBuild implements Build {
 
 	@Override
 	public JSONObject getBuildJSONObject(String tree) {
+		if (_cachedDownstreamBuildReport != null) {
+			return getBuildJSONObject();
+		}
+
 		String archiveFileContent = getArchiveFileContent("api/json");
 
 		if (!JenkinsResultsParserUtil.isNullOrEmpty(archiveFileContent)) {
@@ -1305,6 +1315,12 @@ public abstract class BaseBuild implements Build {
 	@Override
 	public JSONObject getTestReportJSONObject(boolean checkCache) {
 		if (_testReportJSONObject != null) {
+			return _testReportJSONObject;
+		}
+
+		if (_cachedDownstreamBuildReport != null) {
+			_testReportJSONObject = _getCachedTestReportJSONObject();
+
 			return _testReportJSONObject;
 		}
 
@@ -2253,6 +2269,10 @@ public abstract class BaseBuild implements Build {
 
 	protected List<Callable<Object>> getArchiveCallables() {
 		List<Callable<Object>> archiveCallables = new ArrayList<>();
+
+		if (_cachedDownstreamBuildReport != null) {
+			return archiveCallables;
+		}
 
 		JenkinsMaster jenkinsMaster = getJenkinsMaster();
 
@@ -3215,8 +3235,15 @@ public abstract class BaseBuild implements Build {
 			readyToArchive = false;
 		}
 		else if (!(this instanceof TopLevelBuild)) {
-			JSONObject buildJSONObject = JenkinsAPIUtil.getAPIJSONObject(
-				getBuildURL(), "duration");
+			JSONObject buildJSONObject = null;
+
+			if (_cachedDownstreamBuildReport != null) {
+				buildJSONObject = getBuildJSONObject();
+			}
+			else {
+				buildJSONObject = JenkinsAPIUtil.getAPIJSONObject(
+					getBuildURL(), "duration");
+			}
 
 			if (buildJSONObject != null) {
 				long duration = buildJSONObject.optLong("duration", 0L);
@@ -3335,6 +3362,64 @@ public abstract class BaseBuild implements Build {
 
 	private void _archiveTestReportJSON() {
 		_archive(null, false, "testReport/api/json");
+	}
+
+	private JSONObject _getCachedBuildJSONObject() {
+		JSONArray parametersJSONArray = new JSONArray();
+
+		Map<String, String> parameters = getParameters();
+
+		for (Map.Entry<String, String> entry : parameters.entrySet()) {
+			parametersJSONArray.put(
+				new JSONObject(
+				).put(
+					"name", entry.getKey()
+				).put(
+					"value", entry.getValue()
+				));
+		}
+
+		long timestamp = 0;
+
+		if (startTime != null) {
+			timestamp = startTime;
+		}
+
+		return new JSONObject(
+		).put(
+			"actions",
+			new JSONArray(
+			).put(
+				new JSONObject(
+				).put(
+					"parameters", parametersJSONArray
+				)
+			).put(
+				new JSONObject(
+				).put(
+					"queuingDurationMillis", 0
+				)
+			)
+		).put(
+			"duration", _duration
+		).put(
+			"result", _result
+		).put(
+			"timestamp", timestamp
+		).put(
+			"url", getBuildURL()
+		);
+	}
+
+	private JSONObject _getCachedTestReportJSONObject() {
+		return new JSONObject(
+		).put(
+			"failCount", _cachedDownstreamBuildReport.getFailCount()
+		).put(
+			"passCount", _cachedDownstreamBuildReport.getPassCount()
+		).put(
+			"skipCount", _cachedDownstreamBuildReport.getSkipCount()
+		);
 	}
 
 	private int _getMaximumInvocationCount() {

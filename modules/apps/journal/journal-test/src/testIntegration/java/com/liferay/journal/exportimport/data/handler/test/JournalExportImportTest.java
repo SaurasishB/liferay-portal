@@ -63,13 +63,13 @@ import com.liferay.journal.service.JournalArticleLocalService;
 import com.liferay.journal.service.JournalArticleLocalServiceUtil;
 import com.liferay.journal.service.JournalArticleLocalServiceWrapper;
 import com.liferay.journal.service.JournalFolderLocalServiceUtil;
+import com.liferay.journal.test.util.JournalArticleTestUtil;
 import com.liferay.journal.test.util.JournalTestUtil;
 import com.liferay.journal.util.JournalContent;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
-import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
 import com.liferay.portal.configuration.test.util.CompanyConfigurationTemporarySwapper;
 import com.liferay.portal.kernel.change.tracking.CTCollectionThreadLocal;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
@@ -91,10 +91,8 @@ import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.service.ServiceWrapper;
 import com.liferay.portal.kernel.service.WorkflowDefinitionLinkLocalServiceUtil;
 import com.liferay.portal.kernel.test.TestInfo;
-import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.rule.Sync;
-import com.liferay.portal.kernel.test.rule.SynchronousDestinationTestRule;
 import com.liferay.portal.kernel.test.util.BundleContextTestUtil;
 import com.liferay.portal.kernel.test.util.DateTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
@@ -161,10 +159,8 @@ public class JournalExportImportTest extends BasePortletExportImportTestCase {
 
 	@ClassRule
 	@Rule
-	public static final AggregateTestRule aggregateTestRule =
-		new AggregateTestRule(
-			new LiferayIntegrationTestRule(),
-			SynchronousDestinationTestRule.INSTANCE);
+	public static final LiferayIntegrationTestRule liferayIntegrationTestRule =
+		new LiferayIntegrationTestRule();
 
 	@Override
 	public String getNamespace() {
@@ -647,10 +643,6 @@ public class JournalExportImportTest extends BasePortletExportImportTestCase {
 				exportImportConfiguration.getCompanyId(),
 				exportImportConfiguration.getExportImportConfigurationId());
 
-		Assert.assertEquals(
-			exportImportReportEntries.toString(), 1,
-			exportImportReportEntries.size());
-
 		ExportImportReportEntry exportImportReportEntry =
 			exportImportReportEntries.get(0);
 
@@ -663,8 +655,12 @@ public class JournalExportImportTest extends BasePortletExportImportTestCase {
 			exportImportReportEntry.getErrorMessage());
 
 		Assert.assertEquals(
+			exportImportReportEntries.toString(), 1,
+			exportImportReportEntries.size());
+
+		Assert.assertEquals(
 			1,
-			JournalArticleLocalServiceUtil.getArticlesCount(
+			JournalArticleTestUtil.getArticlesCount(
 				importedGroup.getGroupId()));
 
 		JournalArticle groupArticle =
@@ -730,7 +726,7 @@ public class JournalExportImportTest extends BasePortletExportImportTestCase {
 
 		Assert.assertEquals(
 			1,
-			JournalArticleLocalServiceUtil.getArticlesCount(
+			JournalArticleTestUtil.getArticlesCount(
 				importedGroup.getGroupId()));
 
 		JournalArticle groupArticle =
@@ -1001,7 +997,7 @@ public class JournalExportImportTest extends BasePortletExportImportTestCase {
 
 		Assert.assertEquals(
 			2,
-			JournalArticleLocalServiceUtil.getArticlesCount(
+			JournalArticleTestUtil.getArticlesCount(
 				importedGroup.getGroupId()));
 	}
 
@@ -1285,7 +1281,7 @@ public class JournalExportImportTest extends BasePortletExportImportTestCase {
 
 		Assert.assertEquals(
 			2,
-			JournalArticleLocalServiceUtil.getArticlesCount(
+			JournalArticleTestUtil.getArticlesCount(
 				importedGroup.getGroupId()));
 
 		_assertAssetCategory(parentAssetCategory, article1.getUuid());
@@ -1340,7 +1336,7 @@ public class JournalExportImportTest extends BasePortletExportImportTestCase {
 
 		Assert.assertEquals(
 			1,
-			JournalArticleLocalServiceUtil.getArticlesCount(
+			JournalArticleTestUtil.getArticlesCount(
 				importedGroup.getGroupId()));
 
 		Assert.assertNotNull(
@@ -1752,7 +1748,7 @@ public class JournalExportImportTest extends BasePortletExportImportTestCase {
 
 		Assert.assertEquals(
 			1,
-			JournalArticleLocalServiceUtil.getArticlesCount(
+			JournalArticleTestUtil.getArticlesCount(
 				importedGroup.getGroupId()));
 
 		JournalArticle groupArticle =
@@ -2031,15 +2027,15 @@ public class JournalExportImportTest extends BasePortletExportImportTestCase {
 				importedArticle.getResourcePrimKey(), QueryUtil.ALL_POS,
 				QueryUtil.ALL_POS);
 
-		Assert.assertEquals(
-			assetCategories.toString(), 1, assetCategories.size());
-
 		AssetCategory importedAssetCategory = assetCategories.get(0);
 
 		Assert.assertEquals(
 			assetCategory.getUuid(), importedAssetCategory.getUuid());
 		Assert.assertEquals(
 			assetCategory.getName(), importedAssetCategory.getName());
+
+		Assert.assertEquals(
+			assetCategories.toString(), 1, assetCategories.size());
 	}
 
 	private void _assertClassPK(String content, long classPK) throws Exception {
@@ -2312,9 +2308,6 @@ public class JournalExportImportTest extends BasePortletExportImportTestCase {
 
 	@Inject
 	private ChangesetManager _changesetManager;
-
-	@Inject
-	private ConfigurationProvider _configurationProvider;
 
 	@DeleteAfterTestRun
 	private CTCollection _ctCollection;

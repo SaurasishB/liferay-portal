@@ -300,8 +300,6 @@ public class DDMFormValuesExportImportContentProcessorTest {
 
 		expectedKeySet.remove("html");
 
-		Assert.assertEquals(expectedKeySet, jsonObject2.keySet());
-
 		Assert.assertEquals(alt, jsonObject2.getString("alt"));
 		Assert.assertEquals(
 			ClassNameLocalServiceUtil.getClassNameId(FileEntry.class),
@@ -335,6 +333,7 @@ public class DDMFormValuesExportImportContentProcessorTest {
 		Assert.assertEquals(previewURL, jsonObject2.getString("url"));
 		Assert.assertEquals(
 			newDLFileEntry.getUuid(), jsonObject2.getString("uuid"));
+		Assert.assertEquals(expectedKeySet, jsonObject2.keySet());
 	}
 
 	@Test
@@ -563,15 +562,15 @@ public class DDMFormValuesExportImportContentProcessorTest {
 			_portletDataContextExport.getMissingReferencesElement(
 			).elements();
 
-		Assert.assertEquals(
-			missingReferenceElements.toString(), 1,
-			missingReferenceElements.size());
-
 		Element missingReferenceElement = missingReferenceElements.get(0);
 
 		Assert.assertEquals(
 			PortletDataContext.REFERENCE_TYPE_LAZY,
 			missingReferenceElement.attributeValue("type"));
+
+		Assert.assertEquals(
+			missingReferenceElements.toString(), 1,
+			missingReferenceElements.size());
 	}
 
 	@Test

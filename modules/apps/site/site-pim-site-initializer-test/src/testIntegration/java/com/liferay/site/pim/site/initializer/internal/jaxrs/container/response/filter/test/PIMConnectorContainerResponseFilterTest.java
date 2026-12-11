@@ -41,6 +41,7 @@ import java.io.Serializable;
 import java.util.Date;
 
 import org.junit.After;
+import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.ClassRule;
@@ -61,6 +62,11 @@ public class PIMConnectorContainerResponseFilterTest {
 		new AggregateTestRule(
 			new LiferayIntegrationTestRule(),
 			PermissionCheckerMethodTestRule.INSTANCE);
+
+	@AfterClass
+	public static void tearDownClass() throws Exception {
+		PIMTestUtil.deleteBasicProductObjectDefinitionTree();
+	}
 
 	@Before
 	public void setUp() throws Exception {
@@ -165,13 +171,13 @@ public class PIMConnectorContainerResponseFilterTest {
 
 		JSONArray jsonArray = jsonObject.getJSONArray("items");
 
-		Assert.assertEquals(1, jsonArray.length());
-
 		jsonObject = jsonArray.getJSONObject(0);
 
 		Assert.assertEquals(
 			"failed", jsonObject.getString("lastExecutionStatus"));
 		Assert.assertEquals("complete", jsonObject.getString("mappingStatus"));
+
+		Assert.assertEquals(1, jsonArray.length());
 
 		jsonObject = HTTPTestUtil.invokeToJSONObject(
 			null, _objectEntryPath + "/pimConnectorToPIMConnectorFieldMappings",
@@ -179,12 +185,12 @@ public class PIMConnectorContainerResponseFilterTest {
 
 		jsonArray = jsonObject.getJSONArray("items");
 
-		Assert.assertEquals(4, jsonArray.length());
-
 		jsonObject = jsonArray.getJSONObject(0);
 
 		Assert.assertFalse(jsonObject.has("lastExecutionStatus"));
 		Assert.assertFalse(jsonObject.has("mappingStatus"));
+
+		Assert.assertEquals(4, jsonArray.length());
 	}
 
 	private ObjectEntry _addPIMConnectorFieldMappingObjectEntry(

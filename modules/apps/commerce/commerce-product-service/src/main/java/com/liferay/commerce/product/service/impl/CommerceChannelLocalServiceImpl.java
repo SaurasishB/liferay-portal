@@ -12,7 +12,6 @@ import com.liferay.account.model.AccountEntry;
 import com.liferay.account.service.AccountEntryLocalService;
 import com.liferay.commerce.constants.CommerceConstants;
 import com.liferay.commerce.pricing.constants.CommercePricingConstants;
-import com.liferay.commerce.product.channel.CommerceChannelTypeRegistry;
 import com.liferay.commerce.product.constants.CommerceChannelAccountEntryRelConstants;
 import com.liferay.commerce.product.constants.CommerceChannelConstants;
 import com.liferay.commerce.product.exception.CommerceChannelNameException;
@@ -60,6 +59,7 @@ import com.liferay.portal.kernel.service.ClassNameLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.RepositoryLocalService;
 import com.liferay.portal.kernel.service.ResourceLocalService;
+import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.systemevent.SystemEvent;
@@ -155,7 +155,7 @@ public class CommerceChannelLocalServiceImpl
 			typeSettings = _getGroupTypeSettings(null, siteGroupId);
 		}
 
-		_groupLocalService.addGroup(
+		Group group = _groupLocalService.addGroup(
 			StringPool.BLANK, user.getUserId(),
 			GroupConstants.DEFAULT_PARENT_GROUP_ID,
 			CommerceChannel.class.getName(), commerceChannelId,
@@ -170,13 +170,16 @@ public class CommerceChannelLocalServiceImpl
 		serviceContext.setAddGuestPermissions(true);
 
 		PortletFileRepositoryUtil.addPortletRepository(
-			commerceChannel.getGroupId(),
-			CommerceConstants.SERVICE_NAME_COMMERCE_ORDER, serviceContext);
+			group.getGroupId(), CommerceConstants.SERVICE_NAME_COMMERCE_ORDER,
+			serviceContext);
 
 		// Resources
 
-		_resourceLocalService.addModelResources(
-			commerceChannel, serviceContext);
+		_resourcePermissionLocalService.addModelResourcePermissions(
+			commerceChannel.getCompanyId(), group.getGroupId(),
+			commerceChannel.getUserId(), CommerceChannel.class.getName(),
+			String.valueOf(commerceChannel.getCommerceChannelId()),
+			serviceContext);
 
 		return commerceChannel;
 	}
@@ -757,10 +760,7 @@ public class CommerceChannelLocalServiceImpl
 	}
 
 	private void _validateType(String type) throws PortalException {
-		if (Validator.isNull(type) ||
-			(_commerceChannelTypeRegistry.getCommerceChannelType(type) ==
-				null)) {
-
+		if (!CommerceChannelConstants.CHANNEL_TYPE_SITE.equals(type)) {
 			throw new CommerceChannelTypeException();
 		}
 	}
@@ -783,9 +783,6 @@ public class CommerceChannelLocalServiceImpl
 	private CommerceChannelRelLocalService _commerceChannelRelLocalService;
 
 	@Reference
-	private CommerceChannelTypeRegistry _commerceChannelTypeRegistry;
-
-	@Reference
 	private CustomSQL _customSQL;
 
 	@Reference
@@ -799,6 +796,9 @@ public class CommerceChannelLocalServiceImpl
 
 	@Reference
 	private ResourceLocalService _resourceLocalService;
+
+	@Reference
+	private ResourcePermissionLocalService _resourcePermissionLocalService;
 
 	@Reference
 	private UserLocalService _userLocalService;

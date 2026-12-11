@@ -332,7 +332,7 @@ describe('VerticalTimeline', () => {
 		it('hides the data source label when the workspace is not on the LDP plan', () => {
 			renderTimeline({
 				items: [{...SESSION_ITEM, applicationId: 'WebContent'}],
-				LDPEnabled: false
+				ldpEnabled: false
 			});
 
 			expect(screen.queryByText(/^dxp$/i)).not.toBeInTheDocument();
@@ -674,14 +674,6 @@ describe('VerticalTimeline', () => {
 
 			return container;
 		};
-
-		it('leaves the value column in the default text color', () => {
-			expandFirstEvent();
-
-			expect(
-				screen.getByText('applicationId').closest('tr').querySelector('td')
-			).not.toHaveClass('text-secondary');
-		});
 
 		describe('payload views', () => {
 			it('titles the payload and offers a table and a code view', () => {

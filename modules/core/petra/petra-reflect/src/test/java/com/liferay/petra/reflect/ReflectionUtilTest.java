@@ -11,6 +11,8 @@ import com.liferay.portal.kernel.test.rule.CodeCoverageAssertor;
 import com.liferay.portal.kernel.test.rule.NewEnv;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 
+import java.io.IOException;
+
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -472,8 +474,9 @@ public class ReflectionUtilTest {
 	public void testGetInterfaces() {
 		Class<?>[] interfaces = ReflectionUtil.getInterfaces(new TestClass());
 
-		Assert.assertEquals(Arrays.toString(interfaces), 1, interfaces.length);
 		Assert.assertSame(TestInterface.class, interfaces[0]);
+
+		Assert.assertEquals(Arrays.toString(interfaces), 1, interfaces.length);
 
 		AtomicReference<ClassNotFoundException> atomicReference =
 			new AtomicReference<>();
@@ -493,6 +496,23 @@ public class ReflectionUtilTest {
 	}
 
 	@Test
+	public void testNewInstance() throws Exception {
+		NewInstanceClass newInstanceClass = ReflectionUtil.newInstance(
+			NewInstanceClass.class);
+
+		Assert.assertSame(NewInstanceClass.class, newInstanceClass.getClass());
+
+		try {
+			ReflectionUtil.newInstance(ThrowingConstructorClass.class);
+
+			Assert.fail();
+		}
+		catch (Exception exception) {
+			Assert.assertSame(_ioException, exception);
+		}
+	}
+
+	@Test
 	public void testThrowException() {
 		Exception exception1 = new Exception();
 
@@ -504,6 +524,17 @@ public class ReflectionUtilTest {
 		catch (Exception exception2) {
 			Assert.assertSame(exception1, exception2);
 		}
+	}
+
+	public static class NewInstanceClass {
+	}
+
+	public static class ThrowingConstructorClass {
+
+		public ThrowingConstructorClass() throws IOException {
+			throw _ioException;
+		}
+
 	}
 
 	private void _initializeReflectionUtil(MethodHandles.Lookup lookup)
@@ -530,6 +561,8 @@ public class ReflectionUtilTest {
 
 		callable.call();
 	}
+
+	private static final IOException _ioException = new IOException();
 
 	private static class TestClass implements TestInterface {
 

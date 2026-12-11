@@ -21,6 +21,7 @@ dependencies {
 	compileOnly project(":apps:depot:depot-api")
 	compileOnly project(":apps:dynamic-data-mapping:dynamic-data-mapping-api")
 	compileOnly project(":apps:export-import:export-import-api")
+	compileOnly project(":apps:friendly-url:friendly-url-api")
 	compileOnly project(":apps:headless:headless-delivery:headless-delivery-api")
 	compileOnly project(":apps:headless:headless-object:headless-object-api")
 	compileOnly project(":apps:list-type:list-type-api")
@@ -49,5 +50,6 @@ dependencies {
 	compileOnly project(":core:petra:petra-sql-dsl-api")
 	compileOnly project(":core:petra:petra-sql-dsl-spi")
 	compileOnly project(":core:petra:petra-string")
+	testImplementation group: "com.fasterxml.jackson.core", name: "jackson-databind", version: "2.18.12"
 	testImplementation project(":core:petra:petra-concurrent")
 }

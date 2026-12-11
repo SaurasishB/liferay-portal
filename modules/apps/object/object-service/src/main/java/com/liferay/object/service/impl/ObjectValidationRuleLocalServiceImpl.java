@@ -508,10 +508,15 @@ public class ObjectValidationRuleLocalServiceImpl
 			_objectRelationshipLocalServiceSnapshot.get();
 
 		for (ObjectRelationship objectRelationship :
-				objectRelationshipLocalService.
-					getObjectRelationshipsByObjectDefinitionId2(
-						objectDefinitionId,
-						ObjectRelationshipConstants.TYPE_ONE_TO_MANY)) {
+				ListUtil.concat(
+					objectRelationshipLocalService.
+						getObjectRelationshipsByObjectDefinitionId2(
+							objectDefinitionId,
+							ObjectRelationshipConstants.TYPE_ONE_TO_MANY),
+					objectRelationshipLocalService.
+						getObjectRelationshipsByObjectDefinitionId2(
+							objectDefinitionId,
+							ObjectRelationshipConstants.TYPE_ONE_TO_ONE))) {
 
 			ObjectField relationshipObjectField =
 				_objectFieldPersistence.findByPrimaryKey(
@@ -707,6 +712,8 @@ public class ObjectValidationRuleLocalServiceImpl
 					HashMapBuilder.put(
 						"entryDTO", variables.get("entryDTO")
 					).put(
+						"locale", locale
+					).put(
 						"originalEntryDTO", variables.get("originalEntryDTO")
 					).build(),
 					null);
@@ -719,7 +726,12 @@ public class ObjectValidationRuleLocalServiceImpl
 			String errorMessage = null;
 
 			if (!GetterUtil.getBoolean(results.get("validationCriteriaMet"))) {
-				errorMessage = objectValidationRule.getErrorLabel(locale);
+				errorMessage = GetterUtil.getString(
+					results.get("errorMessage"));
+
+				if (Validator.isNull(errorMessage)) {
+					errorMessage = objectValidationRule.getErrorLabel(locale);
+				}
 			}
 			else if (GetterUtil.getBoolean(results.get("invalidScript"))) {
 				errorMessage = _language.get(

@@ -20,7 +20,6 @@ import com.liferay.commerce.product.model.CPDefinitionOptionValueRel;
 import com.liferay.commerce.product.model.CPInstance;
 import com.liferay.commerce.product.model.CPOption;
 import com.liferay.commerce.product.model.CommerceCatalog;
-import com.liferay.commerce.product.service.CPDefinitionLocalService;
 import com.liferay.commerce.product.service.CPDefinitionOptionRelLocalService;
 import com.liferay.commerce.product.service.CPDefinitionOptionValueRelLocalService;
 import com.liferay.commerce.product.service.CPInstanceLocalService;
@@ -138,8 +137,6 @@ public class CPDefinitionOptionValueRelLocalServiceTest {
 				WorkflowConstants.STATUS_APPROVED, QueryUtil.ALL_POS,
 				QueryUtil.ALL_POS, null);
 
-		Assert.assertEquals(cpInstances.toString(), 3, cpInstances.size());
-
 		CPInstance cpInstance = cpInstances.get(0);
 
 		cpInstance.setExpirationDate(
@@ -149,6 +146,8 @@ public class CPDefinitionOptionValueRelLocalServiceTest {
 
 		Assert.assertEquals(
 			WorkflowConstants.STATUS_APPROVED, cpInstance.getStatus());
+
+		Assert.assertEquals(cpInstances.toString(), 3, cpInstances.size());
 
 		List<CPDefinitionOptionValueRel> cpDefinitionOptionValueRels =
 			_cpDefinitionOptionValueRelLocalService.
@@ -185,14 +184,14 @@ public class CPDefinitionOptionValueRelLocalServiceTest {
 				WorkflowConstants.STATUS_APPROVED, QueryUtil.ALL_POS,
 				QueryUtil.ALL_POS, null);
 
-		Assert.assertEquals(cpInstances.toString(), 3, cpInstances.size());
-
 		_cpInstanceLocalService.updateStatus(
 			_serviceContext.getUserId(),
 			cpInstances.get(
 				0
 			).getCPInstanceId(),
 			WorkflowConstants.STATUS_DRAFT);
+
+		Assert.assertEquals(cpInstances.toString(), 3, cpInstances.size());
 
 		List<CPDefinitionOptionValueRel> cpDefinitionOptionValueRels =
 			_cpDefinitionOptionValueRelLocalService.
@@ -1684,9 +1683,6 @@ public class CPDefinitionOptionValueRelLocalServiceTest {
 
 	@Inject
 	private CommerceCatalogLocalService _commerceCatalogLocalService;
-
-	@Inject
-	private CPDefinitionLocalService _cpDefinitionLocalService;
 
 	@Inject
 	private CPDefinitionOptionRelLocalService

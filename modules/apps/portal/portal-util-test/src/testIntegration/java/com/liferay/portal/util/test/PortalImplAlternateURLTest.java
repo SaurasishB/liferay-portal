@@ -23,7 +23,6 @@ import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
-import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
@@ -1116,14 +1115,14 @@ public class PortalImplAlternateURLTest {
 				canonicalURL),
 			layout);
 
-		Assert.assertEquals(
-			alternateURLs.toString(), groupAvailableLocales.size(),
-			alternateURLs.size());
-
 		for (Locale locale : groupAvailableLocales) {
 			Assert.assertTrue(
 				alternateURLs.toString(), alternateURLs.containsKey(locale));
 		}
+
+		Assert.assertEquals(
+			alternateURLs.toString(), groupAvailableLocales.size(),
+			alternateURLs.size());
 	}
 
 	private static Locale _defaultLocale;
@@ -1151,9 +1150,6 @@ public class PortalImplAlternateURLTest {
 
 	@Inject
 	private GroupLocalService _groupLocalService;
-
-	@Inject
-	private Language _language;
 
 	@Inject
 	private LayoutLocalService _layoutLocalService;

@@ -1076,6 +1076,9 @@ public class FriendlyURLServletTest {
 
 	@Test
 	public void testServiceLinkToURLRedirect() throws Throwable {
+		_testServiceLinkToURLRedirect("/c/%2e%2e/", null, "/c/%2e%2e/");
+		_testServiceLinkToURLRedirect("/c/../", null, "/c/../");
+		_testServiceLinkToURLRedirect("/c/..;/", null, "/c/..;/");
 		_testServiceLinkToURLRedirect(
 			"?param=true",
 			HashMapBuilder.put(
@@ -1366,12 +1369,12 @@ public class FriendlyURLServletTest {
 		_doAsUser = UserTestUtil.addUser();
 		_user = UserTestUtil.addUser();
 
-		mockHttpServletRequest.setAttribute(
-			WebKeys.USER_ID, _doAsUser.getUserId());
-
 		HttpSession httpSession = mockHttpServletRequest.getSession();
 
 		httpSession.setAttribute(WebKeys.USER_ID, _user.getUserId());
+
+		mockHttpServletRequest.setAttribute(
+			WebKeys.USER_ID, _doAsUser.getUserId());
 
 		Company company = _companyLocalService.getCompany(
 			_doAsUser.getCompanyId());

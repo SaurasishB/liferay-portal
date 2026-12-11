@@ -134,13 +134,11 @@ import com.liferay.layout.util.structure.StyledLayoutStructureItem;
 import com.liferay.object.constants.ObjectFieldConstants;
 import com.liferay.object.field.util.ObjectFieldUtil;
 import com.liferay.object.model.ObjectDefinition;
-import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.petra.function.UnsafeRunnable;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
-import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
@@ -154,7 +152,6 @@ import com.liferay.portal.kernel.portlet.PortletIdCodec;
 import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.service.LayoutLocalService;
-import com.liferay.portal.kernel.service.PortletPreferencesLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
@@ -481,9 +478,6 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 		PageElement[] collectionDisplayChildPageElements =
 			pageElement.getPageElements();
 
-		Assert.assertEquals(
-			Arrays.toString(collectionDisplayChildPageElements), 1,
-			collectionDisplayChildPageElements.length);
 		Assert.assertNotNull(
 			collectionDisplayChildPageElements[0].getExternalReferenceCode());
 
@@ -495,6 +489,10 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 		Assert.assertEquals(
 			PageElementDefinition.Type.COLLECTION_ITEM,
 			collectionItemPageElementDefinition.getType());
+
+		Assert.assertEquals(
+			Arrays.toString(collectionDisplayChildPageElements), 1,
+			collectionDisplayChildPageElements.length);
 	}
 
 	@Override
@@ -3025,9 +3023,10 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 			widgetInstance.getWidgetPermissions();
 
 		Assert.assertEquals(
-			Arrays.toString(widgetPermissions), 1, widgetPermissions.length);
-		Assert.assertEquals(
 			RoleConstants.GUEST, widgetPermissions[0].getRoleName());
+
+		Assert.assertEquals(
+			Arrays.toString(widgetPermissions), 1, widgetPermissions.length);
 
 		Role guestRole = _roleLocalService.getRole(
 			TestPropsValues.getCompanyId(), RoleConstants.GUEST);
@@ -3353,7 +3352,7 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 		PageElementResource pageElementResource = _getPageElementResource();
 
 		ProblemExceptionTestUtil.assertProblemException(
-			"FORBIDDEN", "Forbidden",
+			"NOT_FOUND", null,
 			() ->
 				pageElementResource.
 					postSitePageSpecificationPageExperiencePageElement(
@@ -3367,7 +3366,7 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 				_layout.getPlid());
 
 		ProblemExceptionTestUtil.assertProblemException(
-			"FORBIDDEN", "Forbidden",
+			"NOT_FOUND", null,
 			() ->
 				pageElementResource.
 					postSitePageSpecificationPageExperiencePageElement(
@@ -4611,8 +4610,6 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 
 			List<LogEntry> logEntries = logCapture.getLogEntries();
 
-			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
-
 			LogEntry logEntry = logEntries.get(0);
 
 			Assert.assertEquals(
@@ -4620,6 +4617,8 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 					"Invalid configuration value \"", invalidSelectValue,
 					"\" for field \"", selectFieldName, "\""),
 				logEntry.getMessage());
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
 		}
 	}
 
@@ -5446,9 +5445,6 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 	@Inject
 	private FragmentEntryProcessorRegistry _fragmentEntryProcessorRegistry;
 
-	@Inject
-	private JSONFactory _jsonFactory;
-
 	private Layout _layout;
 
 	@Inject
@@ -5459,13 +5455,7 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 		_layoutPageTemplateStructureLocalService;
 
 	@Inject
-	private ObjectDefinitionLocalService _objectDefinitionLocalService;
-
-	@Inject
 	private Portal _portal;
-
-	@Inject
-	private PortletPreferencesLocalService _portletPreferencesLocalService;
 
 	private int _position;
 

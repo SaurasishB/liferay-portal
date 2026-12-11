@@ -126,7 +126,7 @@ public class StaticSiteExporterTest {
 		ContentLayoutTestUtil.addFragmentEntryLinkToLayout(
 			StringPool.BLANK, StringPool.BLANK, StringPool.BLANK, null, null,
 			StringBundler.concat(
-				"<img src=\"//127.0.0.1:", portalServerPort, _ICONS_URL,
+				"<img src=\"//localhost:", portalServerPort, _ICONS_URL,
 				"\"><img src=\"http://localhost:", portalServerPort, _ICONS_URL,
 				"\"><img src=\"https://LOCALHOST", _ICONS_URL, "\">"),
 			StringPool.BLANK, draftLayout, null,
@@ -789,10 +789,6 @@ public class StaticSiteExporterTest {
 		List<StaticSiteExportEntry> staticSiteExportEntries =
 			staticSiteExport.getStaticSiteExportEntries();
 
-		Assert.assertEquals(
-			staticSiteExportEntries.toString(), 1,
-			staticSiteExportEntries.size());
-
 		LayoutStaticSiteExportEntry layoutStaticSiteExportEntry =
 			(LayoutStaticSiteExportEntry)staticSiteExportEntries.get(0);
 
@@ -807,6 +803,10 @@ public class StaticSiteExporterTest {
 		Assert.assertThat(
 			layoutStaticSiteExportEntry.getHTML(),
 			CoreMatchers.containsString(layout.getName(LocaleUtil.US)));
+
+		Assert.assertEquals(
+			staticSiteExportEntries.toString(), 1,
+			staticSiteExportEntries.size());
 
 		List<StaticSiteExportResource> staticSiteExportResources =
 			staticSiteExport.getStaticSiteExportResources();

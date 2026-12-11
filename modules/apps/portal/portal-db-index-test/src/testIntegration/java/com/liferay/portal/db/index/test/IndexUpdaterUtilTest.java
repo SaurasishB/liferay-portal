@@ -18,7 +18,6 @@ import com.liferay.portal.kernel.dao.db.DuplicateUniqueFinderRowsCleaner;
 import com.liferay.portal.kernel.dao.db.IndexMetadata;
 import com.liferay.portal.kernel.dao.jdbc.DataAccess;
 import com.liferay.portal.kernel.db.DBResourceUtil;
-import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.util.ArrayUtil;
@@ -26,7 +25,6 @@ import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.test.log.LogCapture;
 import com.liferay.portal.test.log.LogEntry;
 import com.liferay.portal.test.log.LoggerTestUtil;
-import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
 import java.sql.Connection;
@@ -215,15 +213,15 @@ public class IndexUpdaterUtilTest {
 				List<LogEntry> logEntries =
 					duplicateUniqueFinderRowsCleanerLogCapture.getLogEntries();
 
-				Assert.assertEquals(
-					logEntries.toString(), 1, logEntries.size());
-
 				LogEntry logEntry = logEntries.get(0);
 
 				Assert.assertEquals(
 					"Unable to delete duplicate records in table TestTable " +
 						"because it does not have a primary key",
 					logEntry.getMessage());
+
+				Assert.assertEquals(
+					logEntries.toString(), 1, logEntries.size());
 
 				logEntries = indexUpdaterUtilLogCapture.getLogEntries();
 
@@ -281,9 +279,6 @@ public class IndexUpdaterUtilTest {
 				List<LogEntry> logEntries =
 					duplicateUniqueFinderRowsCleanerLogCapture.getLogEntries();
 
-				Assert.assertEquals(
-					logEntries.toString(), 1, logEntries.size());
-
 				LogEntry logEntry = logEntries.get(0);
 
 				Assert.assertTrue(
@@ -292,10 +287,10 @@ public class IndexUpdaterUtilTest {
 						"Deleted row from table TestTable due to duplicate " +
 							"values in finder columns column3, column4"));
 
-				logEntries = indexUpdaterUtilLogCapture.getLogEntries();
-
 				Assert.assertEquals(
 					logEntries.toString(), 1, logEntries.size());
+
+				logEntries = indexUpdaterUtilLogCapture.getLogEntries();
 
 				logEntry = logEntries.get(0);
 
@@ -303,6 +298,9 @@ public class IndexUpdaterUtilTest {
 					"Deleted duplicate records from table TestTable before " +
 						"retrying unique index creation",
 					logEntry.getMessage());
+
+				Assert.assertEquals(
+					logEntries.toString(), 1, logEntries.size());
 			}
 
 			try (Connection connection = DataAccess.getConnection();
@@ -462,8 +460,5 @@ public class IndexUpdaterUtilTest {
 	private static String _moduleTableIndexName;
 	private static String _portalIndexName;
 	private static String _portalTableIndexName;
-
-	@Inject
-	private CompanyLocalService _companyLocalService;
 
 }

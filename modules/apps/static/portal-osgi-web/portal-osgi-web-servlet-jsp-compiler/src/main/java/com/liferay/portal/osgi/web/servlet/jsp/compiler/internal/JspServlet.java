@@ -151,9 +151,6 @@ public class JspServlet extends HttpServlet {
 
 		final ServletContext servletContext = servletConfig.getServletContext();
 
-		servletContext.setAttribute(
-			InstanceManager.class.getName(), new JspBundleInstanceManager());
-
 		ClassLoader classLoader = servletContext.getClassLoader();
 
 		if (!(classLoader instanceof BundleReference)) {
@@ -203,8 +200,6 @@ public class JspServlet extends HttpServlet {
 			"compilerSourceVM", "1.8"
 		).put(
 			"compilerTargetVM", "1.8"
-		).put(
-			"development", "false"
 		).put(
 			"keepgenerated", "false"
 		).put(
@@ -404,6 +399,8 @@ public class JspServlet extends HttpServlet {
 	private Bundle[] _allParticipatingBundles;
 	private Bundle _bundle;
 	private final Set<String> _fragmentHosts;
+	private final InstanceManager _instanceManager =
+		new JspBundleInstanceManager();
 	private JspBundleClassloader _jspBundleClassloader;
 	private final HttpServlet _jspServlet =
 		new org.apache.jasper.servlet.JspServlet();
@@ -549,6 +546,14 @@ public class JspServlet extends HttpServlet {
 
 	private class ServletContextDelegate {
 
+		public Object getAttribute(String name) {
+			if (name.equals(InstanceManager.class.getName())) {
+				return _instanceManager;
+			}
+
+			return _servletContext.getAttribute(name);
+		}
+
 		public ClassLoader getClassLoader() {
 			return _jspBundleClassloader;
 		}
@@ -684,7 +689,7 @@ public class JspServlet extends HttpServlet {
 
 			List<URL> urls = Collections.list(enumeration);
 
-			return urls.get(urls.size() - 1);
+			return urls.getLast();
 		}
 
 		private final String _contextPath;

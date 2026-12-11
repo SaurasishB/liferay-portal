@@ -301,6 +301,11 @@
 			<property name="enabled" value="false" />
 			<message key="variable.name.avoid" value="Avoid using variable name &quot;{0}&quot;, see LPD-29718" />
 		</module>
+		<module name="com.liferay.source.formatter.checkstyle.check.CollectionAssertionOrderCheck">
+			<property name="category" value="Styling" />
+			<property name="description" value="Checks that an assertion on a whole collection in a test comes after the last statement that uses its elements." />
+			<message key="collection.assertion.move" value="Move the assertion on &quot;{0}&quot; at line &quot;{1}&quot; after line &quot;{2}&quot;, where the elements are last used" />
+		</module>
 		<module name="com.liferay.source.formatter.checkstyle.check.CompanyIterationCheck">
 			<property name="category" value="Bug Prevention" />
 			<property name="description" value="Checks that `CompanyLocalService.forEachCompany` or `CompanyLocalService.forEachCompanyId` is used when iterating over companies." />
@@ -745,12 +750,14 @@
 		</module>
 		<module name="com.liferay.source.formatter.checkstyle.check.OSGiCommandsCheck">
 			<property name="category" value="Bug Prevention" />
-			<property name="description" value="Perform several checks on `*OSGiCommands` classes." />
+			<property name="description" value="Performs several checks on Gogo commands and `*OSGiCommands` classes." />
 			<property name="enabled" value="false" />
 			<message key="class.name.incorrect" value="Name of class implementing &quot;OSGiCommands&quot; should be the value of &quot;osgi.command.scope&quot; property with &quot;OSGiCommands&quot;" />
 			<message key="implemented.command.function.missing" value="Missing a public method for implementing &quot;{0}&quot;" />
+			<message key="osgi.commands.implementation.missing" value="Class declaring &quot;osgi.command.function&quot; or &quot;osgi.command.scope&quot; property should implement &quot;OSGiCommands&quot;" />
 			<message key="osgi.reference.avoid" value="OSGi references to &quot;*OSGiCommands&quot; classes are not allowed" />
 			<message key="public.method.name.incorrect" value="Name of public method in *OSGiCommands class should be the value of &quot;osgi.command.function&quot; property" />
+			<message key="service.type.incorrect" value="Register services with &quot;osgi.command.function&quot; or &quot;osgi.command.scope&quot; property as &quot;OSGiCommands.class&quot;" />
 		</module>
 		<module name="com.liferay.source.formatter.checkstyle.check.OSGiResourceBuilderCheck">
 			<property name="category" value="Styling" />
@@ -1007,6 +1014,11 @@
 			<message key="connection.set.incorrect" value="Static variable &quot;{0}&quot; must only be set in &quot;setUp&quot; or &quot;setUpClass&quot; by using &quot;DataAccess.getConnection()&quot;" />
 			<message key="parameter.incorrect" value="Do not pass &quot;DataAccess.getConnection()&quot; directly as parameter, use variable instead" />
 			<message key="try.with.resources.use" value="Use try-with-resources statement to declare variable &quot;{0}&quot;" />
+		</module>
+		<module name="com.liferay.source.formatter.checkstyle.check.TestClassGetterSetterCallOrderCheck">
+			<property name="category" value="Styling" />
+			<property name="description" value="Checks that a variable assigned from a getter call on a `ThemeDisplay` or mock request in a test comes before the setter calls on the same object right above it." />
+			<message key="getter.call.move" value="Move the call to &quot;{0}&quot; at line &quot;{1}&quot; before the setter calls starting at line &quot;{2}&quot;" />
 		</module>
 		<module name="com.liferay.source.formatter.checkstyle.check.TestClassHardcodedPortCheck">
 			<property name="category" value="Bug Prevention" />

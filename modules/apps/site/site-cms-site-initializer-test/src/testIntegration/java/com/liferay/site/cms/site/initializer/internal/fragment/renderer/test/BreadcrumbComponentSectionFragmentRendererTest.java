@@ -24,7 +24,6 @@ import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.service.CompanyLocalService;
-import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
@@ -139,14 +138,14 @@ public class BreadcrumbComponentSectionFragmentRendererTest {
 	private void _assertLabelsEquals(
 		JSONArray jsonArray, String... expectedLabels) {
 
-		Assert.assertEquals(expectedLabels.length, jsonArray.length());
-
 		for (int i = 0; i < expectedLabels.length; i++) {
 			JSONObject jsonObject = jsonArray.getJSONObject(i);
 
 			Assert.assertEquals(
 				expectedLabels[i], jsonObject.getString("label"));
 		}
+
+		Assert.assertEquals(expectedLabels.length, jsonArray.length());
 	}
 
 	private void _testGetProps(
@@ -207,8 +206,5 @@ public class BreadcrumbComponentSectionFragmentRendererTest {
 		filter = "component.name=com.liferay.site.cms.site.initializer.internal.fragment.renderer.BreadcrumbComponentSectionFragmentRenderer"
 	)
 	private FragmentRenderer _fragmentRenderer;
-
-	@Inject
-	private UserLocalService _userLocalService;
 
 }

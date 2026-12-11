@@ -5,7 +5,7 @@
 
 package com.liferay.layout.internal.search.spi.model.query.contributor;
 
-import com.liferay.portal.kernel.launch.LaunchPreviewThreadLocal;
+import com.liferay.portal.kernel.launch.LaunchSetThreadLocal;
 import com.liferay.portal.kernel.model.LayoutConstants;
 import com.liferay.portal.kernel.search.BooleanClauseOccur;
 import com.liferay.portal.kernel.search.Field;
@@ -91,20 +91,20 @@ public class LayoutModelPreFilterContributor
 
 		if (!ArrayUtil.contains(statuses, WorkflowConstants.STATUS_ANY)) {
 			booleanFilter.add(
-				_getStatusOrLaunchDraftFilter(
+				_getStatusOrLaunchSetDraftFilter(
 					searchContext.getGroupIds(), statuses),
 				BooleanClauseOccur.MUST);
 		}
 	}
 
-	private Filter _getStatusOrLaunchDraftFilter(
+	private Filter _getStatusOrLaunchSetDraftFilter(
 		long[] groupIds, int[] statuses) {
 
 		TermsFilter statusesTermsFilter = new TermsFilter(Field.STATUS);
 
 		statusesTermsFilter.addValues(ArrayUtil.toStringArray(statuses));
 
-		long launchSetId = LaunchPreviewThreadLocal.getLaunchSetId();
+		long launchSetId = LaunchSetThreadLocal.getLaunchSetId();
 
 		long[] classPKs = new long[0];
 

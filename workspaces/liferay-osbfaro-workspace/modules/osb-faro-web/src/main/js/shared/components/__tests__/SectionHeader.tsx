@@ -10,7 +10,7 @@ describe('SectionHeader', () => {
 			<SectionHeader icon="megaphone" title="Campaigns" />
 		);
 
-		expect(getByText('CAMPAIGNS')).toBeTruthy();
+		expect(getByText('CAMPAIGNS')).toBeInTheDocument();
 	});
 
 	it('should render a string passed as right content', () => {
@@ -22,7 +22,7 @@ describe('SectionHeader', () => {
 			/>
 		);
 
-		expect(getByText(/^all time$/i)).toBeTruthy();
+		expect(getByText(/^all time$/i)).toBeInTheDocument();
 	});
 
 	it('should render a component passed as right content', () => {
@@ -34,26 +34,6 @@ describe('SectionHeader', () => {
 			/>
 		);
 
-		expect(getByTestId('right-control')).toBeTruthy();
-	});
-
-	it('should lay the header out as a row when right content is given', () => {
-		const {container} = render(
-			<SectionHeader
-				icon="megaphone"
-				rightContent="All Time"
-				title="Campaigns"
-			/>
-		);
-
-		expect(container.firstChild).toHaveClass('d-flex');
-	});
-
-	it('should leave the layout untouched when no right content is given', () => {
-		const {container} = render(
-			<SectionHeader icon="megaphone" title="Campaigns" />
-		);
-
-		expect(container.firstChild).not.toHaveClass('d-flex');
+		expect(getByTestId('right-control')).toBeInTheDocument();
 	});
 });

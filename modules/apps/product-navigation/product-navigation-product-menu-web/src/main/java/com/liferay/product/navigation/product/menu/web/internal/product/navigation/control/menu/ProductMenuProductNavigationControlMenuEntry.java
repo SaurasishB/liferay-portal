@@ -91,43 +91,35 @@ public class ProductMenuProductNavigationControlMenuEntry
 			openIconTag.setCssClass("icon-monospaced icon-product-menu-open");
 			openIconTag.setImage("product-menu-open");
 
-			boolean unifiedSidebar = FeatureFlagManagerUtil.isEnabled(
-				_portal.getCompanyId(httpServletRequest), "LPD-88120");
+			String sidebarState = SessionClicks.get(
+				httpServletRequest, "com.liferay.application.list_sidebarState",
+				"closed");
 
-			String productMenuState = SessionClicks.get(
-				httpServletRequest,
-				"com.liferay.product.navigation.product.menu." +
-					"web_productMenuState",
-				unifiedSidebar ? "open" : "closed");
+			boolean open = Objects.equals(sidebarState, "open");
 
-			if (unifiedSidebar) {
-				boolean open = Objects.equals(productMenuState, "open");
+			if (FeatureFlagManagerUtil.isEnabled(
+					_portal.getCompanyId(httpServletRequest), "LPD-88120")) {
 
 				writer.write(
-					"<li class=\"control-menu-nav-item product-menu-toggle");
+					"<li class=\"control-menu-nav-item product-menu-toggle " +
+						"sidebar-toggler-item");
 
 				if (open) {
 					writer.write(" active");
 				}
 
-				writer.write(
-					StringBundler.concat(
-						"\"><div><button class=\"btn btn-monospaced btn-sm ",
-						"control-menu-nav-link lfr-portal-tooltip ",
-						"product-menu-toast-toggle\">"));
+				writer.write("\">");
 
-				if (open) {
+				if (!open) {
 					writer.write(
-						openIconTag.doTagAsString(
-							httpServletRequest, httpServletResponse));
+						StringBundler.concat(
+							"<button class=\"btn btn-monospaced btn-sm ",
+							"control-menu-nav-link lfr-portal-tooltip ",
+							"product-menu-toast-toggle\">",
+							closedIconTag.doTagAsString(
+								httpServletRequest, httpServletResponse),
+							"</button>"));
 				}
-				else {
-					writer.write(
-						closedIconTag.doTagAsString(
-							httpServletRequest, httpServletResponse));
-				}
-
-				writer.write("</button>");
 
 				_reactRenderer.renderReact(
 					new ComponentDescriptor(
@@ -149,7 +141,7 @@ public class ProductMenuProductNavigationControlMenuEntry
 					).build(),
 					httpServletRequest, writer);
 
-				writer.write("</div></li>");
+				writer.write("</li>");
 
 				return true;
 			}
@@ -173,7 +165,7 @@ public class ProductMenuProductNavigationControlMenuEntry
 					).put(
 						"cssClass",
 						() -> {
-							if (Objects.equals(productMenuState, "open")) {
+							if (open) {
 								return "active";
 							}
 
@@ -211,7 +203,7 @@ public class ProductMenuProductNavigationControlMenuEntry
 					).put(
 						"isOpen",
 						() -> {
-							if (Objects.equals(productMenuState, "open")) {
+							if (open) {
 								return StringPool.TRUE;
 							}
 
@@ -238,7 +230,7 @@ public class ProductMenuProductNavigationControlMenuEntry
 					).put(
 						"title",
 						() -> {
-							if (Objects.equals(productMenuState, "open")) {
+							if (open) {
 								return HtmlUtil.escape(
 									_language.get(
 										httpServletRequest,

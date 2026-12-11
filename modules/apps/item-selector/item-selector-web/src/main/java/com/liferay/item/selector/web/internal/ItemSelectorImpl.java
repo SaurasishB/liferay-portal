@@ -15,12 +15,15 @@ import com.liferay.item.selector.ItemSelectorViewRenderer;
 import com.liferay.item.selector.ItemSelectorViewRendererCustomizer;
 import com.liferay.item.selector.constants.ItemSelectorPortletKeys;
 import com.liferay.item.selector.web.internal.util.ItemSelectorKeyUtil;
+import com.liferay.osgi.service.tracker.collections.ActivationScope;
 import com.liferay.osgi.service.tracker.collections.map.ServiceReferenceMapperFactory;
 import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMap;
 import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMapFactory;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.SystemException;
+import com.liferay.portal.kernel.launch.LaunchSetMode;
+import com.liferay.portal.kernel.launch.LaunchSetThreadLocal;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.portlet.LiferayWindowState;
 import com.liferay.portal.kernel.portlet.RequestBackedPortletURLFactory;
@@ -239,6 +242,18 @@ public class ItemSelectorImpl implements ItemSelector {
 			portletURL.setParameter(entry.getKey(), entry.getValue());
 		}
 
+		if (LaunchSetThreadLocal.isLaunchSetModeEdit()) {
+			portletURL.setParameter(
+				"p_launch_set_id",
+				String.valueOf(LaunchSetThreadLocal.getLaunchSetId()));
+
+			LaunchSetMode launchSetMode =
+				LaunchSetThreadLocal.getLaunchSetMode();
+
+			portletURL.setParameter(
+				"p_launch_set_mode", launchSetMode.getValue());
+		}
+
 		return portletURL;
 	}
 
@@ -255,39 +270,37 @@ public class ItemSelectorImpl implements ItemSelector {
 
 	@Activate
 	protected void activate(BundleContext bundleContext) {
-		_itemSelectorCriterionHandlerServiceTrackerMap =
+		_itemSelectorCriterionHandlerServiceTrackerMap = _activationScope.add(
 			ServiceTrackerMapFactory.openSingleValueMap(
-				bundleContext,
-				(Class<ItemSelectorCriterionHandler<ItemSelectorCriterion>>)
-					(Class<?>)ItemSelectorCriterionHandler.class,
-				null,
+				bundleContext, ItemSelectorCriterionHandler.class, null,
 				ServiceReferenceMapperFactory.create(
 					bundleContext,
 					(itemSelectorCriterionHandler, emitter) -> emitter.emit(
 						ItemSelectorKeyUtil.getItemSelectorCriterionKey(
 							itemSelectorCriterionHandler.
-								getItemSelectorCriterionClass()))));
+								getItemSelectorCriterionClass())))));
 		_itemSelectorViewRendererCustomizersServiceTrackerMap =
-			ServiceTrackerMapFactory.openMultiValueMap(
-				bundleContext, ItemSelectorViewRendererCustomizer.class, null,
-				ServiceReferenceMapperFactory.create(
-					bundleContext,
-					(itemSelectorViewRendererCustomizer, emitter) -> {
-						for (Class<? extends ItemSelectorCriterion>
-								itemSelectorCriterionClass :
-									itemSelectorViewRendererCustomizer.
-										getSupportedItemSelectorCriterionClasses()) {
+			_activationScope.add(
+				ServiceTrackerMapFactory.openMultiValueMap(
+					bundleContext, ItemSelectorViewRendererCustomizer.class,
+					null,
+					ServiceReferenceMapperFactory.create(
+						bundleContext,
+						(itemSelectorViewRendererCustomizer, emitter) -> {
+							for (Class<? extends ItemSelectorCriterion>
+									itemSelectorCriterionClass :
+										itemSelectorViewRendererCustomizer.
+											getSupportedItemSelectorCriterionClasses()) {
 
-							emitter.emit(itemSelectorCriterionClass.getName());
-						}
-					}));
+								emitter.emit(
+									itemSelectorCriterionClass.getName());
+							}
+						})));
 	}
 
 	@Deactivate
 	protected void deactivate() {
-		_itemSelectorCriterionHandlerServiceTrackerMap.close();
-
-		_itemSelectorViewRendererCustomizersServiceTrackerMap.close();
+		_activationScope.close();
 	}
 
 	protected Map<String, String[]> getItemSelectorParameters(
@@ -453,6 +466,8 @@ public class ItemSelectorImpl implements ItemSelector {
 
 	private static final Pattern _itemSelectorURLPattern = Pattern.compile(
 		".*select\\/([^/]+)\\/([^$?/]+).*");
+
+	private final ActivationScope _activationScope = new ActivationScope();
 
 	@Reference
 	private ItemSelectorCriterionSerializer _itemSelectionCriterionSerializer;

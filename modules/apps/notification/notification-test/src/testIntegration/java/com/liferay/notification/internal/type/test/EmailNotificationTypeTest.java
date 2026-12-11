@@ -1920,8 +1920,7 @@ public class EmailNotificationTypeTest extends BaseNotificationTypeTest {
 							"singleRecipient", String.valueOf(singleRecipient)),
 					NotificationRecipientSettingUtil.
 						createNotificationRecipientSetting("to", to)),
-				ListUtil.toString(
-					getTermNames(), StringPool.BLANK, StringPool.SEMICOLON),
+				StringUtil.merge(getTermNames(), StringPool.SEMICOLON),
 				NotificationConstants.TYPE_EMAIL,
 				Collections.singletonList(objectField.getObjectFieldId())));
 	}
@@ -2161,10 +2160,6 @@ public class EmailNotificationTypeTest extends BaseNotificationTypeTest {
 				NotificationConstants.TYPE_EMAIL,
 				NotificationQueueEntryConstants.STATUS_SENT);
 
-		Assert.assertEquals(
-			notificationQueueEntries.toString(), 1,
-			notificationQueueEntries.size());
-
 		NotificationQueueEntry notificationQueueEntry =
 			notificationQueueEntries.get(0);
 
@@ -2173,6 +2168,10 @@ public class EmailNotificationTypeTest extends BaseNotificationTypeTest {
 
 		notificationQueueEntryLocalService.deleteNotificationQueueEntry(
 			notificationQueueEntry);
+
+		Assert.assertEquals(
+			notificationQueueEntries.toString(), 1,
+			notificationQueueEntries.size());
 	}
 
 	private void _clearObjectEntryIdsMap() {
@@ -2367,8 +2366,7 @@ public class EmailNotificationTypeTest extends BaseNotificationTypeTest {
 		executeNotificationObjectAction(
 			fileEntry.getFileEntryId(),
 			_addNotificationTemplate(
-				ListUtil.toString(
-					getTermNames(), StringPool.BLANK, StringPool.SEMICOLON),
+				StringUtil.merge(getTermNames(), StringPool.SEMICOLON),
 				NotificationTemplateConstants.EDITOR_TYPE_RICH_TEXT,
 				Collections.singletonMap(
 					LocaleUtil.US, "[%CURRENT_USER_FIRST_NAME%]"),
@@ -2416,8 +2414,7 @@ public class EmailNotificationTypeTest extends BaseNotificationTypeTest {
 
 		Assert.assertTrue(
 			MailServiceTestUtil.lastMailMessageContains(
-				ListUtil.toString(
-					getTermValues(), StringPool.BLANK, StringPool.SEMICOLON)));
+				StringUtil.merge(getTermValues(), StringPool.SEMICOLON)));
 
 		MailServiceTestUtil.clearMessages();
 
@@ -2452,10 +2449,6 @@ public class EmailNotificationTypeTest extends BaseNotificationTypeTest {
 				NotificationConstants.TYPE_EMAIL,
 				NotificationQueueEntryConstants.STATUS_SENT);
 
-		Assert.assertEquals(
-			notificationQueueEntries.toString(), 1,
-			notificationQueueEntries.size());
-
 		Map<String, Object> notificationRecipientSettingsMap =
 			NotificationRecipientSettingUtil.
 				getNotificationRecipientSettingsMap(
@@ -2465,6 +2458,10 @@ public class EmailNotificationTypeTest extends BaseNotificationTypeTest {
 			StringUtil.split(_user.getEmailAddress()),
 			StringUtil.split(
 				String.valueOf(notificationRecipientSettingsMap.get("to"))));
+
+		Assert.assertEquals(
+			notificationQueueEntries.toString(), 1,
+			notificationQueueEntries.size());
 
 		MailServiceTestUtil.clearMessages();
 

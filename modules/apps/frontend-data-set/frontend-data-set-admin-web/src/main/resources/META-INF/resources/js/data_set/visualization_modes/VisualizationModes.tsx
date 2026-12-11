@@ -3,24 +3,26 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import ClayAlert from '@clayui/alert';
 import ClayBreadcrumb from '@clayui/breadcrumb';
 import {ClayButtonWithIcon} from '@clayui/button';
 import ClayIcon from '@clayui/icon';
 import ClayLabel from '@clayui/label';
 import ClayLayout from '@clayui/layout';
-import {escapeHTML, fetch} from 'frontend-js-web';
-import fuzzy from 'fuzzy';
+import {Highlight, OrderableTable} from 'frontend-js-components-web';
+import {fetch} from 'frontend-js-web';
 import React, {ComponentType, useEffect, useState} from 'react';
 
-import OrderableTable from '../../components/OrderableTable';
 import Toggle from '../../components/Toggle';
 import {
 	DEFAULT_FETCH_HEADERS,
 	DEFAULT_VISUALIZATION_MODES,
-	FUZZY_OPTIONS,
 } from '../../utils/constants';
 import getDataSetResourceURL from '../../utils/getDataSetResourceURL';
+import {
+	getClientExtensionSections,
+	getSectionFields,
+	hasMissingRequiredSections,
+} from '../../utils/getVisualizationModeSections';
 import getVisualizationModes, {
 	getMappedVisualizationModeNames,
 	serializeVisualizationModes,
@@ -30,6 +32,7 @@ import openDefaultSuccessToast from '../../utils/openDefaultSuccessToast';
 import {IDataSetVisualizationMode} from '../../utils/types';
 import {IDataSetSectionProps} from '../DataSet';
 import Cards from './modes/Cards';
+import ClientExtensionVisualizationMode from './modes/ClientExtensionVisualizationMode';
 import List from './modes/List';
 import Table from './modes/Table';
 
@@ -37,7 +40,7 @@ interface IVisualizationModeItem extends IDataSetVisualizationMode {
 	active: boolean;
 	externalReferenceCode: string;
 	lastEnabled: boolean;
-	missingFields: boolean;
+	mapped: boolean | null;
 	onEdit: () => void;
 	onToggle: () => Promise<void>;
 	toggleDisabled: boolean;
@@ -51,20 +54,6 @@ const VISUALIZATION_MODE_COMPONENT_MAP: {
 	list: List,
 	table: Table,
 };
-
-function ClientExtensionVisualizationMode() {
-	return (
-		<ClayAlert
-			displayType="info"
-			title={`${Liferay.Language.get('info')}:`}
-			variant="stripe"
-		>
-			{Liferay.Language.get(
-				'this-visualization-mode-is-provided-by-a-client-extension-and-receives-all-the-fields-of-each-item'
-			)}
-		</ClayAlert>
-	);
-}
 
 function EditCell({item}: {item: IVisualizationModeItem}) {
 	const label = Liferay.Util.sub(Liferay.Language.get('edit-x'), item.label);
@@ -89,32 +78,30 @@ function NameCell({
 	item: IVisualizationModeItem;
 	query: string;
 }) {
-	const fuzzyMatch = fuzzy.match(
-		escapeHTML(query),
-		escapeHTML(item.label),
-		FUZZY_OPTIONS
-	);
-
 	return (
 		<>
-			<ClayIcon className="mr-2" symbol={item.thumbnail} />
+			<ClayIcon className="mr-3" symbol={item.thumbnail} />
 
-			{fuzzyMatch ? (
-				<span
-					dangerouslySetInnerHTML={{
-						__html: fuzzyMatch.rendered,
-					}}
-				/>
-			) : (
-				<span>{item.label}</span>
-			)}
-
-			{item.missingFields && (
-				<ClayLabel className="ml-2" displayType="warning">
-					{Liferay.Language.get('no-fields-assigned')}
-				</ClayLabel>
-			)}
+			<span>
+				<Highlight query={query} text={item.label} />
+			</span>
 		</>
+	);
+}
+
+function FieldMappingCell({item}: {item: IVisualizationModeItem}) {
+	if (item.mapped === null) {
+		return null;
+	}
+
+	return item.mapped ? (
+		<ClayLabel displayType="success">
+			{Liferay.Language.get('mapped')}
+		</ClayLabel>
+	) : (
+		<ClayLabel displayType="warning">
+			{Liferay.Language.get('not-mapped')}
+		</ClayLabel>
 	);
 }
 
@@ -148,6 +135,19 @@ const FIELDS = [
 		name: 'label',
 	},
 	{
+		contentRenderer: {
+			component: FieldMappingCell,
+			textMatch: (item: IVisualizationModeItem) =>
+				item.mapped === null
+					? ''
+					: item.mapped
+						? Liferay.Language.get('mapped')
+						: Liferay.Language.get('not-mapped'),
+		},
+		label: Liferay.Language.get('field-mapping'),
+		name: 'mapped',
+	},
+	{
 		label: Liferay.Language.get('type'),
 		name: 'type',
 	},
@@ -167,7 +167,7 @@ const FIELDS = [
 			component: EditCell,
 			textMatch: () => '',
 		},
-		label: Liferay.Language.get('actions'),
+		label: '',
 		name: 'edit',
 	},
 ];
@@ -260,7 +260,7 @@ export default function VisualizationModes(props: IDataSetSectionProps) {
 		const names = order.split(',');
 
 		// The order only lists the visible rows while searching, so they take
-		// the slots the visible rows held and the hidden ones stay in place
+		// the sections the visible rows held and the hidden ones stay in place
 
 		const reorderedVisualizationModes = names
 			.map((name) =>
@@ -303,18 +303,35 @@ export default function VisualizationModes(props: IDataSetSectionProps) {
 				visualizationMode.enabled &&
 				enabledVisualizationModesCount === 1;
 
+			const sections = visualizationMode.clientExtension
+				? getClientExtensionSections(
+						visualizationModeClientExtensions,
+						visualizationMode.name
+					)
+				: [];
+
+			let mapped: boolean | null = null;
+
+			if (visualizationMode.clientExtension) {
+				if (sections.some(({required}) => required)) {
+					mapped = !hasMissingRequiredSections(
+						getSectionFields(dataSet, visualizationMode.name),
+						sections
+					);
+				}
+			}
+			else if (mappedVisualizationModeNames) {
+				mapped = mappedVisualizationModeNames.includes(
+					visualizationMode.name
+				);
+			}
+
 			return {
 				...visualizationMode,
 				active: visualizationMode.enabled,
 				externalReferenceCode: visualizationMode.name,
 				lastEnabled,
-				missingFields:
-					visualizationMode.enabled &&
-					!visualizationMode.clientExtension &&
-					!!mappedVisualizationModeNames &&
-					!mappedVisualizationModeNames.includes(
-						visualizationMode.name
-					),
+				mapped,
 				onEdit: () =>
 					setActiveVisualizationModeName(visualizationMode.name),
 				onToggle: () => toggleVisualizationMode(visualizationMode.name),
@@ -349,15 +366,14 @@ export default function VisualizationModes(props: IDataSetSectionProps) {
 	}
 
 	const ActiveVisualizationModeComponent = activeVisualizationMode
-		? VISUALIZATION_MODE_COMPONENT_MAP[activeVisualizationMode.name] ||
-			ClientExtensionVisualizationMode
+		? VISUALIZATION_MODE_COMPONENT_MAP[activeVisualizationMode.name]
 		: null;
 
 	return (
 		<ClayLayout.ContainerFluid className="mt-3 visualization-modes">
 			<ClayBreadcrumb className="my-2" items={breadcrumbItems} />
 
-			{activeVisualizationMode && ActiveVisualizationModeComponent ? (
+			{activeVisualizationMode ? (
 				<ClayLayout.Sheet className="visualization-mode-detail">
 					<ClayLayout.SheetHeader className="mb-4">
 						<h2 className="mb-0">
@@ -365,20 +381,28 @@ export default function VisualizationModes(props: IDataSetSectionProps) {
 						</h2>
 					</ClayLayout.SheetHeader>
 
-					<ActiveVisualizationModeComponent {...props} />
+					{ActiveVisualizationModeComponent ? (
+						<ActiveVisualizationModeComponent {...props} />
+					) : (
+						<ClientExtensionVisualizationMode
+							{...props}
+							visualizationModeName={activeVisualizationMode.name}
+						/>
+					)}
 				</ClayLayout.Sheet>
 			) : (
 				<OrderableTable
 					className="mt-0"
 					fields={FIELDS}
+					getItemId={(item) => item.externalReferenceCode}
 					items={items}
 					noItemsButtonLabel=""
 					noItemsDescription={Liferay.Language.get(
 						'sorry,-no-results-were-found'
 					)}
 					noItemsTitle={Liferay.Language.get('no-results-found')}
-					onOrderChange={({order}: {order: string}) =>
-						updateVisualizationModesOrder(order)
+					onOrderChange={({order}) =>
+						updateVisualizationModesOrder(order.join(','))
 					}
 					onRowClick={({item}) => item.onEdit()}
 					title={Liferay.Language.get('visualization-modes')}

@@ -21,7 +21,6 @@ import com.liferay.object.field.builder.TextObjectFieldBuilder;
 import com.liferay.object.field.setting.builder.ObjectFieldSettingBuilder;
 import com.liferay.object.field.util.ObjectFieldUtil;
 import com.liferay.object.model.ObjectDefinition;
-import com.liferay.object.model.ObjectField;
 import com.liferay.object.model.ObjectRelationship;
 import com.liferay.object.rest.test.util.ObjectRelationshipTestUtil;
 import com.liferay.object.service.ObjectActionLocalService;
@@ -355,7 +354,6 @@ public class OpenAPIResourceTest {
 					JSONArray jsonArray = openAPIJSONObject.getJSONArray(
 						companyObjectDefinition.getRESTContextPath());
 
-					Assert.assertEquals(1, jsonArray.length());
 					Assert.assertEquals(
 						StringBundler.concat(
 							"http://www.able.com:",
@@ -363,6 +361,8 @@ public class OpenAPIResourceTest {
 							companyObjectDefinition.getRESTContextPath(),
 							"/openapi.yaml"),
 						jsonArray.get(0));
+
+					Assert.assertEquals(1, jsonArray.length());
 				}
 			);
 		}
@@ -586,6 +586,54 @@ public class OpenAPIResourceTest {
 		Assert.assertFalse(operationJSONObject.has("description"));
 	}
 
+	@FeatureFlag("LPD-108620")
+	@Test
+	public void testGetOpenAPIWithOneToOneObjectRelationship()
+		throws Exception {
+
+		ObjectDefinition childObjectDefinition =
+			ObjectDefinitionTestUtil.publishObjectDefinition(
+				"Object2",
+				Arrays.asList(
+					new TextObjectFieldBuilder(
+					).labelMap(
+						RandomTestUtil.randomLocaleStringMap()
+					).name(
+						"a" + RandomTestUtil.randomString()
+					).build()),
+				ObjectDefinitionConstants.SCOPE_COMPANY);
+
+		_objectDefinitions.add(childObjectDefinition);
+
+		ObjectRelationshipTestUtil.addObjectRelationship(
+			ObjectRelationshipConstants.DELETION_TYPE_PREVENT,
+			_objectDefinition, childObjectDefinition,
+			TestPropsValues.getUserId(), "oneToOneRelationship",
+			ObjectRelationshipConstants.TYPE_ONE_TO_ONE);
+
+		JSONObject jsonObject = HTTPTestUtil.invokeToJSONObject(
+			null, _objectDefinition.getRESTContextPath() + "/openapi.json",
+			Http.Method.GET);
+
+		JSONObject oneToOneRelationshipJSONObject =
+			JSONUtil.getValueAsJSONObject(
+				jsonObject, "JSONObject/components", "JSONObject/schemas",
+				"JSONObject/Object1", "JSONObject/properties",
+				"JSONObject/oneToOneRelationship");
+
+		Assert.assertEquals(
+			"#/components/schemas/" + childObjectDefinition.getShortName(),
+			oneToOneRelationshipJSONObject.getString("$ref"));
+		Assert.assertNotEquals(
+			"array", oneToOneRelationshipJSONObject.getString("type"));
+
+		JSONObject pathsJSONObject = jsonObject.getJSONObject("paths");
+
+		Assert.assertTrue(
+			pathsJSONObject.has(
+				"/{object1Id}/oneToOneRelationship/{object2Id}"));
+	}
+
 	@Test
 	public void testGetOpenAPIWithSystemObjectRelationship() throws Exception {
 		_user = TestPropsValues.getUser();
@@ -663,6 +711,35 @@ public class OpenAPIResourceTest {
 				"JSONObject/Object1", "JSONObject/properties"
 			).toString(),
 			JSONCompareMode.LENIENT);
+
+		String name = ObjectDefinitionTestUtil.getRandomName();
+
+		ObjectDefinition unmodifiableSystemObjectDefinition =
+			ObjectDefinitionTestUtil.addUnmodifiableSystemObjectDefinition(
+				null, TestPropsValues.getUserId(), name, null,
+				RandomTestUtil.randomLocaleStringMap(), name, null, null,
+				RandomTestUtil.randomLocaleStringMap(),
+				ObjectDefinitionConstants.SCOPE_COMPANY, null, 1,
+				Collections.emptyList());
+
+		ObjectRelationship objectRelationship =
+			ObjectRelationshipTestUtil.addObjectRelationship(
+				_objectDefinition, unmodifiableSystemObjectDefinition,
+				TestPropsValues.getUserId(),
+				ObjectRelationshipConstants.TYPE_ONE_TO_MANY);
+
+		JSONObject propertiesJSONObject = JSONUtil.getValueAsJSONObject(
+			HTTPTestUtil.invokeToJSONObject(
+				null, _objectDefinition.getRESTContextPath() + "/openapi.json",
+				Http.Method.GET),
+			"JSONObject/components", "JSONObject/schemas", "JSONObject/Object1",
+			"JSONObject/properties");
+
+		Assert.assertFalse(
+			propertiesJSONObject.has(objectRelationship.getName()));
+
+		_objectDefinitionLocalService.deleteObjectDefinition(
+			unmodifiableSystemObjectDefinition);
 	}
 
 	@Test
@@ -765,8 +842,5 @@ public class OpenAPIResourceTest {
 
 	private User _user;
 	private ObjectDefinition _userSystemObjectDefinition;
-
-	@DeleteAfterTestRun
-	private ObjectField _userSystemObjectField;
 
 }

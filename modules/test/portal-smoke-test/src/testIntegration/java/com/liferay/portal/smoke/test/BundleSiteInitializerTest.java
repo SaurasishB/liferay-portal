@@ -91,7 +91,6 @@ import com.liferay.headless.admin.workflow.dto.v1_0.WorkflowDefinition;
 import com.liferay.headless.admin.workflow.resource.v1_0.WorkflowDefinitionResource;
 import com.liferay.headless.commerce.admin.account.dto.v1_0.AdminAccountGroup;
 import com.liferay.headless.commerce.admin.account.resource.v1_0.AdminAccountGroupResource;
-import com.liferay.headless.commerce.admin.catalog.resource.v1_0.ProductSpecificationResource;
 import com.liferay.headless.commerce.admin.order.dto.v1_0.OrderType;
 import com.liferay.headless.commerce.admin.order.resource.v1_0.OrderTypeResource;
 import com.liferay.headless.delivery.dto.v1_0.BlogPosting;
@@ -136,6 +135,7 @@ import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.object.service.ObjectFieldLocalService;
 import com.liferay.object.service.ObjectFolderLocalService;
 import com.liferay.petra.io.StreamUtil;
+import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
@@ -194,6 +194,7 @@ import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.FileUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
+import com.liferay.portal.kernel.util.LocaleThreadLocal;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.PropsUtil;
@@ -236,8 +237,6 @@ import com.liferay.style.book.model.StyleBookEntry;
 import com.liferay.style.book.service.StyleBookEntryLocalService;
 import com.liferay.template.model.TemplateEntry;
 import com.liferay.template.service.TemplateEntryLocalService;
-
-import jakarta.servlet.ServletContext;
 
 import java.io.File;
 import java.io.IOException;
@@ -397,6 +396,7 @@ public class BundleSiteInitializerTest {
 					logEntries,
 					"Widget page with friendly URL " +
 						"/test-private-child-layout-1 is deprecated"));
+			Assert.assertFalse(_hasLogEntryPriority(logEntries, "WARN"));
 		}
 		finally {
 			bundle1.uninstall();
@@ -425,9 +425,6 @@ public class BundleSiteInitializerTest {
 				_group.getGroupId(), true,
 				LayoutConstants.DEFAULT_PARENT_LAYOUT_ID);
 
-			Assert.assertEquals(
-				privateLayouts.toString(), 1, privateLayouts.size());
-
 			Layout privateLayout = privateLayouts.get(0);
 
 			Assert.assertEquals(
@@ -437,6 +434,9 @@ public class BundleSiteInitializerTest {
 
 			Assert.assertEquals(
 				privateChildLayouts.toString(), 0, privateChildLayouts.size());
+
+			Assert.assertEquals(
+				privateLayouts.toString(), 1, privateLayouts.size());
 
 			List<LogEntry> logEntries = logCapture.getLogEntries();
 
@@ -616,9 +616,6 @@ public class BundleSiteInitializerTest {
 
 				List<LogEntry> logEntries = logCapture.getLogEntries();
 
-				Assert.assertEquals(
-					logEntries.toString(), 1, logEntries.size());
-
 				LogEntry logEntry = logEntries.get(0);
 
 				Assert.assertEquals(
@@ -626,6 +623,9 @@ public class BundleSiteInitializerTest {
 				Assert.assertEquals(
 					LoggerTestUtil.ERROR, logEntry.getPriority());
 				Assert.assertSame(throwable, logEntry.getThrowable());
+
+				Assert.assertEquals(
+					logEntries.toString(), 1, logEntries.size());
 			}
 
 			Assert.assertSame(
@@ -634,6 +634,55 @@ public class BundleSiteInitializerTest {
 		finally {
 			PrincipalThreadLocal.setName(name);
 
+			FileUtil.deltree(tempDir);
+		}
+	}
+
+	@Test
+	public void testInitializeWithSystemVocabularyAfterDefaultLocaleChange()
+		throws Exception {
+
+		File tempDir = FileUtil.createTempFolder();
+
+		try {
+			File taxonomyVocabulariesDir = new File(
+				tempDir, "site-initializer/taxonomy-vocabularies/group");
+
+			taxonomyVocabulariesDir.mkdirs();
+
+			FileUtil.write(
+				new File(
+					taxonomyVocabulariesDir,
+					RandomTestUtil.randomString() + ".json"),
+				JSONUtil.put(
+					"externalReferenceCode", "TESTSYSTEMVOCABULARY"
+				).put(
+					"name", "Test System Vocabulary"
+				).put(
+					"system", true
+				).toString());
+
+			SiteInitializer siteInitializer = _siteInitializerFactory.create(
+				new File(tempDir, "site-initializer"), null);
+
+			siteInitializer.initialize(_group.getGroupId());
+
+			try (SafeCloseable safeCloseable =
+					LocaleThreadLocal.setDefaultLocaleWithSafeCloseable(
+						LocaleUtil.SPAIN)) {
+
+				siteInitializer.initialize(_group.getGroupId());
+			}
+
+			AssetVocabulary assetVocabulary =
+				_assetVocabularyLocalService.fetchGroupVocabulary(
+					_group.getGroupId(), "Test System Vocabulary");
+
+			Assert.assertEquals(
+				"TESTSYSTEMVOCABULARY",
+				assetVocabulary.getExternalReferenceCode());
+		}
+		finally {
 			FileUtil.deltree(tempDir);
 		}
 	}
@@ -903,9 +952,6 @@ public class BundleSiteInitializerTest {
 			_assetListEntryLocalService.getAssetListEntries(
 				_group.getGroupId());
 
-		Assert.assertEquals(
-			assetListEntries.toString(), 5, assetListEntries.size());
-
 		AssetListEntry assetListEntry = assetListEntries.get(0);
 
 		Assert.assertEquals(
@@ -1012,6 +1058,9 @@ public class BundleSiteInitializerTest {
 		Assert.assertFalse(
 			typeSettings.contains(
 				"classTypeIdsObjectEntryAssetRendererFactory"));
+
+		Assert.assertEquals(
+			assetListEntries.toString(), 5, assetListEntries.size());
 	}
 
 	private void _assertAssetVocabularies() throws Exception {
@@ -1883,8 +1932,6 @@ public class BundleSiteInitializerTest {
 				_group.getGroupId(), DepotConstants.TYPE_ANY, QueryUtil.ALL_POS,
 				QueryUtil.ALL_POS);
 
-		Assert.assertEquals(depotEntries.toString(), 2, depotEntries.size());
-
 		List<DepotAppCustomization> depotAppCustomizations =
 			_depotAppCustomizationLocalService.getDepotAppCustomizations(
 				depotEntries.get(
@@ -1906,14 +1953,14 @@ public class BundleSiteInitializerTest {
 			depotAppCustomizations.get(
 				0
 			).getEnabled());
+
+		Assert.assertEquals(depotEntries.toString(), 2, depotEntries.size());
 	}
 
 	private void _assertDepotEntries2() throws Exception {
 		List<DepotEntry> depotEntries =
 			_depotEntryLocalService.getGroupConnectedDepotEntries(
 				_group.getGroupId(), DepotConstants.TYPE_ANY, -1, -1);
-
-		Assert.assertEquals(depotEntries.toString(), 5, depotEntries.size());
 
 		List<DepotAppCustomization> depotAppCustomizations =
 			_depotAppCustomizationLocalService.getDepotAppCustomizations(
@@ -1947,6 +1994,8 @@ public class BundleSiteInitializerTest {
 			depotAppCustomizations.get(
 				0
 			).getEnabled());
+
+		Assert.assertEquals(depotEntries.toString(), 5, depotEntries.size());
 	}
 
 	private void _assertDesignLibraryDepotEntries2() throws Exception {
@@ -2268,9 +2317,6 @@ public class BundleSiteInitializerTest {
 		List<JournalFolder> journalFolders = _journalFolderService.getFolders(
 			_group.getGroupId());
 
-		Assert.assertEquals(
-			journalFolders.toString(), 2, journalFolders.size());
-
 		JournalFolder journalFolder1 = journalFolders.get(0);
 
 		Assert.assertEquals(
@@ -2282,6 +2328,9 @@ public class BundleSiteInitializerTest {
 		Assert.assertEquals(
 			"TESTJOURNALFOLDER2", journalFolder2.getExternalReferenceCode());
 		Assert.assertEquals("Test Journal Folder 2", journalFolder2.getName());
+
+		Assert.assertEquals(
+			journalFolders.toString(), 2, journalFolders.size());
 	}
 
 	private void _assertJournalArticles2() throws Exception {
@@ -2322,9 +2371,6 @@ public class BundleSiteInitializerTest {
 		List<JournalFolder> journalFolders = _journalFolderService.getFolders(
 			_group.getGroupId());
 
-		Assert.assertEquals(
-			journalFolders.toString(), 3, journalFolders.size());
-
 		JournalFolder journalFolder1 = journalFolders.get(0);
 
 		Assert.assertEquals(
@@ -2343,6 +2389,9 @@ public class BundleSiteInitializerTest {
 		Assert.assertEquals(
 			"TESTJOURNALFOLDER3", journalFolder3.getExternalReferenceCode());
 		Assert.assertEquals("Test Journal Folder 3", journalFolder3.getName());
+
+		Assert.assertEquals(
+			journalFolders.toString(), 3, journalFolders.size());
 	}
 
 	private void _assertKBArticles() throws Exception {
@@ -2361,9 +2410,6 @@ public class BundleSiteInitializerTest {
 				QueryUtil.ALL_POS,
 				KBArticlePriorityComparator.getInstance(true));
 
-		Assert.assertEquals(
-			kbFolderKBArticles.toString(), 1, kbFolderKBArticles.size());
-
 		KBArticle kbArticle1 = kbFolderKBArticles.get(0);
 
 		Assert.assertEquals(
@@ -2378,9 +2424,6 @@ public class BundleSiteInitializerTest {
 				WorkflowConstants.STATUS_ANY, QueryUtil.ALL_POS,
 				QueryUtil.ALL_POS,
 				KBArticlePriorityComparator.getInstance(true));
-
-		Assert.assertEquals(
-			kbArticleKBArticles.toString(), 2, kbArticleKBArticles.size());
 
 		KBArticle kbArticle2 = kbArticleKBArticles.get(0);
 
@@ -2397,6 +2440,12 @@ public class BundleSiteInitializerTest {
 		Assert.assertEquals("Test KB Article 3 Title", kbArticle3.getTitle());
 		Assert.assertEquals(
 			"This is the body for Test KB Article 3.", kbArticle3.getContent());
+
+		Assert.assertEquals(
+			kbArticleKBArticles.toString(), 2, kbArticleKBArticles.size());
+
+		Assert.assertEquals(
+			kbFolderKBArticles.toString(), 1, kbFolderKBArticles.size());
 	}
 
 	private void _assertKeywords1() throws Exception {
@@ -2485,9 +2534,6 @@ public class BundleSiteInitializerTest {
 			_fragmentEntryLinkLocalService.getFragmentEntryLinksByPlid(
 				_group.getGroupId(), layoutPageTemplateEntry.getPlid());
 
-		Assert.assertEquals(
-			fragmentEntryLinks.toString(), 1, fragmentEntryLinks.size());
-
 		FragmentEntryLink fragmentEntryLink = fragmentEntryLinks.get(0);
 
 		JSONObject editableValuesJSONObject =
@@ -2518,6 +2564,9 @@ public class BundleSiteInitializerTest {
 			_group.getGroupId(), layoutJSONObject.getLong("groupId"));
 		Assert.assertFalse(layoutJSONObject.getBoolean("privateLayout"));
 		Assert.assertEquals("/home", layoutJSONObject.getString("value"));
+
+		Assert.assertEquals(
+			fragmentEntryLinks.toString(), 1, fragmentEntryLinks.size());
 
 		// Test Master Page
 
@@ -3515,9 +3564,6 @@ public class BundleSiteInitializerTest {
 			_group.getGroupId(), true,
 			LayoutConstants.DEFAULT_PARENT_LAYOUT_ID);
 
-		Assert.assertEquals(
-			privateLayouts.toString(), 1, privateLayouts.size());
-
 		Layout privateLayout = privateLayouts.get(0);
 
 		Assert.assertEquals(
@@ -3527,9 +3573,6 @@ public class BundleSiteInitializerTest {
 		Assert.assertTrue(privateLayout.isHidden());
 
 		List<Layout> privateChildLayouts = privateLayout.getAllChildren();
-
-		Assert.assertEquals(
-			privateChildLayouts.toString(), 2, privateChildLayouts.size());
 
 		Layout privateChildLayout = privateChildLayouts.get(0);
 
@@ -3545,15 +3588,18 @@ public class BundleSiteInitializerTest {
 			privateChildLayout.getName(LocaleUtil.getSiteDefault()));
 		Assert.assertEquals(
 			LayoutConstants.TYPE_CONTENT, privateChildLayout.getType());
+
+		Assert.assertEquals(
+			privateChildLayouts.toString(), 2, privateChildLayouts.size());
+
+		Assert.assertEquals(
+			privateLayouts.toString(), 1, privateLayouts.size());
 	}
 
 	private void _assertPrivateLayouts2() {
 		List<Layout> privateLayouts = _layoutLocalService.getLayouts(
 			_group.getGroupId(), true,
 			LayoutConstants.DEFAULT_PARENT_LAYOUT_ID);
-
-		Assert.assertEquals(
-			privateLayouts.toString(), 1, privateLayouts.size());
 
 		Layout privateLayout = privateLayouts.get(0);
 
@@ -3564,9 +3610,6 @@ public class BundleSiteInitializerTest {
 		Assert.assertTrue(privateLayout.isHidden());
 
 		List<Layout> privateChildLayouts = privateLayout.getAllChildren();
-
-		Assert.assertEquals(
-			privateChildLayouts.toString(), 2, privateChildLayouts.size());
 
 		Layout privateChildLayout = privateChildLayouts.get(0);
 
@@ -3581,6 +3624,12 @@ public class BundleSiteInitializerTest {
 			"Test Private Child Layout 2",
 			privateChildLayout.getName(LocaleUtil.getSiteDefault()));
 		Assert.assertEquals("content", privateChildLayout.getType());
+
+		Assert.assertEquals(
+			privateChildLayouts.toString(), 2, privateChildLayouts.size());
+
+		Assert.assertEquals(
+			privateLayouts.toString(), 1, privateLayouts.size());
 	}
 
 	private void _assertPublicLayouts1() throws Exception {
@@ -3599,13 +3648,13 @@ public class BundleSiteInitializerTest {
 
 		List<Layout> layouts = layout.getAllChildren();
 
-		Assert.assertEquals(layouts.toString(), 1, layouts.size());
-
 		layout = layouts.get(0);
 
 		Assert.assertEquals(
 			"Test Public Child Layout",
 			layout.getName(LocaleUtil.getSiteDefault()));
+
+		Assert.assertEquals(layouts.toString(), 1, layouts.size());
 
 		layout = _layoutLocalService.getLayoutByFriendlyURL(
 			_group.getGroupId(), false, "/test-public-permissions-layout");
@@ -3750,13 +3799,13 @@ public class BundleSiteInitializerTest {
 
 		List<Layout> layouts = layout.getAllChildren();
 
-		Assert.assertEquals(layouts.toString(), 1, layouts.size());
-
 		layout = layouts.get(0);
 
 		Assert.assertEquals(
 			"Test Public Child Layout",
 			layout.getName(LocaleUtil.getSiteDefault()));
+
+		Assert.assertEquals(layouts.toString(), 1, layouts.size());
 
 		layout = _layoutLocalService.getLayoutByFriendlyURL(
 			_group.getGroupId(), false, "/test-public-permissions-layout");
@@ -4218,10 +4267,6 @@ public class BundleSiteInitializerTest {
 				},
 				null, layout.getPlid(), true);
 
-		Assert.assertEquals(
-			publishLayoutSegmentsExperiences.toString(), 2,
-			publishLayoutSegmentsExperiences.size());
-
 		SegmentsExperience publishLayoutSegmentsExperience1 =
 			publishLayoutSegmentsExperiences.get(0);
 
@@ -4235,6 +4280,10 @@ public class BundleSiteInitializerTest {
 		_assertLayoutStructureItems(
 			publishLayoutPageTemplateStructure, 3,
 			publishLayoutSegmentsExperience2.getSegmentsExperienceId());
+
+		Assert.assertEquals(
+			publishLayoutSegmentsExperiences.toString(), 2,
+			publishLayoutSegmentsExperiences.size());
 
 		Layout draftLayout = layout.fetchDraftLayout();
 
@@ -4252,10 +4301,6 @@ public class BundleSiteInitializerTest {
 				},
 				null, draftLayout.getPlid(), true);
 
-		Assert.assertEquals(
-			draftLayoutSegmentsExperiences.toString(), 2,
-			draftLayoutSegmentsExperiences.size());
-
 		SegmentsExperience draftLayoutSegmentsExperience1 =
 			draftLayoutSegmentsExperiences.get(0);
 
@@ -4269,6 +4314,10 @@ public class BundleSiteInitializerTest {
 		_assertLayoutStructureItems(
 			draftLayoutPageTemplateStructure, 3,
 			draftLayoutSegmentsExperience2.getSegmentsExperienceId());
+
+		Assert.assertEquals(
+			draftLayoutSegmentsExperiences.toString(), 2,
+			draftLayoutSegmentsExperiences.size());
 	}
 
 	private void _assertSiteConfiguration1() throws Exception {
@@ -4328,10 +4377,6 @@ public class BundleSiteInitializerTest {
 			_siteNavigationMenuItemLocalService.getSiteNavigationMenuItems(
 				siteNavigationMenu.getSiteNavigationMenuId(), 0);
 
-		Assert.assertEquals(
-			siteNavigationMenuItems.toString(), 7,
-			siteNavigationMenuItems.size());
-
 		SiteNavigationMenuItem siteNavigationMenuItem1 =
 			siteNavigationMenuItems.get(0);
 
@@ -4365,6 +4410,25 @@ public class BundleSiteInitializerTest {
 		typeSettings = siteNavigationMenuItem3.getTypeSettings();
 
 		Assert.assertTrue(typeSettings.contains("Other Links"));
+
+		List<SiteNavigationMenuItem> childSiteNavigationMenuItems =
+			_siteNavigationMenuItemLocalService.getSiteNavigationMenuItems(
+				siteNavigationMenu.getSiteNavigationMenuId(),
+				siteNavigationMenuItem3.getSiteNavigationMenuItemId());
+
+		SiteNavigationMenuItem childSiteNavigationMenuItem =
+			childSiteNavigationMenuItems.get(1);
+
+		Assert.assertEquals(
+			"TESTSITENAVIGATIONMENUITEM10",
+			childSiteNavigationMenuItem.getExternalReferenceCode());
+		Assert.assertEquals(
+			SiteNavigationMenuItemTypeConstants.LAYOUT,
+			childSiteNavigationMenuItem.getType());
+
+		Assert.assertEquals(
+			childSiteNavigationMenuItems.toString(), 2,
+			childSiteNavigationMenuItems.size());
 
 		SiteNavigationMenuItem siteNavigationMenuItem4 =
 			siteNavigationMenuItems.get(3);
@@ -4409,6 +4473,10 @@ public class BundleSiteInitializerTest {
 		typeSettings = siteNavigationMenuItem7.getTypeSettings();
 
 		Assert.assertTrue(typeSettings.contains("externalReferenceCode"));
+
+		Assert.assertEquals(
+			siteNavigationMenuItems.toString(), 7,
+			siteNavigationMenuItems.size());
 	}
 
 	private void _assertSiteNavigationMenu2() {
@@ -4425,10 +4493,6 @@ public class BundleSiteInitializerTest {
 		List<SiteNavigationMenuItem> siteNavigationMenuItems =
 			_siteNavigationMenuItemLocalService.getSiteNavigationMenuItems(
 				siteNavigationMenu.getSiteNavigationMenuId(), 0);
-
-		Assert.assertEquals(
-			siteNavigationMenuItems.toString(), 8,
-			siteNavigationMenuItems.size());
 
 		SiteNavigationMenuItem siteNavigationMenuItem1 =
 			siteNavigationMenuItems.get(0);
@@ -4524,6 +4588,10 @@ public class BundleSiteInitializerTest {
 		Assert.assertEquals(
 			SiteNavigationMenuItemTypeConstants.LAYOUT,
 			siteNavigationMenuItem8.getType());
+
+		Assert.assertEquals(
+			siteNavigationMenuItems.toString(), 8,
+			siteNavigationMenuItems.size());
 	}
 
 	private void _assertSiteSettings() throws Exception {
@@ -4761,8 +4829,6 @@ public class BundleSiteInitializerTest {
 
 		List<Role> roles = user.getRoles();
 
-		Assert.assertEquals(roles.toString(), 3, roles.size());
-
 		Role role = roles.get(0);
 
 		Assert.assertEquals(RoleConstants.USER, role.getName());
@@ -4775,12 +4841,12 @@ public class BundleSiteInitializerTest {
 
 		Assert.assertEquals("Test Role 2", role.getName());
 
+		Assert.assertEquals(roles.toString(), 3, roles.size());
+
 		user = _userLocalService.fetchUserByEmailAddress(
 			_group.getCompanyId(), "test.user2@liferay.com");
 
 		roles = user.getRoles();
-
-		Assert.assertEquals(roles.toString(), 2, roles.size());
 
 		role = roles.get(0);
 
@@ -4789,6 +4855,8 @@ public class BundleSiteInitializerTest {
 		role = roles.get(1);
 
 		Assert.assertEquals("Test Role 3", role.getName());
+
+		Assert.assertEquals(roles.toString(), 2, roles.size());
 	}
 
 	private void _assertUserSiteGroups(long userId) throws Exception {
@@ -4796,11 +4864,11 @@ public class BundleSiteInitializerTest {
 
 		List<Group> groups = user.getSiteGroups();
 
-		Assert.assertEquals(groups.toString(), 1, groups.size());
-
 		Group group = groups.get(0);
 
 		Assert.assertEquals(_group.getGroupId(), group.getGroupId());
+
+		Assert.assertEquals(groups.toString(), 1, groups.size());
 	}
 
 	private void _assertWorkflowDefinitions() throws Exception {
@@ -4939,6 +5007,18 @@ public class BundleSiteInitializerTest {
 
 		for (LogEntry logEntry : logEntries) {
 			if (Objects.equals(logEntry.getMessage(), message)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private boolean _hasLogEntryPriority(
+		List<LogEntry> logEntries, String priority) {
+
+		for (LogEntry logEntry : logEntries) {
+			if (Objects.equals(logEntry.getPriority(), priority)) {
 				return true;
 			}
 		}
@@ -5236,10 +5316,6 @@ public class BundleSiteInitializerTest {
 	private Portal _portal;
 
 	@Inject
-	private ProductSpecificationResource.Factory
-		_productSpecificationResourceFactory;
-
-	@Inject
 	private ResourceActionLocalService _resourceActionLocalService;
 
 	@Inject
@@ -5258,9 +5334,6 @@ public class BundleSiteInitializerTest {
 	private SegmentsExperienceLocalService _segmentsExperienceLocalService;
 
 	private ServiceContext _serviceContext;
-
-	@Inject
-	private ServletContext _servletContext;
 
 	@Inject
 	private SiteInitializerFactory _siteInitializerFactory;

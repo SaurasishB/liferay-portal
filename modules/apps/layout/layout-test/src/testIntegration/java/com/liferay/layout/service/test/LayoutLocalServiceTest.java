@@ -38,7 +38,8 @@ import com.liferay.portal.kernel.exception.LayoutJavaScriptException;
 import com.liferay.portal.kernel.exception.LayoutTypeException;
 import com.liferay.portal.kernel.exception.MasterLayoutException;
 import com.liferay.portal.kernel.exception.NoSuchLayoutException;
-import com.liferay.portal.kernel.launch.LaunchPreviewThreadLocal;
+import com.liferay.portal.kernel.launch.LaunchSetMode;
+import com.liferay.portal.kernel.launch.LaunchSetThreadLocal;
 import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -559,11 +560,11 @@ public class LayoutLocalServiceTest {
 			_layoutLocalService.fetchDraftLayout(
 				layout.getPlid(), launchSetId));
 
-		Layout launchDraftLayout = LayoutTestUtil.addLaunchDraftLayout(
+		Layout launchSetDraftLayout = LayoutTestUtil.addLaunchSetDraftLayout(
 			launchSetId, layout);
 
 		Assert.assertEquals(
-			launchDraftLayout,
+			launchSetDraftLayout,
 			_layoutLocalService.fetchDraftLayout(
 				layout.getPlid(), launchSetId));
 
@@ -598,17 +599,17 @@ public class LayoutLocalServiceTest {
 		Assert.assertTrue(draftLayouts.contains(mainDraftLayout));
 		Assert.assertEquals(draftLayouts.toString(), 1, draftLayouts.size());
 
-		Layout launchDraftLayout1 = LayoutTestUtil.addLaunchDraftLayout(
+		Layout launchSetDraftLayout1 = LayoutTestUtil.addLaunchSetDraftLayout(
 			RandomTestUtil.randomLong(), layout);
 
 		draftLayouts = _layoutLocalService.fetchDraftLayouts(layout.getPlid());
 
 		Assert.assertTrue(
 			draftLayouts.containsAll(
-				Arrays.asList(launchDraftLayout1, mainDraftLayout)));
+				Arrays.asList(launchSetDraftLayout1, mainDraftLayout)));
 		Assert.assertEquals(draftLayouts.toString(), 2, draftLayouts.size());
 
-		Layout launchDraftLayout2 = LayoutTestUtil.addLaunchDraftLayout(
+		Layout launchSetDraftLayout2 = LayoutTestUtil.addLaunchSetDraftLayout(
 			RandomTestUtil.randomLong(), layout);
 
 		draftLayouts = _layoutLocalService.fetchDraftLayouts(layout.getPlid());
@@ -616,7 +617,8 @@ public class LayoutLocalServiceTest {
 		Assert.assertTrue(
 			draftLayouts.containsAll(
 				Arrays.asList(
-					launchDraftLayout1, launchDraftLayout2, mainDraftLayout)));
+					launchSetDraftLayout1, launchSetDraftLayout2,
+					mainDraftLayout)));
 		Assert.assertEquals(draftLayouts.toString(), 3, draftLayouts.size());
 
 		Assert.assertEquals(
@@ -638,7 +640,7 @@ public class LayoutLocalServiceTest {
 			_group, RandomTestUtil.randomString(),
 			WorkflowConstants.STATUS_APPROVED);
 
-		LayoutTestUtil.addLaunchDraftLayout(launchSetId, layout1);
+		LayoutTestUtil.addLaunchSetDraftLayout(launchSetId, layout1);
 
 		classPKs = _layoutLocalService.getClassPKsByLaunchSetId(
 			_group.getGroupId(), launchSetId);
@@ -650,7 +652,7 @@ public class LayoutLocalServiceTest {
 			_group, RandomTestUtil.randomString(),
 			WorkflowConstants.STATUS_APPROVED);
 
-		LayoutTestUtil.addLaunchDraftLayout(launchSetId, layout2);
+		LayoutTestUtil.addLaunchSetDraftLayout(launchSetId, layout2);
 
 		classPKs = _layoutLocalService.getClassPKsByLaunchSetId(
 			_group.getGroupId(), launchSetId);
@@ -664,6 +666,34 @@ public class LayoutLocalServiceTest {
 			_group.getGroupId(), RandomTestUtil.randomLong());
 
 		Assert.assertEquals(Arrays.toString(classPKs), 0, classPKs.length);
+	}
+
+	@Test
+	@TestInfo("LPD-116938")
+	public void testGetDraftLayoutsCount() throws Exception {
+		Assert.assertEquals(
+			0,
+			_layoutLocalService.getDraftLayoutsCount(
+				RandomTestUtil.randomLong()));
+
+		Layout layout = LayoutTestUtil.addTypeContentPublishedLayout(
+			_group, RandomTestUtil.randomString(),
+			WorkflowConstants.STATUS_APPROVED);
+
+		Assert.assertEquals(
+			1, _layoutLocalService.getDraftLayoutsCount(layout.getPlid()));
+
+		LayoutTestUtil.addLaunchSetDraftLayout(
+			RandomTestUtil.randomLong(), layout);
+
+		Assert.assertEquals(
+			2, _layoutLocalService.getDraftLayoutsCount(layout.getPlid()));
+
+		LayoutTestUtil.addLaunchSetDraftLayout(
+			RandomTestUtil.randomLong(), layout);
+
+		Assert.assertEquals(
+			3, _layoutLocalService.getDraftLayoutsCount(layout.getPlid()));
 	}
 
 	@Test
@@ -810,10 +840,9 @@ public class LayoutLocalServiceTest {
 		List<Layout> layouts = _layoutLocalService.getPublishedLayouts(
 			_group.getGroupId(), QueryUtil.ALL_POS, QueryUtil.ALL_POS, null);
 
-		Assert.assertEquals(layouts.toString(), 2, layouts.size());
-
 		Assert.assertTrue(layouts.contains(publishedLayout));
 		Assert.assertTrue(layouts.contains(widgetLayout));
+		Assert.assertEquals(layouts.toString(), 2, layouts.size());
 	}
 
 	@Test
@@ -1002,7 +1031,7 @@ public class LayoutLocalServiceTest {
 
 		long launchSetId = RandomTestUtil.randomLong();
 
-		LayoutTestUtil.addLaunchDraftLayout(launchSetId, layout);
+		LayoutTestUtil.addLaunchSetDraftLayout(launchSetId, layout);
 
 		Assert.assertEquals(
 			0,
@@ -1012,8 +1041,8 @@ public class LayoutLocalServiceTest {
 				new int[] {WorkflowConstants.STATUS_APPROVED}));
 
 		try (SafeCloseable safeCloseable =
-				LaunchPreviewThreadLocal.setLaunchSetIdWithSafeCloseable(
-					launchSetId)) {
+				LaunchSetThreadLocal.setLaunchSetIdWithSafeCloseable(
+					launchSetId, LaunchSetMode.PREVIEW)) {
 
 			Assert.assertEquals(
 				1,
@@ -1592,13 +1621,13 @@ public class LayoutLocalServiceTest {
 			_group.getGroupId(), false, keyword, searchOnlyByName,
 			new String[] {LayoutConstants.TYPE_CONTENT}, -1, -1, null);
 
-		Assert.assertEquals(layouts.toString(), count, layouts.size());
-
 		if (count == 1) {
 			Layout layout = layouts.get(0);
 
 			Assert.assertEquals(layout.getName(LocaleUtil.getDefault()), name);
 		}
+
+		Assert.assertEquals(layouts.toString(), count, layouts.size());
 	}
 
 	private ServiceContext _getServiceContext(Group group) throws Exception {

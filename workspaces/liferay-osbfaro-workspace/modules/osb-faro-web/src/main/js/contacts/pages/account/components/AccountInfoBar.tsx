@@ -9,7 +9,7 @@ import {isMissingDataValue} from 'shared/util/data-value';
 import {sub} from 'shared/util/lang';
 import {Text} from '@clayui/core';
 import {useLifecycleSelection} from 'shared/hooks/useLifecycleSelection';
-import {useParams} from 'react-router-dom';
+import {usePageConfig} from 'shared/context/pageConfig';
 
 /**
  * Read-only summary of an account's firmographics, rendered as a single
@@ -45,10 +45,7 @@ const AccountInfoBar: React.FC<IAccountInfoBarProps> = ({
 	industry,
 	lifecycleStages,
 }) => {
-	const {channelId, groupId = ''} = useParams<{
-		channelId: string;
-		groupId: string;
-	}>();
+	const {channelId, groupId = ''} = usePageConfig();
 
 	const {lifecycles, selectedLifecycleId, setSelectedLifecycleId} =
 		useLifecycleSelection({channelId, groupId});
@@ -85,7 +82,13 @@ const AccountInfoBar: React.FC<IAccountInfoBarProps> = ({
 
 					<span className="align-self-stretch border-left mr-4" />
 
-					<span className="mr-2">
+					<span className="align-items-center d-flex mr-2">
+						<Text size={3}>
+							<span className="mr-2">
+								{Liferay.Language.get('lifecycle')}
+							</span>
+						</Text>
+
 						<LifecyclePicker
 							lifecycles={lifecycles}
 							onSelectionChange={setSelectedLifecycleId}

@@ -418,10 +418,6 @@ public class ObjectActionLocalServiceTest {
 				NotificationConstants.TYPE_EMAIL,
 				NotificationQueueEntryConstants.STATUS_SENT);
 
-		Assert.assertEquals(
-			notificationQueueEntries.toString(), 4,
-			notificationQueueEntries.size());
-
 		NotificationQueueEntry notificationQueueEntry =
 			notificationQueueEntries.get(3);
 
@@ -451,6 +447,10 @@ public class ObjectActionLocalServiceTest {
 			notificationQueueEntries.get(2));
 		_notificationQueueEntryLocalService.deleteNotificationQueueEntry(
 			notificationQueueEntries.get(3));
+
+		Assert.assertEquals(
+			notificationQueueEntries.toString(), 4,
+			notificationQueueEntries.size());
 
 		_objectActionLocalService.deleteObjectAction(objectAction1);
 		_objectActionLocalService.deleteObjectAction(objectAction2);
@@ -1969,8 +1969,6 @@ public class ObjectActionLocalServiceTest {
 			_objectActionLocalService.getObjectActions(
 				objectDefinition.getObjectDefinitionId());
 
-		Assert.assertEquals(objectActions.size(), 3, objectActions.size());
-
 		_assertObjectAction(
 			true, "SubscriptionAdded",
 			"L_SUBSCRIPTION_ADDED_NOTIFICATION_TEMPLATE", objectActions.get(0));
@@ -1985,6 +1983,8 @@ public class ObjectActionLocalServiceTest {
 
 		_objectActionLocalService.deleteObjectAction(objectActions.get(2));
 
+		Assert.assertEquals(objectActions.size(), 3, objectActions.size());
+
 		objectDefinition.setEnableObjectEntrySubscription(false);
 
 		objectDefinition = _objectDefinitionLocalService.updateObjectDefinition(
@@ -1996,10 +1996,10 @@ public class ObjectActionLocalServiceTest {
 		objectActions = _objectActionLocalService.getObjectActions(
 			objectDefinition.getObjectDefinitionId());
 
-		Assert.assertEquals(objectActions.size(), 2, objectActions.size());
-
 		_assertObjectAction(false, "SubscriptionAdded", objectActions.get(0));
 		_assertObjectAction(false, "SubscriptionExpired", objectActions.get(1));
+
+		Assert.assertEquals(objectActions.size(), 2, objectActions.size());
 
 		objectDefinition.setEnableObjectEntrySubscription(true);
 
@@ -2012,11 +2012,11 @@ public class ObjectActionLocalServiceTest {
 		objectActions = _objectActionLocalService.getObjectActions(
 			objectDefinition.getObjectDefinitionId());
 
-		Assert.assertEquals(objectActions.size(), 3, objectActions.size());
-
 		_assertObjectAction(true, "SubscriptionAdded", objectActions.get(0));
 		_assertObjectAction(true, "SubscriptionExpired", objectActions.get(1));
 		_assertObjectAction(true, "SubscriptionUpdated", objectActions.get(2));
+
+		Assert.assertEquals(objectActions.size(), 3, objectActions.size());
 
 		_objectDefinitionLocalService.deleteObjectDefinition(
 			objectDefinition.getObjectDefinitionId());
@@ -2622,13 +2622,13 @@ public class ObjectActionLocalServiceTest {
 
 			List<LogEntry> logEntries = logCapture.getLogEntries();
 
-			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
-
 			LogEntry logEntry = logEntries.get(0);
 
 			Assert.assertEquals(
 				"Object entry ID " + objectEntry.getObjectEntryId(),
 				logEntry.getMessage());
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
 
 			_objectDefinitionLocalService.deleteObjectDefinition(
 				objectDefinition);
@@ -2762,6 +2762,75 @@ public class ObjectActionLocalServiceTest {
 		Assert.assertEquals(objectEntries.toString(), 1, objectEntries.size());
 
 		_objectActionLocalService.deleteObjectAction(objectAction);
+	}
+
+	@FeatureFlag("LPD-108620")
+	@Test
+	public void testExecuteObjectActionWithOneToOneObjectRelationship()
+		throws Exception {
+
+		ObjectRelationship objectRelationship =
+			ObjectRelationshipTestUtil.addObjectRelationship(
+				_objectRelationshipLocalService,
+				ObjectDefinitionTestUtil.publishObjectDefinition(),
+				ObjectDefinitionTestUtil.publishObjectDefinition(
+					Collections.singletonList(
+						new TextObjectFieldBuilder(
+						).labelMap(
+							RandomTestUtil.randomLocaleStringMap()
+						).name(
+							"firstName"
+						).build())),
+				ObjectRelationshipConstants.DELETION_TYPE_PREVENT,
+				StringUtil.randomId(),
+				ObjectRelationshipConstants.TYPE_ONE_TO_ONE);
+
+		_addObjectAction(
+			objectRelationship.getObjectDefinitionId1(),
+			ObjectActionExecutorConstants.KEY_ADD_OBJECT_ENTRY,
+			ObjectActionTriggerConstants.KEY_ON_AFTER_ADD,
+			UnicodePropertiesBuilder.put(
+				"objectDefinitionId",
+				objectRelationship.getObjectDefinitionId2()
+			).put(
+				"predefinedValues",
+				JSONUtil.putAll(
+					JSONUtil.put(
+						"inputAsValue", true
+					).put(
+						"name", "firstName"
+					).put(
+						"value", RandomTestUtil.randomString()
+					)
+				).toString()
+			).put(
+				"relatedObjectEntries", "true"
+			).build());
+
+		ObjectEntry parentObjectEntry = _objectEntryLocalService.addObjectEntry(
+			0, TestPropsValues.getUserId(),
+			objectRelationship.getObjectDefinitionId1(),
+			ObjectEntryFolderConstants.PARENT_OBJECT_ENTRY_FOLDER_ID_DEFAULT,
+			null, Collections.emptyMap(),
+			ServiceContextTestUtil.getServiceContext());
+
+		List<ObjectEntry> childObjectEntries =
+			_objectEntryLocalService.getObjectEntries(
+				0, objectRelationship.getObjectDefinitionId2(),
+				QueryUtil.ALL_POS, QueryUtil.ALL_POS);
+
+		ObjectEntry childObjectEntry = childObjectEntries.get(0);
+
+		ObjectField objectField = _objectFieldLocalService.getObjectField(
+			objectRelationship.getObjectFieldId2());
+
+		Assert.assertEquals(
+			parentObjectEntry.getObjectEntryId(),
+			MapUtil.getLong(
+				childObjectEntry.getValues(), objectField.getName()));
+
+		Assert.assertEquals(
+			childObjectEntries.toString(), 1, childObjectEntries.size());
 	}
 
 	@Test
@@ -4025,10 +4094,6 @@ public class ObjectActionLocalServiceTest {
 				NotificationConstants.TYPE_EMAIL,
 				NotificationQueueEntryConstants.STATUS_SENT);
 
-		Assert.assertEquals(
-			notificationQueueEntries.toString(), 1,
-			notificationQueueEntries.size());
-
 		NotificationQueueEntry notificationQueueEntry =
 			notificationQueueEntries.get(0);
 
@@ -4037,6 +4102,10 @@ public class ObjectActionLocalServiceTest {
 
 		_notificationQueueEntryLocalService.deleteNotificationQueueEntry(
 			notificationQueueEntry);
+
+		Assert.assertEquals(
+			notificationQueueEntries.toString(), 1,
+			notificationQueueEntries.size());
 	}
 
 	private void _assertObjectAction(

@@ -6,13 +6,16 @@
 package com.liferay.portal.workflow.kaleo.internal.runtime.integration.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONUtil;
+import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
 import com.liferay.portal.kernel.test.AssertUtils;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DataGuard;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.FileUtil;
 import com.liferay.portal.kernel.util.ListUtil;
@@ -27,12 +30,17 @@ import com.liferay.portal.kernel.workflow.WorkflowNode;
 import com.liferay.portal.kernel.workflow.WorkflowNodeSetting;
 import com.liferay.portal.kernel.workflow.WorkflowTransition;
 import com.liferay.portal.security.script.management.test.util.ScriptManagementConfigurationTestUtil;
+import com.liferay.portal.test.log.LogCapture;
+import com.liferay.portal.test.log.LogEntry;
+import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 import com.liferay.portal.workflow.constants.WorkflowDefinitionConstants;
 import com.liferay.portal.workflow.kaleo.definition.exception.KaleoDefinitionValidationException;
 import com.liferay.portal.workflow.kaleo.definition.util.WorkflowDefinitionContentUtil;
+import com.liferay.portal.workflow.kaleo.model.KaleoDefinition;
+import com.liferay.portal.workflow.kaleo.service.KaleoDefinitionLocalService;
 import com.liferay.portal.workflow.manager.WorkflowDefinitionManager;
 
 import java.io.Closeable;
@@ -320,6 +328,74 @@ public class WorkflowDefinitionManagerTest extends BaseWorkflowManagerTestCase {
 							"L_LIFERAY_AI_HUB_MCP_SERVER")
 					).toString()),
 				_createWorkflowNodeSetting("userMessage", "User Message")),
+			workflowNode.getWorkflowNodeSettings());
+	}
+
+	@Test
+	public void testDeployWorkflowDefinitionWithAIHubAgentNode()
+		throws Exception {
+
+		InputStream inputStream = getResourceInputStream(
+			"ai-hub-agent-node-workflow-definition.json");
+
+		WorkflowDefinition workflowDefinition =
+			_workflowDefinitionManager.deployWorkflowDefinition(
+				FileUtil.getBytes(inputStream), TestPropsValues.getCompanyId(),
+				RandomTestUtil.randomString(),
+				"AI Hub Agent Node Workflow Definition",
+				RandomTestUtil.randomString(), TestPropsValues.getUserId());
+
+		List<WorkflowNode> workflowNodes =
+			workflowDefinition.getWorkflowNodes();
+
+		WorkflowNode workflowNode = workflowNodes.get(0);
+
+		Assert.assertEquals(
+			WorkflowNode.Type.AI_HUB_AGENT, workflowNode.getType());
+
+		_assertEquals(
+			List.of(
+				_createWorkflowNodeSetting(
+					"agentDefinitionExternalReferenceCode",
+					"L_GENERATE_CONTENT"),
+				_createWorkflowNodeSetting(
+					"inputVariables",
+					JSONUtil.putAll(
+						JSONUtil.put(
+							"name", "count"
+						).put(
+							"type", "string"
+						).put(
+							"value", "1"
+						),
+						JSONUtil.put(
+							"name", "gaps"
+						).put(
+							"source",
+							JSONUtil.put(
+								"path", "gaps"
+							).put(
+								"variable", "analysisResult"
+							)
+						).put(
+							"type", "string"
+						),
+						JSONUtil.put(
+							"name", "projectId"
+						).put(
+							"type", "string"
+						)
+					).toString()),
+				_createWorkflowNodeSetting(
+					"outputVariables",
+					JSONUtil.put(
+						JSONUtil.put(
+							"name", "output"
+						).put(
+							"type", "string"
+						)
+					).toString()),
+				_createWorkflowNodeSetting("timeout", "60000")),
 			workflowNode.getWorkflowNodeSettings());
 	}
 
@@ -729,6 +805,45 @@ public class WorkflowDefinitionManagerTest extends BaseWorkflowManagerTestCase {
 	public void testGetWorkflowDefinition() throws Exception {
 		_testGetWorkflowDefinition("L_MESSAGE_BOARDS_USER_STATS_MODERATION");
 		_testGetWorkflowDefinition("L_SINGLE_APPROVER");
+	}
+
+	@Test
+	public void testLiberalGetLatestWorkflowDefinitionWithEmptyKaleoDefinition()
+		throws Exception {
+
+		KaleoDefinition kaleoDefinition = null;
+
+		try (SafeCloseable safeCloseable =
+				LazyReferencingThreadLocal.setEnabledWithSafeCloseable(true)) {
+
+			kaleoDefinition =
+				_kaleoDefinitionLocalService.getOrAddEmptyKaleoDefinition(
+					RandomTestUtil.randomString(),
+					RandomTestUtil.randomString(),
+					WorkflowDefinitionConstants.SCOPE_ALL, false,
+					ServiceContextTestUtil.getServiceContext());
+		}
+
+		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+				"com.liferay.portal.workflow.kaleo.runtime.integration." +
+					"internal.KaleoWorkflowModelConverterImpl",
+				LoggerTestUtil.WARN)) {
+
+			WorkflowDefinition workflowDefinition =
+				_workflowDefinitionManager.liberalGetLatestWorkflowDefinition(
+					kaleoDefinition.getCompanyId(), kaleoDefinition.getName());
+
+			List<LogEntry> logEntries = logCapture.getLogEntries();
+
+			Assert.assertEquals(logEntries.toString(), 0, logEntries.size());
+
+			Assert.assertEquals(
+				kaleoDefinition.getCreateDate(),
+				workflowDefinition.getCreateDate());
+			Assert.assertEquals(
+				kaleoDefinition.getExternalReferenceCode(),
+				workflowDefinition.getExternalReferenceCode());
+		}
 	}
 
 	@Test
@@ -1242,6 +1357,9 @@ public class WorkflowDefinitionManagerTest extends BaseWorkflowManagerTestCase {
 			workflowDefinition.getExternalReferenceCode());
 		Assert.assertTrue(workflowDefinition.isActive());
 	}
+
+	@Inject
+	private KaleoDefinitionLocalService _kaleoDefinitionLocalService;
 
 	@Inject
 	private WorkflowDefinitionManager _workflowDefinitionManager;

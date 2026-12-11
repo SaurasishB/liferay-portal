@@ -271,8 +271,6 @@ public class ProductMenuSidebarDisplayContextTest {
 
 		List<Map<String, Object>> propsItems = _getPropsItems();
 
-		Assert.assertEquals(propsItems.toString(), 1, propsItems.size());
-
 		Map<String, Object> propsItem = propsItems.get(0);
 
 		Assert.assertEquals(
@@ -283,6 +281,8 @@ public class ProductMenuSidebarDisplayContextTest {
 
 		Assert.assertEquals(
 			childPropsItems.toString(), 1, childPropsItems.size());
+
+		Assert.assertEquals(propsItems.toString(), 1, propsItems.size());
 	}
 
 	@Test
@@ -325,8 +325,6 @@ public class ProductMenuSidebarDisplayContextTest {
 
 		List<Map<String, Object>> propsItems = _getPropsItems();
 
-		Assert.assertEquals(propsItems.toString(), 3, propsItems.size());
-
 		Map<String, Object> homePropsItem = propsItems.get(0);
 
 		Assert.assertEquals("home", homePropsItem.get("id"));
@@ -342,6 +340,8 @@ public class ProductMenuSidebarDisplayContextTest {
 		Assert.assertEquals(
 			PanelCategoryKeys.SITE_ADMINISTRATION_CONTENT,
 			categoryPropsItem.get("id"));
+
+		Assert.assertEquals(propsItems.toString(), 3, propsItems.size());
 	}
 
 	@Test
@@ -479,13 +479,13 @@ public class ProductMenuSidebarDisplayContextTest {
 	}
 
 	@Test
-	public void testIsVisibleReadsTheProductMenuState() {
+	public void testIsVisible() {
 		try (MockedStatic<SessionClicks> sessionClicksMockedStatic =
 				Mockito.mockStatic(SessionClicks.class)) {
 
 			sessionClicksMockedStatic.when(
 				() -> SessionClicks.get(
-					_httpServletRequest, _SESSION_KEY_VISIBLE, "open")
+					_httpServletRequest, _SESSION_KEY_SIDEBAR_STATE, "closed")
 			).thenReturn(
 				"open"
 			);
@@ -494,7 +494,7 @@ public class ProductMenuSidebarDisplayContextTest {
 
 			sessionClicksMockedStatic.when(
 				() -> SessionClicks.get(
-					_httpServletRequest, _SESSION_KEY_VISIBLE, "open")
+					_httpServletRequest, _SESSION_KEY_SIDEBAR_STATE, "closed")
 			).thenReturn(
 				"closed"
 			);
@@ -607,8 +607,8 @@ public class ProductMenuSidebarDisplayContextTest {
 	private static final String _SESSION_KEY_EXPANDED_KEYS =
 		"com.liferay.product.navigation.product.menu.web_sidebarExpandedKeys";
 
-	private static final String _SESSION_KEY_VISIBLE =
-		"com.liferay.product.navigation.product.menu.web_productMenuState";
+	private static final String _SESSION_KEY_SIDEBAR_STATE =
+		"com.liferay.application.list_sidebarState";
 
 	private final Group _group = Mockito.mock(Group.class);
 	private final HttpServletRequest _httpServletRequest = Mockito.mock(

@@ -52,7 +52,6 @@ import com.liferay.object.constants.ObjectValidationRuleConstants;
 import com.liferay.object.constants.ObjectValidationRuleSettingConstants;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.model.ObjectFolder;
-import com.liferay.object.service.ObjectActionLocalService;
 import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
 import com.liferay.object.service.ObjectFieldLocalService;
@@ -77,9 +76,7 @@ import com.liferay.portal.kernel.model.Role;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
-import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
-import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.WorkflowDefinitionLinkLocalService;
 import com.liferay.portal.kernel.test.AssertUtils;
 import com.liferay.portal.kernel.test.TestInfo;
@@ -171,6 +168,7 @@ public class ObjectDefinitionResourceTest
 	public void testGetObjectDefinition() throws Exception {
 		_testGetObjectDefinition();
 		_testGetObjectDefinitionWithRootObjectDefinitionExternalReferenceCodes();
+		_testGetObjectDefinitionWithUnmodifiableSystemObjectDefinition();
 		_testGetObjectDefinitionWithWorkflowDefinitionLink();
 	}
 
@@ -1132,8 +1130,6 @@ public class ObjectDefinitionResourceTest
 
 		ObjectAction[] objectActions = postObjectDefinition.getObjectActions();
 
-		Assert.assertEquals(objectActions.toString(), 3, objectActions.length);
-
 		ObjectAction objectAction2 = objectActions[0];
 
 		Assert.assertTrue(objectAction2.getActive());
@@ -1145,6 +1141,8 @@ public class ObjectDefinitionResourceTest
 		ObjectAction objectAction4 = objectActions[2];
 
 		Assert.assertTrue(objectAction4.getActive());
+
+		Assert.assertEquals(objectActions.toString(), 3, objectActions.length);
 
 		postObjectDefinition.setEnableObjectEntrySubscription(false);
 
@@ -1811,10 +1809,6 @@ public class ObjectDefinitionResourceTest
 		ObjectRelationship[] objectRelationships =
 			putObjectDefinition.getObjectRelationships();
 
-		Assert.assertEquals(
-			Arrays.toString(objectRelationships), 1,
-			objectRelationships.length);
-
 		ObjectRelationship objectRelationship = objectRelationships[0];
 
 		Assert.assertEquals(
@@ -1831,6 +1825,10 @@ public class ObjectDefinitionResourceTest
 		Assert.assertEquals(
 			"TESTOBJECTDEFINITION2",
 			objectRelationship.getObjectDefinitionExternalReferenceCode2());
+
+		Assert.assertEquals(
+			Arrays.toString(objectRelationships), 1,
+			objectRelationships.length);
 
 		Assert.assertEquals(
 			"titleObjectFieldName",
@@ -2254,11 +2252,6 @@ public class ObjectDefinitionResourceTest
 			ObjectFieldSetting[] actualObjectFieldSettings =
 				objectField.getObjectFieldSettings();
 
-			Assert.assertEquals(
-				Arrays.toString(actualObjectFieldSettings),
-				expectedObjectFieldSettings.length,
-				actualObjectFieldSettings.length);
-
 			for (int i = 0; i < expectedObjectFieldSettings.length; i++) {
 				ObjectFieldSetting actualObjectFieldSetting =
 					actualObjectFieldSettings[i];
@@ -2272,6 +2265,11 @@ public class ObjectDefinitionResourceTest
 					expectedObjectFieldSetting.getValue(),
 					actualObjectFieldSetting.getValue());
 			}
+
+			Assert.assertEquals(
+				Arrays.toString(actualObjectFieldSettings),
+				expectedObjectFieldSettings.length,
+				actualObjectFieldSettings.length);
 		}
 		else {
 			Assert.assertEquals(expectedValue, function.apply(objectField));
@@ -2880,6 +2878,32 @@ public class ObjectDefinitionResourceTest
 			objectDefinitionB.getId());
 	}
 
+	private void _testGetObjectDefinitionWithUnmodifiableSystemObjectDefinition()
+		throws Exception {
+
+		String name = ObjectDefinitionTestUtil.getRandomName();
+
+		com.liferay.object.model.ObjectDefinition
+			serviceBuilderObjectDefinition =
+				ObjectDefinitionTestUtil.addUnmodifiableSystemObjectDefinition(
+					null, TestPropsValues.getUserId(), name, null,
+					RandomTestUtil.randomLocaleStringMap(), name, null, null,
+					RandomTestUtil.randomLocaleStringMap(),
+					ObjectDefinitionConstants.SCOPE_COMPANY, null, 1,
+					Collections.emptyList());
+
+		ObjectDefinition objectDefinition =
+			objectDefinitionResource.getObjectDefinition(
+				serviceBuilderObjectDefinition.getObjectDefinitionId());
+
+		Assert.assertEquals(
+			serviceBuilderObjectDefinition.getExternalReferenceCode(),
+			objectDefinition.getExternalReferenceCode());
+
+		_objectDefinitionLocalService.deleteObjectDefinition(
+			serviceBuilderObjectDefinition);
+	}
+
 	@TestInfo("LPD-63538")
 	private void _testGetObjectDefinitionWithWorkflowDefinitionLink()
 		throws Exception {
@@ -3043,9 +3067,10 @@ public class ObjectDefinitionResourceTest
 			getObjectDefinition.getObjectFields(),
 			objectField -> !objectField.getSystem());
 
+		Assert.assertFalse(objectFields[1].getRequired());
+
 		Assert.assertEquals(
 			Arrays.toString(objectFields), 2, objectFields.length);
-		Assert.assertFalse(objectFields[1].getRequired());
 
 		objectDefinitionResource.patchObjectDefinition(
 			objectDefinition.getId(),
@@ -3070,9 +3095,10 @@ public class ObjectDefinitionResourceTest
 			getObjectDefinition.getObjectFields(),
 			objectField -> !objectField.getSystem());
 
+		Assert.assertTrue(objectFields[0].getRequired());
+
 		Assert.assertEquals(
 			Arrays.toString(objectFields), 1, objectFields.length);
-		Assert.assertTrue(objectFields[0].getRequired());
 	}
 
 	private void _testPatchObjectDefinitionWithPermissions() throws Exception {
@@ -4307,13 +4333,13 @@ public class ObjectDefinitionResourceTest
 
 		ObjectView[] objectViews = objectDefinition.getObjectViews();
 
-		Assert.assertEquals(
-			Arrays.toString(objectViews), 1, objectViews.length);
-
 		String objectViewExternalReferenceCode =
 			objectViews[0].getExternalReferenceCode();
 
 		Assert.assertNotNull(objectViewExternalReferenceCode);
+
+		Assert.assertEquals(
+			Arrays.toString(objectViews), 1, objectViews.length);
 
 		// Reimport without the object view
 
@@ -4369,9 +4395,6 @@ public class ObjectDefinitionResourceTest
 	private DepotEntryLocalService _depotEntryLocalService;
 
 	@Inject
-	private GroupLocalService _groupLocalService;
-
-	@Inject
 	private JSONFactory _jsonFactory;
 
 	@Inject
@@ -4379,9 +4402,6 @@ public class ObjectDefinitionResourceTest
 
 	@Inject
 	private ListTypeDefinitionLocalService _listTypeDefinitionLocalService;
-
-	@Inject
-	private ObjectActionLocalService _objectActionLocalService;
 
 	@Inject
 	private ObjectDefinitionLocalService _objectDefinitionLocalService;
@@ -4410,9 +4430,6 @@ public class ObjectDefinitionResourceTest
 
 	@Inject
 	private ResourcePermissionLocalService _resourcePermissionLocalService;
-
-	@Inject
-	private RoleLocalService _roleLocalService;
 
 	@Inject
 	private WorkflowDefinitionLinkLocalService

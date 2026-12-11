@@ -116,9 +116,7 @@ public class SiteResourceTest extends BaseSiteResourceTestCase {
 	public void tearDown() throws Exception {
 		super.tearDown();
 
-		Collections.reverse(_sites);
-
-		for (Site site : _sites) {
+		for (Site site : _sites.reversed()) {
 			Group group = _groupLocalService.fetchGroupByExternalReferenceCode(
 				site.getExternalReferenceCode(),
 				TestPropsValues.getCompanyId());
@@ -592,9 +590,9 @@ public class SiteResourceTest extends BaseSiteResourceTestCase {
 
 		List<Site> items = (List<Site>)sitesPage.getItems();
 
-		Assert.assertEquals(items.toString(), 1, items.size());
-
 		assertEquals(postSite, items.get(0));
+
+		Assert.assertEquals(items.toString(), 1, items.size());
 	}
 
 	private void _testGetSitesPageWithoutAuthentication() throws Exception {

@@ -17,7 +17,6 @@ import com.liferay.portal.kernel.search.SearchException;
 import com.liferay.portal.kernel.search.SearchResultPermissionFilter;
 import com.liferay.portal.kernel.search.SearchResultPermissionFilterFactory;
 import com.liferay.portal.kernel.search.SearchResultPermissionFilterSearcher;
-import com.liferay.portal.kernel.search.facet.FacetPostProcessor;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.search.configuration.DefaultSearchResultPermissionFilterConfiguration;
@@ -48,9 +47,8 @@ public class SearchResultPermissionFilterFactoryImpl
 		PermissionChecker permissionChecker) {
 
 		return new DefaultSearchResultPermissionFilter(
-			_defaultSearchResultPermissionFilterConfiguration,
-			facetPostProcessor, indexerRegistry, permissionChecker,
-			relatedEntryIndexerRegistry,
+			_defaultSearchResultPermissionFilterConfiguration, indexerRegistry,
+			permissionChecker, relatedEntryIndexerRegistry,
 			searchContext -> _search(
 				searchResultPermissionFilterSearcher, searchContext),
 			_serviceTrackerMap);
@@ -61,9 +59,7 @@ public class SearchResultPermissionFilterFactoryImpl
 		BundleContext bundleContext, Map<String, Object> properties) {
 
 		_serviceTrackerMap = ServiceTrackerMapFactory.openSingleValueMap(
-			bundleContext,
-			(Class<ModelResourcePermission<? extends ClassedModel>>)
-				(Class<?>)ModelResourcePermission.class,
+			bundleContext, ModelResourcePermission.class,
 			"(permissions.view.dynamic.inheritance.checking=true)",
 			(serviceReference, emitter) -> emitter.emit(
 				(String)serviceReference.getProperty("model.class.name")));
@@ -83,9 +79,6 @@ public class SearchResultPermissionFilterFactoryImpl
 				DefaultSearchResultPermissionFilterConfiguration.class,
 				properties);
 	}
-
-	@Reference
-	protected FacetPostProcessor facetPostProcessor;
 
 	@Reference
 	protected IndexerRegistry indexerRegistry;
@@ -108,7 +101,7 @@ public class SearchResultPermissionFilterFactoryImpl
 
 	private volatile DefaultSearchResultPermissionFilterConfiguration
 		_defaultSearchResultPermissionFilterConfiguration;
-	private volatile ServiceTrackerMap
+	private ServiceTrackerMap
 		<String, ModelResourcePermission<? extends ClassedModel>>
 			_serviceTrackerMap;
 

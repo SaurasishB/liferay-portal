@@ -7,7 +7,6 @@ package com.liferay.site.configuration.manager.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.configuration.admin.util.ConfigurationFilterStringUtil;
-import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
 import com.liferay.portal.configuration.test.util.GroupConfigurationTemporarySwapper;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Role;
@@ -121,8 +120,6 @@ public class MenuAccessConfigurationManagerTest {
 				MenuAccessConfiguration.class.getName(), null));
 
 		Assert.assertNotNull(configurations);
-		Assert.assertEquals(
-			Arrays.toString(configurations), 1, configurations.length);
 
 		Configuration configuration = configurations[0];
 
@@ -140,13 +137,13 @@ public class MenuAccessConfigurationManagerTest {
 
 		Assert.assertTrue(
 			GetterUtil.getBoolean(properties.get("showControlMenuByRole")));
+
+		Assert.assertEquals(
+			Arrays.toString(configurations), 1, configurations.length);
 	}
 
 	@Inject
 	private ConfigurationAdmin _configurationAdmin;
-
-	@Inject
-	private ConfigurationProvider _configurationProvider;
 
 	@DeleteAfterTestRun
 	private Group _group;

@@ -42,6 +42,7 @@ import java.lang.reflect.Constructor;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.AfterClass;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.ClassRule;
@@ -64,6 +65,11 @@ public class ProductsSectionDisplayContextTest {
 		new AggregateTestRule(
 			new LiferayIntegrationTestRule(),
 			PermissionCheckerMethodTestRule.INSTANCE);
+
+	@AfterClass
+	public static void tearDownClass() throws Exception {
+		PIMTestUtil.deleteBasicProductObjectDefinitionTree();
+	}
 
 	@Before
 	public void setUp() throws Exception {
@@ -133,8 +139,8 @@ public class ProductsSectionDisplayContextTest {
 
 		Assert.assertEquals(
 			List.of(
-				"actionLinkFolder", "editFolder", "edit", "permissions",
-				"delete"),
+				"actionLinkFolder", "editFolder", "edit", "generateVariants",
+				"permissions", "delete"),
 			TransformUtil.transform(
 				fdsActionDropdownItems,
 				fdsActionDropdownItem -> {

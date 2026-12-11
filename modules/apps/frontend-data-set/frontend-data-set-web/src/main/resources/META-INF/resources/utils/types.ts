@@ -47,6 +47,7 @@ export declare function FrontendDataSet({
 	selectedItems,
 	selectedItemsKey,
 	selectionType,
+	showColumnsVisibility,
 	showManagementBar,
 	showPagination,
 	showSearch,
@@ -411,6 +412,7 @@ export interface IFrontendDataSetProps {
 	selectionType?: 'single' | 'multiple';
 	showBulkActionsManagementBar?: boolean;
 	showBulkActionsManagementBarActions?: boolean;
+	showColumnsVisibility?: boolean;
 	showManagementBar?: boolean;
 	showNavBarWhenSelected?: boolean;
 	showPagination?: boolean;
@@ -479,6 +481,15 @@ export interface IDataSetData {
 	page: number;
 	pageSize?: number;
 	totalCount: number;
+}
+
+export interface IDataSetPageData extends IDataSetData {
+
+	/**
+	 * Whether a newer page request, or a reload of the Data Set, started
+	 * after this page was requested.
+	 */
+	stale: boolean;
 }
 
 export interface IHTMLElementBuilder {
