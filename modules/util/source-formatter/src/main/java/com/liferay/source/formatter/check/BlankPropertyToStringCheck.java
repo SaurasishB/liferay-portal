@@ -1,0 +1,96 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+package com.liferay.source.formatter.check;
+
+import com.liferay.petra.string.StringBundler;
+import com.liferay.portal.tools.ToolsUtil;
+import com.liferay.source.formatter.check.util.JavaSourceUtil;
+
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * @author Shuyang Zhou
+ */
+public class BlankPropertyToStringCheck extends BaseFileCheck {
+
+	@Override
+	public boolean isLiferaySourceCheck() {
+		return true;
+	}
+
+	@Override
+	protected String doProcess(
+		String fileName, String absolutePath, String content) {
+
+		if (fileName.endsWith("/ArrayUtilTest.java") ||
+			fileName.endsWith("/ListUtilTest.java") ||
+			(!content.contains("ArrayUtil.toString(") &&
+			 !content.contains("ListUtil.toString("))) {
+
+			return content;
+		}
+
+		Matcher matcher = _toStringPattern.matcher(content);
+
+		while (matcher.find()) {
+			if (!isJavaSource(content, matcher.start(), true)) {
+				continue;
+			}
+
+			if (fileName.endsWith(".java") &&
+				(ToolsUtil.isInsideQuotes(content, matcher.start()) ||
+				 ((matcher.group(1) == null) &&
+				  !content.contains(
+					  "import com.liferay.portal.kernel.util." +
+						  matcher.group(2) + ";") &&
+				  !content.contains(
+					  "package com.liferay.portal.kernel.util;")))) {
+
+				continue;
+			}
+
+			String methodCall = JavaSourceUtil.getMethodCall(
+				content.substring(matcher.start()), 0);
+
+			if (methodCall.isEmpty()) {
+				continue;
+			}
+
+			List<String> parameters = JavaSourceUtil.splitParameters(
+				JavaSourceUtil.getParameters(methodCall));
+
+			if ((parameters.size() != 2) && (parameters.size() != 3)) {
+				continue;
+			}
+
+			String parameter = parameters.get(1);
+
+			if (!parameter.equals("\"\"") &&
+				!parameter.equals("(String)null") &&
+				!parameter.equals("StringPool.BLANK") &&
+				!parameter.equals("StringPool.NULL")) {
+
+				continue;
+			}
+
+			addMessage(
+				fileName,
+				StringBundler.concat(
+					"Use StringUtil.merge instead of ", matcher.group(2),
+					".toString with a blank property"),
+				getLineNumber(content, matcher.start()));
+		}
+
+		return content;
+	}
+
+	private static final Pattern _toStringPattern = Pattern.compile(
+		"(?<![\\w.])(com\\.liferay\\.portal\\.kernel\\.util\\.)?" +
+			"(ArrayUtil|ListUtil)\\.toString\\(");
+
+}

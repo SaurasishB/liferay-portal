@@ -17,9 +17,9 @@ import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.search.geolocation.Coordinate;
 import com.liferay.portal.search.geolocation.GeoDistance;
 import com.liferay.portal.search.geolocation.Shape;
-import com.liferay.portal.search.opensearch2.internal.geolocation.GeoTranslator;
+import com.liferay.portal.search.opensearch2.internal.geolocation.GeoTranslatorUtil;
 import com.liferay.portal.search.opensearch2.internal.query.function.score.OpenSearchScoreFunctionTranslator;
-import com.liferay.portal.search.opensearch2.internal.script.ScriptTranslator;
+import com.liferay.portal.search.opensearch2.internal.script.ScriptTranslatorUtil;
 import com.liferay.portal.search.opensearch2.internal.util.ConversionUtil;
 import com.liferay.portal.search.opensearch2.internal.util.QueryUtil;
 import com.liferay.portal.search.opensearch2.internal.util.SetterUtil;
@@ -362,7 +362,7 @@ public class OpenSearchQueryVisitor implements QueryVisitor<QueryVariant> {
 			builder::boost, geoBoundingBoxQuery.getBoost());
 
 		builder.boundingBox(
-			_geoTranslator.toGeoBounds(
+			GeoTranslatorUtil.toGeoBounds(
 				geoBoundingBoxQuery.getTopLeftGeoLocationPoint(),
 				geoBoundingBoxQuery.getBottomRightGeoLocationPoint()));
 
@@ -373,13 +373,13 @@ public class OpenSearchQueryVisitor implements QueryVisitor<QueryVariant> {
 
 		if (geoBoundingBoxQuery.getGeoExecType() != null) {
 			builder.type(
-				_geoTranslator.translateGeoExecType(
+				GeoTranslatorUtil.translateGeoExecType(
 					geoBoundingBoxQuery.getGeoExecType()));
 		}
 
 		if (geoBoundingBoxQuery.getGeoValidationMethod() != null) {
 			builder.validationMethod(
-				_geoTranslator.translateGeoValidationMethod(
+				GeoTranslatorUtil.translateGeoValidationMethod(
 					geoBoundingBoxQuery.getGeoValidationMethod()));
 		}
 
@@ -395,13 +395,13 @@ public class OpenSearchQueryVisitor implements QueryVisitor<QueryVariant> {
 
 		if (geoDistanceQuery.getGeoDistance() != null) {
 			builder.distance(
-				_geoTranslator.toStringWithUnit(
+				GeoTranslatorUtil.toStringWithUnit(
 					geoDistanceQuery.getGeoDistance()));
 		}
 
 		builder.field(geoDistanceQuery.getField());
 		builder.location(
-			_geoTranslator.translateGeoLocationPoint(
+			GeoTranslatorUtil.translateGeoLocationPoint(
 				geoDistanceQuery.getPinGeoLocationPoint()));
 
 		SetterUtil.setNotBlankString(
@@ -409,7 +409,7 @@ public class OpenSearchQueryVisitor implements QueryVisitor<QueryVariant> {
 
 		if (geoDistanceQuery.getGeoValidationMethod() != null) {
 			builder.validationMethod(
-				_geoTranslator.translateGeoValidationMethod(
+				GeoTranslatorUtil.translateGeoValidationMethod(
 					geoDistanceQuery.getGeoValidationMethod()));
 		}
 
@@ -460,7 +460,7 @@ public class OpenSearchQueryVisitor implements QueryVisitor<QueryVariant> {
 
 		List<GeoLocation> geoLocations = TransformUtil.transform(
 			geoPolygonQuery.getGeoLocationPoints(),
-			_geoTranslator::translateGeoLocationPoint);
+			GeoTranslatorUtil::translateGeoLocationPoint);
 
 		builder.polygon(
 			GeoPolygonPoints.of(
@@ -468,7 +468,7 @@ public class OpenSearchQueryVisitor implements QueryVisitor<QueryVariant> {
 
 		if (geoPolygonQuery.getGeoValidationMethod() != null) {
 			builder.validationMethod(
-				_geoTranslator.translateGeoValidationMethod(
+				GeoTranslatorUtil.translateGeoValidationMethod(
 					geoPolygonQuery.getGeoValidationMethod()));
 		}
 
@@ -847,7 +847,7 @@ public class OpenSearchQueryVisitor implements QueryVisitor<QueryVariant> {
 
 		SetterUtil.setNotNullFloat(builder::boost, scriptQuery.getBoost());
 
-		builder.script(_scriptTranslator.translate(scriptQuery.getScript()));
+		builder.script(ScriptTranslatorUtil.translate(scriptQuery.getScript()));
 
 		return builder.build();
 	}
@@ -1365,10 +1365,8 @@ public class OpenSearchQueryVisitor implements QueryVisitor<QueryVariant> {
 			"Invalid shape relation " + shapeRelation);
 	}
 
-	private final GeoTranslator _geoTranslator = new GeoTranslator();
 	private final OpenSearchScoreFunctionTranslator
 		_openSearchScoreFunctionTranslator =
 			new OpenSearchScoreFunctionTranslator();
-	private final ScriptTranslator _scriptTranslator = new ScriptTranslator();
 
 }

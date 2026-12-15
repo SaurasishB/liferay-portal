@@ -1451,15 +1451,6 @@ public class ObjectEntryLocalServiceImpl
 	}
 
 	@Override
-	public long getObjectEntriesCount(
-			long userId, Date createDate, long objectDefinitionId)
-		throws PortalException {
-
-		return objectEntryPersistence.countByU_GtCD_ODI(
-			userId, createDate, objectDefinitionId);
-	}
-
-	@Override
 	public int getObjectEntriesCount(long groupId, long objectDefinitionId) {
 		return objectEntryPersistence.countByG_ODI(groupId, objectDefinitionId);
 	}
@@ -2521,17 +2512,6 @@ public class ObjectEntryLocalServiceImpl
 
 		_subscriptionLocalService.deleteSubscription(
 			userId, objectEntry.getModelClassName(), objectEntryId);
-	}
-
-	@Override
-	public void updateAsset(
-			long userId, ObjectEntry objectEntry, long[] assetCategoryIds,
-			String[] assetTagNames, long[] assetLinkEntryIds, Double priority)
-		throws PortalException {
-
-		_updateAsset(
-			userId, objectEntry, assetCategoryIds, assetTagNames,
-			assetLinkEntryIds, priority, null);
 	}
 
 	@Override

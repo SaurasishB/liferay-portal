@@ -27,10 +27,10 @@ import com.liferay.portal.search.collapse.Collapse;
 import com.liferay.portal.search.collapse.InnerCollapse;
 import com.liferay.portal.search.elasticsearch9.internal.groupby.GroupByTranslator;
 import com.liferay.portal.search.elasticsearch9.internal.highlight.HighlightQueryUtil;
-import com.liferay.portal.search.elasticsearch9.internal.highlight.HighlightTranslator;
+import com.liferay.portal.search.elasticsearch9.internal.highlight.HighlightTranslatorUtil;
 import com.liferay.portal.search.elasticsearch9.internal.legacy.sort.SortTranslator;
 import com.liferay.portal.search.elasticsearch9.internal.sort.ElasticsearchSortFieldTranslator;
-import com.liferay.portal.search.elasticsearch9.internal.stats.StatsTranslator;
+import com.liferay.portal.search.elasticsearch9.internal.stats.StatsTranslatorUtil;
 import com.liferay.portal.search.elasticsearch9.internal.util.SetterUtil;
 import com.liferay.portal.search.engine.adapter.search.SearchSearchRequest;
 import com.liferay.portal.search.groupby.GroupByRequest;
@@ -214,12 +214,12 @@ public class SearchSearchRequestAssembler {
 
 		if (searchSearchRequest.getHighlight() != null) {
 			searchRequestBuilder.highlight(
-				_highlightTranslator.translate(
+				HighlightTranslatorUtil.translate(
 					highlightQuery, searchSearchRequest.getHighlight()));
 		}
 		else {
 			searchRequestBuilder.highlight(
-				_highlightTranslator.translate(
+				HighlightTranslatorUtil.translate(
 					searchSearchRequest.getHighlightFieldNames(),
 					searchSearchRequest.getHighlightFragmentSize(),
 					highlightQuery,
@@ -329,7 +329,7 @@ public class SearchSearchRequestAssembler {
 
 		if (MapUtil.isNotEmpty(statsMap)) {
 			statsMap.forEach(
-				(key, stats) -> _statsTranslator.populateRequest(
+				(key, stats) -> StatsTranslatorUtil.populateRequest(
 					searchRequestBuilder, translate(stats)));
 		}
 	}
@@ -378,11 +378,8 @@ public class SearchSearchRequestAssembler {
 
 	private final GroupByTranslator _groupByTranslator =
 		new GroupByTranslator();
-	private final HighlightTranslator _highlightTranslator =
-		new HighlightTranslator();
 	private final SortFieldTranslator<SortOptions> _sortFieldTranslator =
 		new ElasticsearchSortFieldTranslator();
 	private final SortTranslator _sortTranslator = new SortTranslator();
-	private final StatsTranslator _statsTranslator = new StatsTranslator();
 
 }

@@ -96,14 +96,6 @@ public class SegmentsEntryRelServiceImpl
 			groupId, classNameId, classPK);
 	}
 
-	@Override
-	public boolean hasSegmentsEntryRel(
-		long segmentsEntryId, long classNameId, long classPK) {
-
-		return segmentsEntryRelLocalService.hasSegmentsEntryRel(
-			segmentsEntryId, classNameId, classPK);
-	}
-
 	@Reference(
 		target = "(resource.name=" + SegmentsConstants.RESOURCE_NAME + ")"
 	)

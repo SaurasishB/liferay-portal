@@ -40,13 +40,18 @@ public class TemplateRestrictedMethodsTest {
 		User user = TestPropsValues.getUser();
 
 		_testGetRestrictedMethods("${object.attributeGetterFunctions}", user);
+		_testGetRestrictedMethods("${object.attributeSetterBiConsumers}", user);
+		_testGetRestrictedMethods("${object.copyCacheFields(object)}", user);
 		_testGetRestrictedMethods("${object.digest}", user);
+		_testGetRestrictedMethods("${object.expandoBridge}", user);
 		_testGetRestrictedMethods("${object.modelAttributes.digest}", user);
 		_testGetRestrictedMethods("${object.modelAttributes.password}", user);
 		_testGetRestrictedMethods(
 			"${object.modelAttributes.reminderQueryAnswer}", user);
 		_testGetRestrictedMethods("${object.persist()}", user);
 		_testGetRestrictedMethods("${object.toCacheModel()}", user);
+		_testGetRestrictedMethods(
+			"${object.toEscapedModel().getPassword()}", user);
 		_testGetRestrictedMethods("${object.toEscapedModel().persist()}", user);
 	}
 

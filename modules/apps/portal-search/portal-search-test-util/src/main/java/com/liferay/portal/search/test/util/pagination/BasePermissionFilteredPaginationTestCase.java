@@ -22,18 +22,14 @@ import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermi
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.search.configuration.DefaultSearchResultPermissionFilterConfiguration;
-import com.liferay.portal.search.internal.legacy.searcher.SearchRequestBuilderFactoryImpl;
 import com.liferay.portal.search.internal.permission.DefaultSearchResultPermissionFilter;
-import com.liferay.portal.search.legacy.searcher.SearchRequestBuilderFactory;
 import com.liferay.portal.search.searcher.SearchRequestBuilder;
-import com.liferay.portal.search.test.util.IdempotentRetryAssert;
 import com.liferay.portal.search.test.util.indexing.BaseIndexingTestCase;
 import com.liferay.portal.search.test.util.indexing.DocumentCreationHelpers;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -234,32 +230,61 @@ public abstract class BasePermissionFilteredPaginationTestCase
 	public ExpectedException expectedException = ExpectedException.none();
 
 	protected void assertPagination(
-			int from, int to, int pageSize, String expectedPaginationResult)
+			int from, int to, int pageSize, String expected)
 		throws Exception {
 
-		IdempotentRetryAssert.retryAssert(
-			5, TimeUnit.SECONDS,
-			() -> {
-				doAssertPagination(
-					from, to, pageSize, expectedPaginationResult);
+		int pagesCount = StringUtil.count(expected, CharPool.OPEN_BRACKET) - 1;
 
-				return null;
-			});
+		Assert.assertTrue(pagesCount > 0);
+
+		List<List<Integer>> paginatedEntries = new ArrayList<>();
+
+		for (int page = 1; page <= pagesCount; page++) {
+			int start = (from - 1) + ((page - 1) * pageSize);
+
+			int end = start + pageSize;
+
+			if (end > to) {
+				end = to;
+			}
+
+			Hits hits = searchFilteredPagination(start, end);
+
+			paginatedEntries.add(getEntries(hits));
+		}
+
+		String actual = paginatedEntries.toString();
+
+		Assert.assertEquals(actual, expected, actual);
 	}
 
 	protected void assertPaginationCounts(
-			int from, int to, int pageSize,
-			String expectedPaginationCountsResult)
+			int from, int to, int pageSize, String expected)
 		throws Exception {
 
-		IdempotentRetryAssert.retryAssert(
-			5, TimeUnit.SECONDS,
-			() -> {
-				doAssertPaginationCounts(
-					from, to, pageSize, expectedPaginationCountsResult);
+		int pagesCount = StringUtil.count(expected, CharPool.COMMA) + 1;
 
-				return null;
-			});
+		Assert.assertTrue(pagesCount > 0);
+
+		List<Integer> paginatedCounts = new ArrayList<>();
+
+		for (int page = 1; page <= pagesCount; page++) {
+			int start = (from - 1) + ((page - 1) * pageSize);
+
+			int end = start + pageSize;
+
+			if (end > to) {
+				end = to;
+			}
+
+			Hits hits = searchFilteredPagination(start, end);
+
+			paginatedCounts.add(hits.getLength());
+		}
+
+		String actual = paginatedCounts.toString();
+
+		Assert.assertEquals(actual, expected, actual);
 	}
 
 	protected List<Integer> createEntries(int totalEntries) {
@@ -307,64 +332,6 @@ public abstract class BasePermissionFilteredPaginationTestCase
 			defaultSearchResultPermissionFilterConfiguration, indexerRegistry,
 			permissionChecker, relatedEntryIndexerRegistry, this::doSearch,
 			serviceTrackerMap);
-	}
-
-	protected void doAssertPagination(
-			int from, int to, int pageSize, String expected)
-		throws Exception {
-
-		int pageCount = StringUtil.count(expected, CharPool.OPEN_BRACKET) - 1;
-
-		Assert.assertTrue(pageCount > 0);
-
-		List<List<Integer>> paginatedEntries = new ArrayList<>();
-
-		for (int page = 1; page <= pageCount; page++) {
-			int start = (from - 1) + ((page - 1) * pageSize);
-
-			int end = start + pageSize;
-
-			if (end > to) {
-				end = to;
-			}
-
-			Hits hits = searchFilteredPagination(start, end);
-
-			paginatedEntries.add(getEntries(hits));
-		}
-
-		String actual = paginatedEntries.toString();
-
-		Assert.assertEquals(actual, expected, actual);
-	}
-
-	protected void doAssertPaginationCounts(
-			int from, int to, int pageSize, String expected)
-		throws Exception {
-
-		int pageCount = StringUtil.count(expected, CharPool.COMMA) + 1;
-
-		Assert.assertTrue(pageCount > 0);
-
-		List<Integer> paginatedCounts = new ArrayList<>();
-
-		for (int page = 1; page <= pageCount; page++) {
-			int start = (from - 1) + ((page - 1) * pageSize);
-
-			int end = start + pageSize;
-
-			if (end > to) {
-				end = to;
-			}
-
-			Hits hits = searchFilteredPagination(start, end);
-
-			paginatedCounts.add(hits.getLength());
-		}
-
-		String actual = paginatedCounts.toString();
-
-		Assert.assertEquals(actual, expected, actual);
 	}
 
 	protected Hits doSearch(SearchContext searchContext) {
@@ -509,11 +476,8 @@ public abstract class BasePermissionFilteredPaginationTestCase
 		searchContext.setSorts(
 			new Sort(Field.PRIORITY, Sort.DOUBLE_TYPE, false));
 
-		SearchRequestBuilderFactory searchRequestBuilderFactory =
-			new SearchRequestBuilderFactoryImpl();
-
-		SearchRequestBuilder searchRequestBuilder =
-			searchRequestBuilderFactory.builder(searchContext);
+		SearchRequestBuilder searchRequestBuilder = new SearchRequestBuilder(
+			searchContext);
 
 		searchRequestBuilder.from(from);
 		searchRequestBuilder.size(size);

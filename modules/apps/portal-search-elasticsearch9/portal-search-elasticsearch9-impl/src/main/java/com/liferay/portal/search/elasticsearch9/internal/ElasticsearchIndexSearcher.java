@@ -18,7 +18,6 @@ import com.liferay.portal.kernel.search.BaseIndexSearcher;
 import com.liferay.portal.kernel.search.Document;
 import com.liferay.portal.kernel.search.Hits;
 import com.liferay.portal.kernel.search.HitsImpl;
-import com.liferay.portal.kernel.search.IndexSearcher;
 import com.liferay.portal.kernel.search.Query;
 import com.liferay.portal.kernel.search.QueryConfig;
 import com.liferay.portal.kernel.search.SearchContext;
@@ -48,8 +47,6 @@ import com.liferay.portal.search.engine.adapter.search.SearchSearchResponse;
 import com.liferay.portal.search.hits.SearchHit;
 import com.liferay.portal.search.hits.SearchHits;
 import com.liferay.portal.search.index.IndexNameBuilder;
-import com.liferay.portal.search.legacy.searcher.SearchRequestBuilderFactory;
-import com.liferay.portal.search.legacy.searcher.SearchResponseBuilderFactory;
 import com.liferay.portal.search.pit.PointInTime;
 import com.liferay.portal.search.searcher.SearchRequest;
 import com.liferay.portal.search.searcher.SearchRequestBuilder;
@@ -63,17 +60,25 @@ import java.util.Map;
 
 import org.apache.commons.lang.time.StopWatch;
 
-import org.osgi.service.component.annotations.Component;
-import org.osgi.service.component.annotations.Reference;
-
 /**
  * @author Michael C. Han
  * @author Milen Dyankov
  */
-@Component(
-	property = "search.engine.impl=Elasticsearch", service = IndexSearcher.class
-)
 public class ElasticsearchIndexSearcher extends BaseIndexSearcher {
+
+	public ElasticsearchIndexSearcher(
+		ConfigurationProvider configurationProvider,
+		ElasticsearchConfigurationWrapper elasticsearchConfigurationWrapper,
+		IndexNameBuilder indexNameBuilder, QuerySuggester querySuggester,
+		SearchEngineAdapter searchEngineAdapter, Sorts sorts) {
+
+		_configurationProvider = configurationProvider;
+		_elasticsearchConfigurationWrapper = elasticsearchConfigurationWrapper;
+		_indexNameBuilder = indexNameBuilder;
+		_querySuggester = querySuggester;
+		_searchEngineAdapter = searchEngineAdapter;
+		_sorts = sorts;
+	}
 
 	@Override
 	public String getQueryString(SearchContext searchContext, Query query) {
@@ -116,7 +121,7 @@ public class ElasticsearchIndexSearcher extends BaseIndexSearcher {
 			SearchRequest searchRequest = _getSearchRequest(searchContext);
 
 			SearchResponseBuilder searchResponseBuilder =
-				_getSearchResponseBuilder(searchContext);
+				new SearchResponseBuilder(searchContext);
 
 			Hits hits = null;
 
@@ -187,7 +192,7 @@ public class ElasticsearchIndexSearcher extends BaseIndexSearcher {
 			}
 
 			_populateResponse(
-				countSearchResponse, _getSearchResponseBuilder(searchContext));
+				countSearchResponse, new SearchResponseBuilder(searchContext));
 
 			return countSearchResponse.getCount();
 		}
@@ -461,22 +466,10 @@ public class ElasticsearchIndexSearcher extends BaseIndexSearcher {
 	}
 
 	private SearchRequest _getSearchRequest(SearchContext searchContext) {
-		SearchRequestBuilder searchRequestBuilder = _getSearchRequestBuilder(
+		SearchRequestBuilder searchRequestBuilder = new SearchRequestBuilder(
 			searchContext);
 
 		return searchRequestBuilder.build();
-	}
-
-	private SearchRequestBuilder _getSearchRequestBuilder(
-		SearchContext searchContext) {
-
-		return _searchRequestBuilderFactory.builder(searchContext);
-	}
-
-	private SearchResponseBuilder _getSearchResponseBuilder(
-		SearchContext searchContext) {
-
-		return _searchResponseBuilderFactory.builder(searchContext);
 	}
 
 	private Integer _getTrackTotalHitsLimit(Integer trackTotalHitsLimit) {
@@ -786,29 +779,12 @@ public class ElasticsearchIndexSearcher extends BaseIndexSearcher {
 	private static final Log _log = LogFactoryUtil.getLog(
 		ElasticsearchIndexSearcher.class);
 
-	@Reference
-	private ConfigurationProvider _configurationProvider;
-
-	@Reference
-	private ElasticsearchConfigurationWrapper
+	private final ConfigurationProvider _configurationProvider;
+	private final ElasticsearchConfigurationWrapper
 		_elasticsearchConfigurationWrapper;
-
-	@Reference
-	private IndexNameBuilder _indexNameBuilder;
-
-	@Reference(target = "(search.engine.impl=Elasticsearch)")
-	private QuerySuggester _querySuggester;
-
-	@Reference(target = "(search.engine.impl=Elasticsearch)")
-	private SearchEngineAdapter _searchEngineAdapter;
-
-	@Reference
-	private SearchRequestBuilderFactory _searchRequestBuilderFactory;
-
-	@Reference
-	private SearchResponseBuilderFactory _searchResponseBuilderFactory;
-
-	@Reference
-	private Sorts _sorts;
+	private final IndexNameBuilder _indexNameBuilder;
+	private final QuerySuggester _querySuggester;
+	private final SearchEngineAdapter _searchEngineAdapter;
+	private final Sorts _sorts;
 
 }

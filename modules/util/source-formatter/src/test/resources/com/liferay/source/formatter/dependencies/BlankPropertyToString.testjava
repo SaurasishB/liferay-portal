@@ -1,0 +1,89 @@
+/**
+ * SPDX-FileCopyrightText: (c) 2026 Liferay, Inc. https://liferay.com
+ * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
+ */
+
+package com.liferay.source.formatter.dependencies;
+
+import com.liferay.petra.function.transform.TransformUtil;
+import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.util.ArrayUtil;
+import com.liferay.portal.kernel.util.ListUtil;
+
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * @author Shuyang Zhou
+ */
+public class BlankPropertyToString {
+
+	public String method1(List<String> list) {
+		return ListUtil.toString(list, StringPool.BLANK);
+	}
+
+	public String method2(List<String> list) {
+		return ListUtil.toString(list, "", StringPool.COMMA);
+	}
+
+	public String method3(Object value) {
+		return ListUtil.toString(
+			(List<?>)value, (String)null, StringPool.SLASH);
+	}
+
+	public String method4(String[] array) {
+		return ArrayUtil.toString(array, StringPool.NULL, "', '");
+	}
+
+	public String method5(List<Long> list) {
+		return ListUtil.toString(
+			ListUtil.subList(list, 0, list.size() - 2), StringPool.BLANK,
+			StringPool.COMMA_AND_SPACE);
+	}
+
+	public String method6(List<Integer> list) {
+		return ListUtil.toString(
+			TransformUtil.transform(
+				list,
+				value -> {
+					if (value == null) {
+						return "null, value";
+					}
+
+					return String.valueOf(value + 1);
+				}),
+			StringPool.BLANK);
+	}
+
+	public String method7(List<Object> list) {
+		return ListUtil.toString(list, "descriptiveName");
+	}
+
+	public String method8(List<String> list) {
+		return ListUtil.toString(list, String::trim, StringPool.COMMA);
+	}
+
+	public String method9(Object[] array, Locale locale) {
+		return ArrayUtil.toString(
+			array, StringPool.BLANK, StringPool.COMMA, locale);
+	}
+
+	public String method10() {
+		return "ListUtil.toString(list, StringPool.BLANK)";
+	}
+
+	public String method11(List<String> list) {
+		return MyListUtil.toString(list, "");
+	}
+
+	public String method12(List<String> list) {
+		String s = "s"; // ListUtil.toString(list, StringPool.BLANK)
+
+		return s;
+	}
+
+	public String method13(List<String> list) {
+		return ListUtil.toString(list, StringPool.BLANK, "//");
+	}
+
+}

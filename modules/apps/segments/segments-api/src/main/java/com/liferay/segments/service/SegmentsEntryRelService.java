@@ -77,9 +77,5 @@ public interface SegmentsEntryRelService extends BaseService {
 			long groupId, long classNameId, long classPK)
 		throws PortalException;
 
-	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
-	public boolean hasSegmentsEntryRel(
-		long segmentsEntryId, long classNameId, long classPK);
-
 }
-// LIFERAY-SERVICE-BUILDER-HASH:476577427
+// LIFERAY-SERVICE-BUILDER-HASH:-811115250

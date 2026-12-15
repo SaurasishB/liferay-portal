@@ -10,7 +10,6 @@ import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMap;
 import com.liferay.osgi.service.tracker.collections.map.ServiceTrackerMapFactory;
 import com.liferay.petra.lang.CentralizedThreadLocal;
 import com.liferay.petra.lang.SafeCloseable;
-import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.change.tracking.CTCollectionThreadLocal;
 import com.liferay.portal.kernel.exception.PortalException;
@@ -49,6 +48,7 @@ import com.liferay.portal.kernel.service.ResourcePermissionService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextFactory;
 import com.liferay.portal.kernel.service.change.tracking.CTService;
+import com.liferay.portal.kernel.service.permission.GroupPermissionUtil;
 import com.liferay.portal.kernel.service.permission.PortletPermissionUtil;
 import com.liferay.portal.kernel.servlet.SessionErrors;
 import com.liferay.portal.kernel.servlet.SessionMessages;
@@ -73,6 +73,7 @@ import com.liferay.portal.kernel.util.Tuple;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
+import com.liferay.portal.security.key.secret.SecretContextFactory;
 import com.liferay.portal.security.key.secret.SecretResolver;
 import com.liferay.portlet.configuration.kernel.util.PortletConfigurationUtil;
 import com.liferay.portlet.configuration.web.internal.constants.PortletConfigurationPortletKeys;
@@ -511,6 +512,10 @@ public class PortletConfigurationPortlet extends MVCPortlet {
 
 		ThemeDisplay themeDisplay = (ThemeDisplay)actionRequest.getAttribute(
 			WebKeys.THEME_DISPLAY);
+
+		GroupPermissionUtil.check(
+			themeDisplay.getPermissionChecker(), themeDisplay.getSiteGroupId(),
+			ActionKeys.MANAGE_ARCHIVED_SETUPS);
 
 		PortletItem portletItem = _portletItemLocalService.updatePortletItem(
 			themeDisplay.getUserId(), themeDisplay.getSiteGroupId(),
@@ -1092,11 +1097,11 @@ public class PortletConfigurationPortlet extends MVCPortlet {
 			"lfrFacebookApiKey",
 			_secretResolver.store(
 				themeDisplay.getCompanyId(),
-				StringBundler.concat(
-					"preference/portlet/", themeDisplay.getPlid(),
-					StringPool.SLASH,
-					ParamUtil.getString(actionRequest, "portletResource"),
-					"/lfrFacebookApiKey"),
+				SecretContextFactory.fromSettings(
+					"lfrFacebookApiKey",
+					new PortletInstanceSettingsLocator(
+						themeDisplay.getLayout(),
+						ParamUtil.getString(actionRequest, "portletResource"))),
 				facebookAPIKey));
 
 		portletPreferences.setValue(

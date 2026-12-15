@@ -124,6 +124,7 @@ import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.search.filter.BooleanFilter;
 import com.liferay.portal.kernel.search.filter.Filter;
 import com.liferay.portal.kernel.search.filter.TermFilter;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.InlineSQLHelper;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
@@ -159,7 +160,6 @@ import com.liferay.portal.odata.filter.expression.Expression;
 import com.liferay.portal.search.aggregation.Aggregations;
 import com.liferay.portal.search.aggregation.bucket.FilterAggregation;
 import com.liferay.portal.search.aggregation.bucket.NestedAggregation;
-import com.liferay.portal.search.legacy.searcher.SearchRequestBuilderFactory;
 import com.liferay.portal.search.query.QueriesUtil;
 import com.liferay.portal.search.searcher.SearchRequestBuilder;
 import com.liferay.portal.service.PersistedModelLocalServiceRegistryUtil;
@@ -932,7 +932,7 @@ public class DefaultObjectEntryManagerImpl
 				searchContext.setLocale(dtoConverterContext.getLocale());
 
 				SearchRequestBuilder searchRequestBuilder =
-					_searchRequestBuilderFactory.builder(searchContext);
+					new SearchRequestBuilder(searchContext);
 
 				_processVulcanAggregation(
 					_aggregations, searchRequestBuilder, aggregation);
@@ -3401,9 +3401,18 @@ public class DefaultObjectEntryManagerImpl
 						!ObjectEntryThreadLocal.
 							isSkipObjectEntryResourcePermission()) {
 
-						_objectEntryService.checkModelResourcePermission(
-							modelResourcePermission, serviceBuilderObjectEntry,
-							ActionKeys.VIEW);
+						try {
+							_objectEntryService.checkModelResourcePermission(
+								modelResourcePermission,
+								serviceBuilderObjectEntry, ActionKeys.VIEW);
+						}
+						catch (PrincipalException principalException) {
+							if (_log.isDebugEnabled()) {
+								_log.debug(principalException);
+							}
+
+							return null;
+						}
 					}
 
 					return serviceBuilderObjectEntry;
@@ -4953,9 +4962,6 @@ public class DefaultObjectEntryManagerImpl
 
 	@Reference
 	private RoleLocalService _roleLocalService;
-
-	@Reference
-	private SearchRequestBuilderFactory _searchRequestBuilderFactory;
 
 	@Reference
 	private SharingConfigurationFactory _sharingConfigurationFactory;

@@ -13,6 +13,22 @@ import org.junit.Test;
 public class JSPSourceProcessorTest extends BaseSourceProcessorTestCase {
 
 	@Test
+	public void testBlankPropertyToString() throws Exception {
+		test(
+			SourceProcessorTestParameters.create(
+				"BlankPropertyToString.testjsp"
+			).addExpectedMessage(
+				"Use StringUtil.merge instead of ListUtil.toString with a " +
+					"blank property",
+				20
+			).addExpectedMessage(
+				"Use StringUtil.merge instead of ArrayUtil.toString with a " +
+					"blank property",
+				25
+			));
+	}
+
+	@Test
 	public void testCombineJavaSourceBlocks() throws Exception {
 		test(
 			"CombineJavaSourceBlocks1.testjsp",

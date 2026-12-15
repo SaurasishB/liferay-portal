@@ -18,7 +18,6 @@ import com.liferay.portal.kernel.search.BaseIndexSearcher;
 import com.liferay.portal.kernel.search.Document;
 import com.liferay.portal.kernel.search.Hits;
 import com.liferay.portal.kernel.search.HitsImpl;
-import com.liferay.portal.kernel.search.IndexSearcher;
 import com.liferay.portal.kernel.search.Query;
 import com.liferay.portal.kernel.search.QueryConfig;
 import com.liferay.portal.kernel.search.SearchContext;
@@ -45,8 +44,6 @@ import com.liferay.portal.search.engine.adapter.search.SearchSearchResponse;
 import com.liferay.portal.search.hits.SearchHit;
 import com.liferay.portal.search.hits.SearchHits;
 import com.liferay.portal.search.index.IndexNameBuilder;
-import com.liferay.portal.search.legacy.searcher.SearchRequestBuilderFactory;
-import com.liferay.portal.search.legacy.searcher.SearchResponseBuilderFactory;
 import com.liferay.portal.search.opensearch2.configuration.DeepPaginationConfiguration;
 import com.liferay.portal.search.opensearch2.constants.OpenSearchSearchContextAttributes;
 import com.liferay.portal.search.opensearch2.internal.configuration.OpenSearchConfigurationWrapper;
@@ -68,17 +65,26 @@ import org.apache.commons.lang.time.StopWatch;
 
 import org.opensearch.client.opensearch._types.OpenSearchException;
 
-import org.osgi.service.component.annotations.Component;
-import org.osgi.service.component.annotations.Reference;
-
 /**
  * @author Michael C. Han
  * @author Milen Dyankov
  */
-@Component(
-	property = "search.engine.impl=OpenSearch", service = IndexSearcher.class
-)
 public class OpenSearchIndexSearcher extends BaseIndexSearcher {
+
+	public OpenSearchIndexSearcher(
+		ConfigurationProvider configurationProvider,
+		IndexNameBuilder indexNameBuilder,
+		OpenSearchConfigurationWrapper openSearchConfigurationWrapper,
+		QuerySuggester querySuggester, SearchEngineAdapter searchEngineAdapter,
+		Sorts sorts) {
+
+		_configurationProvider = configurationProvider;
+		_indexNameBuilder = indexNameBuilder;
+		_openSearchConfigurationWrapper = openSearchConfigurationWrapper;
+		_querySuggester = querySuggester;
+		_searchEngineAdapter = searchEngineAdapter;
+		_sorts = sorts;
+	}
 
 	@Override
 	public String getQueryString(SearchContext searchContext, Query query) {
@@ -121,7 +127,7 @@ public class OpenSearchIndexSearcher extends BaseIndexSearcher {
 			SearchRequest searchRequest = _getSearchRequest(searchContext);
 
 			SearchResponseBuilder searchResponseBuilder =
-				_getSearchResponseBuilder(searchContext);
+				new SearchResponseBuilder(searchContext);
 
 			Hits hits = null;
 
@@ -194,7 +200,7 @@ public class OpenSearchIndexSearcher extends BaseIndexSearcher {
 			}
 
 			_populateResponse(
-				countSearchResponse, _getSearchResponseBuilder(searchContext));
+				countSearchResponse, new SearchResponseBuilder(searchContext));
 
 			return countSearchResponse.getCount();
 		}
@@ -514,22 +520,10 @@ public class OpenSearchIndexSearcher extends BaseIndexSearcher {
 	}
 
 	private SearchRequest _getSearchRequest(SearchContext searchContext) {
-		SearchRequestBuilder searchRequestBuilder = _getSearchRequestBuilder(
+		SearchRequestBuilder searchRequestBuilder = new SearchRequestBuilder(
 			searchContext);
 
 		return searchRequestBuilder.build();
-	}
-
-	private SearchRequestBuilder _getSearchRequestBuilder(
-		SearchContext searchContext) {
-
-		return _searchRequestBuilderFactory.builder(searchContext);
-	}
-
-	private SearchResponseBuilder _getSearchResponseBuilder(
-		SearchContext searchContext) {
-
-		return _searchResponseBuilderFactory.builder(searchContext);
 	}
 
 	private Integer _getTrackTotalHitsLimit(Integer trackTotalHitsLimit) {
@@ -818,28 +812,12 @@ public class OpenSearchIndexSearcher extends BaseIndexSearcher {
 	private static final Log _log = LogFactoryUtil.getLog(
 		OpenSearchIndexSearcher.class);
 
-	@Reference
-	private ConfigurationProvider _configurationProvider;
-
-	@Reference
-	private IndexNameBuilder _indexNameBuilder;
-
-	@Reference
-	private OpenSearchConfigurationWrapper _openSearchConfigurationWrapper;
-
-	@Reference(target = "(search.engine.impl=OpenSearch)")
-	private QuerySuggester _querySuggester;
-
-	@Reference(target = "(search.engine.impl=OpenSearch)")
-	private SearchEngineAdapter _searchEngineAdapter;
-
-	@Reference
-	private SearchRequestBuilderFactory _searchRequestBuilderFactory;
-
-	@Reference
-	private SearchResponseBuilderFactory _searchResponseBuilderFactory;
-
-	@Reference
-	private Sorts _sorts;
+	private final ConfigurationProvider _configurationProvider;
+	private final IndexNameBuilder _indexNameBuilder;
+	private final OpenSearchConfigurationWrapper
+		_openSearchConfigurationWrapper;
+	private final QuerySuggester _querySuggester;
+	private final SearchEngineAdapter _searchEngineAdapter;
+	private final Sorts _sorts;
 
 }

@@ -780,6 +780,10 @@
 
 		<!-- Liferay Source Checks -->
 
+		<check name="BlankPropertyToStringCheck">
+			<category name="Styling" />
+			<description name="Finds cases where `StringUtil.merge` should be used (instead of `ArrayUtil.toString` or `ListUtil.toString` with a blank or null property name)." />
+		</check>
 		<check name="CopyrightCheck">
 			<category name="Styling" />
 			<description name="Validates `copyright` header." />
@@ -1453,6 +1457,10 @@
 
 		<!-- Liferay Source Checks -->
 
+		<check name="BlankPropertyToStringCheck">
+			<category name="Styling" />
+			<description name="Finds cases where `StringUtil.merge` should be used (instead of `ArrayUtil.toString` or `ListUtil.toString` with a blank or null property name)." />
+		</check>
 		<check name="CopyrightCheck">
 			<category name="Styling" />
 			<description name="Validates `copyright` header." />

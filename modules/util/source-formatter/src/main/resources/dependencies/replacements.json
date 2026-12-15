@@ -6676,6 +6676,14 @@
 	},
 	{
 		"classNames": [
+			"MailMessage"
+		],
+		"from": "addFileAttachment(File paramName)",
+		"hasMessage": true,
+		"issueKey": "LPD-119589"
+	},
+	{
+		"classNames": [
 			"GroupSubscriptionCheckSubscriptionSender",
 			"SubscriptionSender"
 		],
@@ -6691,6 +6699,14 @@
 		"from": "addFileAttachment(File paramName, String paramName)",
 		"hasMessage": true,
 		"issueKey": "LPD-119594"
+	},
+	{
+		"classNames": [
+			"CommerceContextFactory"
+		],
+		"from": "create(long paramName, long paramName, long paramName, long paramName, long paramName)",
+		"issueKey": "LPD-119613",
+		"to": "create(param#4#, param#1#, null, param#3#, param#0#)"
 	},
 	{
 		"classNames": [

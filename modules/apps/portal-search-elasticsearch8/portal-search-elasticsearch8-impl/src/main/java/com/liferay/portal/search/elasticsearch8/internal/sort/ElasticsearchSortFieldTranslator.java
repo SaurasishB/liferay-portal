@@ -13,9 +13,9 @@ import co.elastic.clients.elasticsearch._types.mapping.FieldType;
 import co.elastic.clients.elasticsearch._types.query_dsl.Query;
 
 import com.liferay.petra.function.transform.TransformUtil;
-import com.liferay.portal.search.elasticsearch8.internal.geolocation.GeoTranslator;
+import com.liferay.portal.search.elasticsearch8.internal.geolocation.GeoTranslatorUtil;
 import com.liferay.portal.search.elasticsearch8.internal.query.ElasticsearchQueryVisitor;
-import com.liferay.portal.search.elasticsearch8.internal.script.ScriptTranslator;
+import com.liferay.portal.search.elasticsearch8.internal.script.ScriptTranslatorUtil;
 import com.liferay.portal.search.elasticsearch8.internal.util.ConversionUtil;
 import com.liferay.portal.search.sort.FieldSort;
 import com.liferay.portal.search.sort.GeoDistanceSort;
@@ -73,7 +73,7 @@ public class ElasticsearchSortFieldTranslator
 
 		if (geoDistanceSort.getGeoDistanceType() != null) {
 			builder.distanceType(
-				_geoTranslator.translateGeoDistanceType(
+				GeoTranslatorUtil.translateGeoDistanceType(
 					geoDistanceSort.getGeoDistanceType()));
 		}
 
@@ -81,7 +81,7 @@ public class ElasticsearchSortFieldTranslator
 		builder.location(
 			TransformUtil.transform(
 				geoDistanceSort.getGeoLocationPoints(),
-				_geoTranslator::translateGeoLocationPoint));
+				GeoTranslatorUtil::translateGeoLocationPoint));
 
 		if (geoDistanceSort.getSortMode() != null) {
 			builder.mode(translateSortMode(geoDistanceSort.getSortMode()));
@@ -93,7 +93,7 @@ public class ElasticsearchSortFieldTranslator
 
 		if (geoDistanceSort.getDistanceUnit() != null) {
 			builder.unit(
-				_geoTranslator.translateDistanceUnit(
+				GeoTranslatorUtil.translateDistanceUnit(
 					geoDistanceSort.getDistanceUnit()));
 		}
 
@@ -128,7 +128,7 @@ public class ElasticsearchSortFieldTranslator
 		}
 
 		builder.order(translateSortOrder(scriptSort.getSortOrder()));
-		builder.script(_scriptTranslator.translate(scriptSort.getScript()));
+		builder.script(ScriptTranslatorUtil.translate(scriptSort.getScript()));
 
 		if (scriptSort.getScriptSortType() ==
 				ScriptSort.ScriptSortType.NUMBER) {
@@ -195,8 +195,5 @@ public class ElasticsearchSortFieldTranslator
 
 		return co.elastic.clients.elasticsearch._types.SortOrder.Desc;
 	}
-
-	private final GeoTranslator _geoTranslator = new GeoTranslator();
-	private final ScriptTranslator _scriptTranslator = new ScriptTranslator();
 
 }

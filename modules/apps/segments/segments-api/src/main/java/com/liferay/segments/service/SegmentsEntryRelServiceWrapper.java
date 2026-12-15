@@ -85,14 +85,6 @@ public class SegmentsEntryRelServiceWrapper
 	}
 
 	@Override
-	public boolean hasSegmentsEntryRel(
-		long segmentsEntryId, long classNameId, long classPK) {
-
-		return _segmentsEntryRelService.hasSegmentsEntryRel(
-			segmentsEntryId, classNameId, classPK);
-	}
-
-	@Override
 	public SegmentsEntryRelService getWrappedService() {
 		return _segmentsEntryRelService;
 	}
@@ -107,4 +99,4 @@ public class SegmentsEntryRelServiceWrapper
 	private SegmentsEntryRelService _segmentsEntryRelService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-2091963639
+// LIFERAY-SERVICE-BUILDER-HASH:1417995717

@@ -581,15 +581,6 @@ public class ObjectEntryLocalServiceWrapper
 	}
 
 	@Override
-	public long getObjectEntriesCount(
-			long userId, java.util.Date createDate, long objectDefinitionId)
-		throws com.liferay.portal.kernel.exception.PortalException {
-
-		return _objectEntryLocalService.getObjectEntriesCount(
-			userId, createDate, objectDefinitionId);
-	}
-
-	@Override
 	public int getObjectEntriesCount(long groupId, long objectDefinitionId) {
 		return _objectEntryLocalService.getObjectEntriesCount(
 			groupId, objectDefinitionId);
@@ -980,18 +971,6 @@ public class ObjectEntryLocalServiceWrapper
 	}
 
 	@Override
-	public void updateAsset(
-			long userId, com.liferay.object.model.ObjectEntry objectEntry,
-			long[] assetCategoryIds, String[] assetTagNames,
-			long[] assetLinkEntryIds, Double priority)
-		throws com.liferay.portal.kernel.exception.PortalException {
-
-		_objectEntryLocalService.updateAsset(
-			userId, objectEntry, assetCategoryIds, assetTagNames,
-			assetLinkEntryIds, priority);
-	}
-
-	@Override
 	public void updateLatestRootObjectEntryVersion(
 			long userId, long objectEntryId)
 		throws com.liferay.portal.kernel.exception.PortalException {
@@ -1093,4 +1072,4 @@ public class ObjectEntryLocalServiceWrapper
 	private ObjectEntryLocalService _objectEntryLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:2040248972
+// LIFERAY-SERVICE-BUILDER-HASH:577511417

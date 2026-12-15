@@ -78,7 +78,7 @@ public class AccountEntryServiceImpl extends AccountEntryServiceBaseImpl {
 			getPermissionChecker(), AccountActionKeys.ADD_ACCOUNT_ENTRY);
 
 		return accountEntryLocalService.addAccountEntry(
-			externalReferenceCode, userId, parentAccountEntryId, name,
+			externalReferenceCode, getUserId(), parentAccountEntryId, name,
 			description, _getManageableDomains(0L, domains), email, logoBytes,
 			taxIdNumber, type, status, serviceContext);
 	}
@@ -105,14 +105,13 @@ public class AccountEntryServiceImpl extends AccountEntryServiceBaseImpl {
 		}
 		else {
 			_accountEntryModelResourcePermission.check(
-				permissionChecker, permissionChecker.getCompanyId(),
-				ActionKeys.UPDATE);
+				permissionChecker, accountEntry, ActionKeys.UPDATE);
 
 			accountEntryId = accountEntry.getAccountEntryId();
 		}
 
 		return accountEntryLocalService.addOrUpdateAccountEntry(
-			externalReferenceCode, userId, parentAccountEntryId, name,
+			externalReferenceCode, getUserId(), parentAccountEntryId, name,
 			description, _getManageableDomains(accountEntryId, domains),
 			emailAddress, logoBytes, taxIdNumber, type, status, serviceContext);
 	}

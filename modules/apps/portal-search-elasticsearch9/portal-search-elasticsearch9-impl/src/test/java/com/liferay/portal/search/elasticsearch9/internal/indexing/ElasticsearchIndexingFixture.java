@@ -8,9 +8,7 @@ package com.liferay.portal.search.elasticsearch9.internal.indexing;
 import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.kernel.search.IndexSearcher;
 import com.liferay.portal.kernel.search.IndexWriter;
-import com.liferay.portal.kernel.search.suggest.QuerySuggester;
 import com.liferay.portal.kernel.service.CompanyLocalService;
-import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.util.Localization;
 import com.liferay.portal.kernel.util.PropsKeys;
@@ -30,8 +28,6 @@ import com.liferay.portal.search.elasticsearch9.internal.search.engine.adapter.E
 import com.liferay.portal.search.engine.SearchEngineInformation;
 import com.liferay.portal.search.engine.adapter.SearchEngineAdapter;
 import com.liferay.portal.search.index.IndexNameBuilder;
-import com.liferay.portal.search.internal.legacy.searcher.SearchRequestBuilderFactoryImpl;
-import com.liferay.portal.search.internal.legacy.searcher.SearchResponseBuilderFactoryImpl;
 import com.liferay.portal.search.test.util.indexing.IndexingFixture;
 import com.liferay.portal.util.LocalizationImpl;
 
@@ -165,48 +161,6 @@ public class ElasticsearchIndexingFixture implements IndexingFixture {
 		};
 	}
 
-	private QuerySuggester _createElasticsearchQuerySuggester(
-		IndexNameBuilder indexNameBuilder, Localization localization,
-		SearchEngineAdapter searchEngineAdapter) {
-
-		ElasticsearchQuerySuggester elasticsearchQuerySuggester =
-			new ElasticsearchQuerySuggester() {
-				{
-					setLocalization(localization);
-				}
-			};
-
-		ReflectionTestUtil.setFieldValue(
-			elasticsearchQuerySuggester, "_indexNameBuilder", indexNameBuilder);
-		ReflectionTestUtil.setFieldValue(
-			elasticsearchQuerySuggester, "_searchEngineAdapter",
-			searchEngineAdapter);
-
-		return elasticsearchQuerySuggester;
-	}
-
-	private ElasticsearchSpellCheckIndexWriter
-		_createElasticsearchSpellCheckIndexWriter(
-			IndexNameBuilder indexNameBuilder, Localization localization,
-			SearchEngineAdapter searchEngineAdapter) {
-
-		ElasticsearchSpellCheckIndexWriter elasticsearchSpellCheckIndexWriter =
-			new ElasticsearchSpellCheckIndexWriter() {
-				{
-					setLocalization(localization);
-				}
-			};
-
-		ReflectionTestUtil.setFieldValue(
-			elasticsearchSpellCheckIndexWriter, "_indexNameBuilder",
-			indexNameBuilder);
-		ReflectionTestUtil.setFieldValue(
-			elasticsearchSpellCheckIndexWriter, "_searchEngineAdapter",
-			searchEngineAdapter);
-
-		return elasticsearchSpellCheckIndexWriter;
-	}
-
 	private void _createIndex(IndexNameBuilder indexNameBuilder) {
 		IndexCreator indexCreator = new IndexCreator() {
 			{
@@ -239,34 +193,16 @@ public class ElasticsearchIndexingFixture implements IndexingFixture {
 		IndexNameBuilder indexNameBuilder, Localization localization,
 		SearchEngineAdapter searchEngineAdapter) {
 
-		ElasticsearchIndexSearcher elasticsearchIndexSearcher =
-			new ElasticsearchIndexSearcher();
-
-		ReflectionTestUtil.setFieldValue(
-			elasticsearchIndexSearcher, "_elasticsearchConfigurationWrapper",
-			createElasticsearchConfigurationWrapper(
-				elasticsearchFixture.
-					getElasticsearchConfigurationProperties()));
-		ReflectionTestUtil.setFieldValue(
-			elasticsearchIndexSearcher, "_indexNameBuilder", indexNameBuilder);
-
 		_setUpIndexSearchLimit();
 
-		ReflectionTestUtil.setFieldValue(
-			elasticsearchIndexSearcher, "_querySuggester",
-			_createElasticsearchQuerySuggester(
-				indexNameBuilder, localization, searchEngineAdapter));
-		ReflectionTestUtil.setFieldValue(
-			elasticsearchIndexSearcher, "_searchEngineAdapter",
-			searchEngineAdapter);
-		ReflectionTestUtil.setFieldValue(
-			elasticsearchIndexSearcher, "_searchRequestBuilderFactory",
-			new SearchRequestBuilderFactoryImpl());
-		ReflectionTestUtil.setFieldValue(
-			elasticsearchIndexSearcher, "_searchResponseBuilderFactory",
-			new SearchResponseBuilderFactoryImpl());
-
-		return elasticsearchIndexSearcher;
+		return new ElasticsearchIndexSearcher(
+			null,
+			createElasticsearchConfigurationWrapper(
+				elasticsearchFixture.getElasticsearchConfigurationProperties()),
+			indexNameBuilder,
+			new ElasticsearchQuerySuggester(
+				indexNameBuilder, localization, searchEngineAdapter),
+			searchEngineAdapter, null);
 	}
 
 	private IndexWriter _createIndexWriter(
@@ -274,28 +210,13 @@ public class ElasticsearchIndexingFixture implements IndexingFixture {
 		IndexNameBuilder indexNameBuilder, Localization localization,
 		SearchEngineAdapter searchEngineAdapter) {
 
-		ElasticsearchIndexWriter elasticsearchIndexWriter =
-			new ElasticsearchIndexWriter();
-
-		ReflectionTestUtil.setFieldValue(
-			elasticsearchIndexWriter, "_companyLocalService",
-			Mockito.mock(CompanyLocalService.class));
-		ReflectionTestUtil.setFieldValue(
-			elasticsearchIndexWriter, "_elasticsearchConfigurationWrapper",
+		return new ElasticsearchIndexWriter(
+			Mockito.mock(CompanyLocalService.class),
 			createElasticsearchConfigurationWrapper(
-				elasticsearchFixture.
-					getElasticsearchConfigurationProperties()));
-		ReflectionTestUtil.setFieldValue(
-			elasticsearchIndexWriter, "_indexNameBuilder", indexNameBuilder);
-		ReflectionTestUtil.setFieldValue(
-			elasticsearchIndexWriter, "_searchEngineAdapter",
-			searchEngineAdapter);
-		ReflectionTestUtil.setFieldValue(
-			elasticsearchIndexWriter, "_spellCheckIndexWriter",
-			_createElasticsearchSpellCheckIndexWriter(
+				elasticsearchFixture.getElasticsearchConfigurationProperties()),
+			indexNameBuilder, searchEngineAdapter,
+			new ElasticsearchSpellCheckIndexWriter(
 				indexNameBuilder, localization, searchEngineAdapter));
-
-		return elasticsearchIndexWriter;
 	}
 
 	private SearchEngineInformation _createSearchEngineInformation() {

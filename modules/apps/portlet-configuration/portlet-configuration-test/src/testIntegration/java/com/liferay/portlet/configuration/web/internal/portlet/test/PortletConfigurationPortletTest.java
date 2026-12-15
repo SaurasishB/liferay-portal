@@ -214,48 +214,9 @@ public class PortletConfigurationPortletTest {
 	}
 
 	@Test
-	public void testEditScopeForLayoutPortlet() throws Exception {
-		Layout layout = LayoutTestUtil.addTypePortletLayout(_group);
-
-		LayoutTestUtil.addPortletToLayout(
-			layout, _serviceBuilderPortlet.getPortletId(),
-			HashMapBuilder.put(
-				"portletSetupTitle_en_US",
-				new String[] {RandomTestUtil.randomString()}
-			).put(
-				"portletSetupUseCustomTitle",
-				new String[] {Boolean.TRUE.toString()}
-			).build());
-
-		_assertUpdateScope(
-			layout, PortletKeys.PREFS_OWNER_ID_DEFAULT, layout.getPlid());
-	}
-
-	@Test
-	public void testEditScopeForSharedPortlet() throws Exception {
-		Layout layout = LayoutTestUtil.addTypePortletLayout(_group);
-
-		String defaultPreferences = _getDefaultPreferences(
-			HashMapBuilder.put(
-				"portletSetupTitle_en_US", RandomTestUtil.randomString()
-			).put(
-				"portletSetupUseCustomTitle", Boolean.TRUE.toString()
-			).build());
-
-		_portletPreferencesLocalService.addPortletPreferences(
-			_company.getCompanyId(), _group.getGroupId(),
-			PortletKeys.PREFS_OWNER_TYPE_LAYOUT, PortletKeys.PREFS_PLID_SHARED,
-			_serviceBuilderPortlet.getPortletId(), _serviceBuilderPortlet,
-			defaultPreferences);
-
-		_portletPreferencesLocalService.addPortletPreferences(
-			_company.getCompanyId(), PortletKeys.PREFS_OWNER_ID_DEFAULT,
-			PortletKeys.PREFS_OWNER_TYPE_LAYOUT, layout.getPlid(),
-			_serviceBuilderPortlet.getPortletId(), _serviceBuilderPortlet,
-			defaultPreferences);
-
-		_assertUpdateScope(
-			layout, _group.getGroupId(), PortletKeys.PREFS_PLID_SHARED);
+	public void testEditScope() throws Exception {
+		_testEditScopeForLayoutPortlet();
+		_testEditScopeForSharedPortlet();
 	}
 
 	@Test
@@ -284,150 +245,18 @@ public class PortletConfigurationPortletTest {
 	}
 
 	@Test
+	@TestInfo("LPD-121282")
 	public void testUpdateArchivedSetup() throws Exception {
 		_testUpdateArchivedSetupExistingName();
 		_testUpdateArchivedSetupNewName();
-	}
-
-	@Test
-	public void testUpdateRolePermissions() throws Exception {
-		List<String> plids = _addLayouts(1);
-
-		List<Long> roleIds = _addRoles();
-
-		ReflectionTestUtil.invoke(
-			_portlet, "updateRolePermissions",
-			new Class<?>[] {ActionRequest.class, ActionResponse.class},
-			_getMockActionRequest(plids, roleIds), new MockActionResponse());
-
-		_assertResourcePermissions(plids, roleIds);
+		_testUpdateArchivedSetupWithoutPermissions();
 	}
 
 	@Test
 	@TestInfo("LPD-113588")
-	public void testUpdateRolePermissionsInBulk() throws Exception {
-		List<String> plids = _addLayouts(100);
-		List<Long> roleIds = _addRoles();
-
-		ReflectionTestUtil.invoke(
-			_portlet, "updateRolePermissions",
-			new Class<?>[] {ActionRequest.class, ActionResponse.class},
-			_getMockActionRequest(plids, roleIds), new MockActionResponse());
-
-		_assertResourcePermissions(plids, roleIds);
-
-		FileEntry fileEntry1 = _addFileEntry();
-		FileEntry fileEntry2 = _addFileEntry();
-
-		Role guestRole = _roleLocalService.getRole(
-			_company.getCompanyId(), RoleConstants.GUEST);
-
-		_removeViewPermission(
-			DLFileEntry.class.getName(), fileEntry1.getFileEntryId(),
-			guestRole);
-
-		List<String> resourcePrimKeys = Arrays.asList(
-			String.valueOf(fileEntry1.getFileEntryId()),
-			String.valueOf(fileEntry2.getFileEntryId()));
-
-		_updateRolePermissions(
-			HashMapBuilder.put(
-				guestRole.getRoleId() + "_ACTION_ADD_DISCUSSION", "true"
-			).put(
-				guestRole.getRoleId() + "_ACTION_DOWNLOAD", "true"
-			).put(
-				guestRole.getRoleId() + "_ACTION_VIEW", "true"
-			).build(),
-			DLFileEntry.class.getName(), resourcePrimKeys,
-			Arrays.asList(guestRole.getRoleId()));
-
-		for (String resourcePrimKey : resourcePrimKeys) {
-			_assertHasResourcePermission(
-				ActionKeys.ADD_DISCUSSION, true, DLFileEntry.class.getName(),
-				resourcePrimKey, guestRole.getRoleId());
-			_assertHasResourcePermission(
-				ActionKeys.DOWNLOAD, true, DLFileEntry.class.getName(),
-				resourcePrimKey, guestRole.getRoleId());
-			_assertHasResourcePermission(
-				ActionKeys.VIEW, true, DLFileEntry.class.getName(),
-				resourcePrimKey, guestRole.getRoleId());
-		}
-
-		_updateRolePermissions(
-			Collections.emptyMap(), DLFileEntry.class.getName(),
-			resourcePrimKeys, Arrays.asList(guestRole.getRoleId()));
-
-		for (String resourcePrimKey : resourcePrimKeys) {
-			_assertHasResourcePermission(
-				ActionKeys.ADD_DISCUSSION, false, DLFileEntry.class.getName(),
-				resourcePrimKey, guestRole.getRoleId());
-			_assertHasResourcePermission(
-				ActionKeys.DOWNLOAD, false, DLFileEntry.class.getName(),
-				resourcePrimKey, guestRole.getRoleId());
-			_assertHasResourcePermission(
-				ActionKeys.VIEW, false, DLFileEntry.class.getName(),
-				resourcePrimKey, guestRole.getRoleId());
-		}
-
-		Folder folder1 = _addFolder();
-
-		Folder folder2 = _addFolder();
-
-		_removeViewPermission(
-			DLFolder.class.getName(), folder2.getFolderId(), guestRole);
-
-		resourcePrimKeys = Arrays.asList(
-			String.valueOf(folder1.getFolderId()),
-			String.valueOf(folder2.getFolderId()));
-
-		_updateRolePermissions(
-			HashMapBuilder.put(
-				guestRole.getRoleId() + "_ACTION_VIEW", "true"
-			).build(),
-			DLFolder.class.getName(), resourcePrimKeys,
-			Arrays.asList(guestRole.getRoleId()));
-
-		for (String resourcePrimKey : resourcePrimKeys) {
-			_assertHasResourcePermission(
-				ActionKeys.VIEW, true, DLFolder.class.getName(),
-				resourcePrimKey, guestRole.getRoleId());
-		}
-
-		_removeViewPermission(
-			DLFolder.class.getName(), folder2.getFolderId(), guestRole);
-
-		_updateRolePermissions(
-			HashMapBuilder.put(
-				guestRole.getRoleId() + "_ACTION_VIEW", "indeterminate"
-			).build(),
-			DLFolder.class.getName(), resourcePrimKeys,
-			Arrays.asList(guestRole.getRoleId()));
-
-		_assertHasResourcePermission(
-			ActionKeys.VIEW, true, DLFolder.class.getName(),
-			String.valueOf(folder1.getFolderId()), guestRole.getRoleId());
-		_assertHasResourcePermission(
-			ActionKeys.VIEW, false, DLFolder.class.getName(),
-			String.valueOf(folder2.getFolderId()), guestRole.getRoleId());
-
-		Role userRole = _roleLocalService.getRole(
-			_company.getCompanyId(), RoleConstants.USER);
-
-		_updateRolePermissions(
-			HashMapBuilder.put(
-				userRole.getRoleId() + "_ACTION_VIEW", "true"
-			).build(),
-			DLFolder.class.getName(), resourcePrimKeys,
-			Arrays.asList(guestRole.getRoleId(), userRole.getRoleId()));
-
-		for (String resourcePrimKey : resourcePrimKeys) {
-			_assertHasResourcePermission(
-				ActionKeys.VIEW, false, DLFolder.class.getName(),
-				resourcePrimKey, guestRole.getRoleId());
-			_assertHasResourcePermission(
-				ActionKeys.VIEW, true, DLFolder.class.getName(),
-				resourcePrimKey, userRole.getRoleId());
-		}
+	public void testUpdateRolePermissions() throws Exception {
+		_testUpdateRolePermissions();
+		_testUpdateRolePermissionsInBulk();
 	}
 
 	private FileEntry _addFileEntry() throws Exception {
@@ -775,10 +604,19 @@ public class PortletConfigurationPortletTest {
 			String... parameterValues)
 		throws Exception {
 
+		_invoke(
+			methodName, parameterName, _getThemeDisplay(layout),
+			parameterValues);
+	}
+
+	private void _invoke(
+			String methodName, String parameterName, ThemeDisplay themeDisplay,
+			String... parameterValues)
+		throws Exception {
+
 		MockActionRequest mockActionRequest = new MockActionRequest();
 
-		mockActionRequest.setAttribute(
-			WebKeys.THEME_DISPLAY, _getThemeDisplay(layout));
+		mockActionRequest.setAttribute(WebKeys.THEME_DISPLAY, themeDisplay);
 		mockActionRequest.setParameter(parameterName, parameterValues);
 		mockActionRequest.setParameter(
 			"portletResource", _serviceBuilderPortlet.getPortletId());
@@ -857,6 +695,49 @@ public class PortletConfigurationPortletTest {
 		catch (PrincipalException.MustHavePermission principalException) {
 			Assert.assertNotNull(principalException);
 		}
+	}
+
+	private void _testEditScopeForLayoutPortlet() throws Exception {
+		Layout layout = LayoutTestUtil.addTypePortletLayout(_group);
+
+		LayoutTestUtil.addPortletToLayout(
+			layout, _serviceBuilderPortlet.getPortletId(),
+			HashMapBuilder.put(
+				"portletSetupTitle_en_US",
+				new String[] {RandomTestUtil.randomString()}
+			).put(
+				"portletSetupUseCustomTitle",
+				new String[] {Boolean.TRUE.toString()}
+			).build());
+
+		_assertUpdateScope(
+			layout, PortletKeys.PREFS_OWNER_ID_DEFAULT, layout.getPlid());
+	}
+
+	private void _testEditScopeForSharedPortlet() throws Exception {
+		Layout layout = LayoutTestUtil.addTypePortletLayout(_group);
+
+		String defaultPreferences = _getDefaultPreferences(
+			HashMapBuilder.put(
+				"portletSetupTitle_en_US", RandomTestUtil.randomString()
+			).put(
+				"portletSetupUseCustomTitle", Boolean.TRUE.toString()
+			).build());
+
+		_portletPreferencesLocalService.addPortletPreferences(
+			_company.getCompanyId(), _group.getGroupId(),
+			PortletKeys.PREFS_OWNER_TYPE_LAYOUT, PortletKeys.PREFS_PLID_SHARED,
+			_serviceBuilderPortlet.getPortletId(), _serviceBuilderPortlet,
+			defaultPreferences);
+
+		_portletPreferencesLocalService.addPortletPreferences(
+			_company.getCompanyId(), PortletKeys.PREFS_OWNER_ID_DEFAULT,
+			PortletKeys.PREFS_OWNER_TYPE_LAYOUT, layout.getPlid(),
+			_serviceBuilderPortlet.getPortletId(), _serviceBuilderPortlet,
+			defaultPreferences);
+
+		_assertUpdateScope(
+			layout, _group.getGroupId(), PortletKeys.PREFS_PLID_SHARED);
 	}
 
 	private void _testRestoreArchivedSetupExistingName() throws Exception {
@@ -966,6 +847,178 @@ public class PortletConfigurationPortletTest {
 
 		_assertPreferences(
 			preferenceMap, _getArchivedPortletPreferences(portletItem));
+	}
+
+	private void _testUpdateArchivedSetupWithoutPermissions() throws Exception {
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		RoleTestUtil.addResourcePermission(
+			role, _serviceBuilderPortlet.getRootPortletId(),
+			ResourceConstants.SCOPE_COMPANY,
+			String.valueOf(_company.getCompanyId()), ActionKeys.CONFIGURATION);
+
+		User user = _addUser();
+
+		_roleLocalService.addUserRole(user.getUserId(), role.getRoleId());
+
+		String name = RandomTestUtil.randomString();
+
+		try {
+			Layout layout = _addLayout(
+				HashMapBuilder.put(
+					"key1", new String[] {RandomTestUtil.randomString()}
+				).build());
+
+			_invoke(
+				"updateArchivedSetup", "name", _getThemeDisplay(layout, user),
+				name);
+
+			Assert.fail();
+		}
+		catch (PrincipalException.MustHavePermission principalException) {
+			Assert.assertNotNull(principalException);
+		}
+
+		Set<String> portletItemNames = _getPortletItemNames();
+
+		Assert.assertFalse(portletItemNames.contains(name));
+	}
+
+	private void _testUpdateRolePermissions() throws Exception {
+		List<String> plids = _addLayouts(1);
+		List<Long> roleIds = _addRoles();
+
+		ReflectionTestUtil.invoke(
+			_portlet, "updateRolePermissions",
+			new Class<?>[] {ActionRequest.class, ActionResponse.class},
+			_getMockActionRequest(plids, roleIds), new MockActionResponse());
+
+		_assertResourcePermissions(plids, roleIds);
+	}
+
+	private void _testUpdateRolePermissionsInBulk() throws Exception {
+		List<String> plids = _addLayouts(100);
+		List<Long> roleIds = _addRoles();
+
+		ReflectionTestUtil.invoke(
+			_portlet, "updateRolePermissions",
+			new Class<?>[] {ActionRequest.class, ActionResponse.class},
+			_getMockActionRequest(plids, roleIds), new MockActionResponse());
+
+		_assertResourcePermissions(plids, roleIds);
+
+		FileEntry fileEntry1 = _addFileEntry();
+		FileEntry fileEntry2 = _addFileEntry();
+
+		Role guestRole = _roleLocalService.getRole(
+			_company.getCompanyId(), RoleConstants.GUEST);
+
+		_removeViewPermission(
+			DLFileEntry.class.getName(), fileEntry1.getFileEntryId(),
+			guestRole);
+
+		List<String> resourcePrimKeys = Arrays.asList(
+			String.valueOf(fileEntry1.getFileEntryId()),
+			String.valueOf(fileEntry2.getFileEntryId()));
+
+		_updateRolePermissions(
+			HashMapBuilder.put(
+				guestRole.getRoleId() + "_ACTION_ADD_DISCUSSION", "true"
+			).put(
+				guestRole.getRoleId() + "_ACTION_DOWNLOAD", "true"
+			).put(
+				guestRole.getRoleId() + "_ACTION_VIEW", "true"
+			).build(),
+			DLFileEntry.class.getName(), resourcePrimKeys,
+			Arrays.asList(guestRole.getRoleId()));
+
+		for (String resourcePrimKey : resourcePrimKeys) {
+			_assertHasResourcePermission(
+				ActionKeys.ADD_DISCUSSION, true, DLFileEntry.class.getName(),
+				resourcePrimKey, guestRole.getRoleId());
+			_assertHasResourcePermission(
+				ActionKeys.DOWNLOAD, true, DLFileEntry.class.getName(),
+				resourcePrimKey, guestRole.getRoleId());
+			_assertHasResourcePermission(
+				ActionKeys.VIEW, true, DLFileEntry.class.getName(),
+				resourcePrimKey, guestRole.getRoleId());
+		}
+
+		_updateRolePermissions(
+			Collections.emptyMap(), DLFileEntry.class.getName(),
+			resourcePrimKeys, Arrays.asList(guestRole.getRoleId()));
+
+		for (String resourcePrimKey : resourcePrimKeys) {
+			_assertHasResourcePermission(
+				ActionKeys.ADD_DISCUSSION, false, DLFileEntry.class.getName(),
+				resourcePrimKey, guestRole.getRoleId());
+			_assertHasResourcePermission(
+				ActionKeys.DOWNLOAD, false, DLFileEntry.class.getName(),
+				resourcePrimKey, guestRole.getRoleId());
+			_assertHasResourcePermission(
+				ActionKeys.VIEW, false, DLFileEntry.class.getName(),
+				resourcePrimKey, guestRole.getRoleId());
+		}
+
+		Folder folder1 = _addFolder();
+
+		Folder folder2 = _addFolder();
+
+		_removeViewPermission(
+			DLFolder.class.getName(), folder2.getFolderId(), guestRole);
+
+		resourcePrimKeys = Arrays.asList(
+			String.valueOf(folder1.getFolderId()),
+			String.valueOf(folder2.getFolderId()));
+
+		_updateRolePermissions(
+			HashMapBuilder.put(
+				guestRole.getRoleId() + "_ACTION_VIEW", "true"
+			).build(),
+			DLFolder.class.getName(), resourcePrimKeys,
+			Arrays.asList(guestRole.getRoleId()));
+
+		for (String resourcePrimKey : resourcePrimKeys) {
+			_assertHasResourcePermission(
+				ActionKeys.VIEW, true, DLFolder.class.getName(),
+				resourcePrimKey, guestRole.getRoleId());
+		}
+
+		_removeViewPermission(
+			DLFolder.class.getName(), folder2.getFolderId(), guestRole);
+
+		_updateRolePermissions(
+			HashMapBuilder.put(
+				guestRole.getRoleId() + "_ACTION_VIEW", "indeterminate"
+			).build(),
+			DLFolder.class.getName(), resourcePrimKeys,
+			Arrays.asList(guestRole.getRoleId()));
+
+		_assertHasResourcePermission(
+			ActionKeys.VIEW, true, DLFolder.class.getName(),
+			String.valueOf(folder1.getFolderId()), guestRole.getRoleId());
+		_assertHasResourcePermission(
+			ActionKeys.VIEW, false, DLFolder.class.getName(),
+			String.valueOf(folder2.getFolderId()), guestRole.getRoleId());
+
+		Role userRole = _roleLocalService.getRole(
+			_company.getCompanyId(), RoleConstants.USER);
+
+		_updateRolePermissions(
+			HashMapBuilder.put(
+				userRole.getRoleId() + "_ACTION_VIEW", "true"
+			).build(),
+			DLFolder.class.getName(), resourcePrimKeys,
+			Arrays.asList(guestRole.getRoleId(), userRole.getRoleId()));
+
+		for (String resourcePrimKey : resourcePrimKeys) {
+			_assertHasResourcePermission(
+				ActionKeys.VIEW, false, DLFolder.class.getName(),
+				resourcePrimKey, guestRole.getRoleId());
+			_assertHasResourcePermission(
+				ActionKeys.VIEW, true, DLFolder.class.getName(),
+				resourcePrimKey, userRole.getRoleId());
+		}
 	}
 
 	private void _updateRolePermissions(

@@ -47,7 +47,6 @@ import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.LinkedHashMapBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.MapUtil;
-import com.liferay.portal.kernel.util.OrderByComparator;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 
@@ -207,24 +206,10 @@ public class CPOptionLocalServiceImpl extends CPOptionLocalServiceBaseImpl {
 	}
 
 	@Override
-	public List<CPOption> findCPOptionByCompanyId(
-		long companyId, int start, int end,
-		OrderByComparator<CPOption> orderByComparator) {
-
-		return cpOptionPersistence.filterFindByCompanyId(
-			companyId, start, end, orderByComparator);
-	}
-
-	@Override
 	public CPOption getCPOption(long companyId, String key)
 		throws PortalException {
 
 		return cpOptionPersistence.findByC_K(companyId, key);
-	}
-
-	@Override
-	public int getCPOptionsCount(long companyId) {
-		return cpOptionPersistence.countByCompanyId(companyId);
 	}
 
 	@Override

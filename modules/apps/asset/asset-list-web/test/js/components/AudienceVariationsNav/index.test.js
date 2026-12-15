@@ -99,7 +99,7 @@ describe('AudienceVariationsNav', () => {
 		).not.toBeInTheDocument();
 	});
 
-	it('does not open the hidden variations modal without available audiences', async () => {
+	it('opens the hidden variations modal without available audiences', async () => {
 		await renderAudienceVariationsNav({
 			audiences: [],
 			deprecatedVariations: DEPRECATED_VARIATIONS,
@@ -108,8 +108,8 @@ describe('AudienceVariationsNav', () => {
 		advanceTimers();
 
 		expect(
-			screen.queryByText('hidden-personalized-variations')
-		).not.toBeInTheDocument();
+			screen.getByText('hidden-personalized-variations')
+		).toBeInTheDocument();
 	});
 
 	it('does not open the hidden variations modal once viewed', async () => {
@@ -212,7 +212,7 @@ describe('AudienceVariationsNav', () => {
 		advanceTimers();
 
 		expect(
-			screen.getByText('deprecated-personalized-variation')
+			screen.getByText('hidden-personalized-variation')
 		).toBeInTheDocument();
 		expect(
 			screen.queryByText('hidden-personalized-variations')
@@ -245,7 +245,7 @@ describe('AudienceVariationsNav', () => {
 		advanceTimers();
 
 		await user.click(
-			screen.getByLabelText('deprecated-personalized-variation')
+			screen.getByLabelText('hidden-personalized-variation')
 		);
 		await user.click(screen.getByRole('option', {name: 'Segment 1'}));
 
@@ -443,5 +443,51 @@ describe('AudienceVariationsNav', () => {
 			'&lt;b&gt;Audience 2&lt;&#047;b&gt;',
 			1
 		);
+	});
+
+	it('disables and enables a variation from its actions dropdown', async () => {
+		fetch.mockResolvedValue({
+			...mockAvailableAudiences(DEFAULT_PROPS.audiences),
+			ok: true,
+			status: 200,
+		});
+
+		await renderAudienceVariationsNav({
+			variations: [
+				{
+					active: false,
+					editAssetListEntryURL: 'editAssetListEntryURL',
+					enabled: true,
+					id: 'audience-1',
+					name: 'Audience 1',
+					updateAssetListEntryAudienceEntryRelURL:
+						'updateAssetListEntryAudienceEntryRelURL',
+				},
+			],
+		});
+
+		expect(screen.queryByText('disabled')).not.toBeInTheDocument();
+		expect(screen.queryByText('enable')).not.toBeInTheDocument();
+
+		await act(async () => {
+			fireEvent.click(screen.getByText('disable'));
+		});
+
+		expect(fetch).toHaveBeenCalledWith(
+			'updateAssetListEntryAudienceEntryRelURL&_portletNamespace_active=false',
+			{method: 'POST'}
+		);
+		expect(screen.getByText('disabled')).toBeInTheDocument();
+		expect(screen.queryByText('disable')).not.toBeInTheDocument();
+
+		await act(async () => {
+			fireEvent.click(screen.getByText('enable'));
+		});
+
+		expect(fetch).toHaveBeenCalledWith(
+			'updateAssetListEntryAudienceEntryRelURL&_portletNamespace_active=true',
+			{method: 'POST'}
+		);
+		expect(screen.queryByText('disabled')).not.toBeInTheDocument();
 	});
 });

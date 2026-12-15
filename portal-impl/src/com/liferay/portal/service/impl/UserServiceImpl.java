@@ -60,9 +60,9 @@ import com.liferay.portal.kernel.service.persistence.CompanyPersistence;
 import com.liferay.portal.kernel.service.persistence.UserGroupRolePersistence;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.CalendarFactoryUtil;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.OrderByComparator;
-import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.PropsValues;
 import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -78,6 +78,8 @@ import com.liferay.portal.service.permission.PasswordPolicyPermissionUtil;
 import com.liferay.portal.service.permission.UserGroupPermissionUtil;
 import com.liferay.portlet.admin.util.OmniadminUtil;
 import com.liferay.portlet.usersadmin.util.UsersAdminUtil;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -189,11 +191,6 @@ public class UserServiceImpl extends UserServiceBaseImpl {
 					getPermissionChecker(), user.getUserId(), null,
 					ActionKeys.UPDATE);
 
-				validateUpdatePermission(
-					user, screenName, emailAddress, firstName, middleName,
-					lastName, prefixListTypeId, suffixListTypeId, birthdayMonth,
-					birthdayDay, birthdayYear, male, jobTitle);
-
 				long curUserId = getUserId();
 
 				if (curUserId == user.getUserId()) {
@@ -206,6 +203,13 @@ public class UserServiceImpl extends UserServiceBaseImpl {
 						validateEmailAddress(user, emailAddress);
 					}
 				}
+
+				_validateCurrentPassword(
+					emailAddress, password1, password2, null, screenName, user);
+				validateUpdatePermission(
+					user, screenName, emailAddress, firstName, middleName,
+					lastName, prefixListTypeId, suffixListTypeId, birthdayMonth,
+					birthdayDay, birthdayYear, male, jobTitle);
 			}
 
 			user = userLocalService.addOrUpdateUser(
@@ -2973,8 +2977,14 @@ public class UserServiceImpl extends UserServiceBaseImpl {
 			checkUserGroupIds(0, userGroupIds);
 		}
 
-		boolean anonymousUser = ParamUtil.getBoolean(
-			serviceContext, "anonymousUser");
+		boolean anonymousUser = false;
+
+		HttpServletRequest httpServletRequest = serviceContext.getRequest();
+
+		if (httpServletRequest != null) {
+			anonymousUser = GetterUtil.getBoolean(
+				httpServletRequest.getAttribute("anonymousUser"));
+		}
 
 		long guestUserId = userLocalService.getGuestUserId(companyId);
 

@@ -69,9 +69,11 @@ describe('ProductMenuSidebar', () => {
 		delete (window as any).matchMedia;
 
 		document.body.classList.remove(
-			'open',
-			'product-menu-open',
-			'sidenav-transition'
+			'c-slideout-push',
+			'c-slideout-shown',
+			'c-slideout-transition',
+			'c-slideout-transition-in',
+			'c-slideout-transition-out'
 		);
 
 		jest.useRealTimers();
@@ -95,7 +97,7 @@ describe('ProductMenuSidebar', () => {
 			removeEventListener: () => {},
 		});
 
-		document.body.classList.add('open', 'product-menu-open');
+		document.body.classList.add('c-slideout-push', 'c-slideout-shown');
 
 		jest.clearAllMocks();
 
@@ -136,14 +138,14 @@ describe('ProductMenuSidebar', () => {
 
 		await act(() => handleStateRequest({visible: true}));
 
-		expect(document.body).toHaveClass('product-menu-open');
+		expect(document.body).toHaveClass('c-slideout-shown');
 
 		await userEvent.click(
 			document.body.querySelector('.cadmin > .c-slideout-backdrop')!
 		);
 
 		await waitFor(() =>
-			expect(document.body).not.toHaveClass('product-menu-open')
+			expect(document.body).not.toHaveClass('c-slideout-shown')
 		);
 
 		expect(Liferay.Util.Session.set).toHaveBeenLastCalledWith(
@@ -155,7 +157,7 @@ describe('ProductMenuSidebar', () => {
 	it('does not show a backdrop on a wide screen', () => {
 		renderComponent();
 
-		expect(document.body).toHaveClass('product-menu-open');
+		expect(document.body).toHaveClass('c-slideout-shown');
 		expect(document.querySelector('.c-slideout-backdrop')).toBeNull();
 	});
 
@@ -181,7 +183,7 @@ describe('ProductMenuSidebar', () => {
 
 		renderComponent();
 
-		expect(document.body).not.toHaveClass('product-menu-open');
+		expect(document.body).not.toHaveClass('c-slideout-shown');
 		expect(Liferay.fire).toHaveBeenCalledWith(
 			'productMenuSidebarStateChanged',
 			{visible: false}
@@ -201,14 +203,18 @@ describe('ProductMenuSidebar', () => {
 		await user.click(screen.getByLabelText('unpin-product-menu'));
 
 		await waitFor(() =>
-			expect(document.body).toHaveClass('sidenav-transition')
+			expect(document.body).toHaveClass(
+				'c-slideout-transition',
+				'c-slideout-transition-out'
+			)
 		);
 
 		act(() => {
 			jest.advanceTimersByTime(300);
 		});
 
-		expect(document.body).not.toHaveClass('sidenav-transition');
+		expect(document.body).not.toHaveClass('c-slideout-transition');
+		expect(document.body).not.toHaveClass('c-slideout-transition-out');
 	});
 
 	it('links to the other environment from the staging toggle', () => {

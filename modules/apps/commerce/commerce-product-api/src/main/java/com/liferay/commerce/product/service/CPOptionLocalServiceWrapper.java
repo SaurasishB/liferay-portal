@@ -290,16 +290,6 @@ public class CPOptionLocalServiceWrapper
 	}
 
 	@Override
-	public java.util.List<CPOption> findCPOptionByCompanyId(
-		long companyId, int start, int end,
-		com.liferay.portal.kernel.util.OrderByComparator<CPOption>
-			orderByComparator) {
-
-		return _cpOptionLocalService.findCPOptionByCompanyId(
-			companyId, start, end, orderByComparator);
-	}
-
-	@Override
 	public com.liferay.portal.kernel.dao.orm.ActionableDynamicQuery
 		getActionableDynamicQuery() {
 
@@ -376,11 +366,6 @@ public class CPOptionLocalServiceWrapper
 	@Override
 	public int getCPOptionsCount() {
 		return _cpOptionLocalService.getCPOptionsCount();
-	}
-
-	@Override
-	public int getCPOptionsCount(long companyId) {
-		return _cpOptionLocalService.getCPOptionsCount(companyId);
 	}
 
 	@Override
@@ -519,4 +504,4 @@ public class CPOptionLocalServiceWrapper
 	private CPOptionLocalService _cpOptionLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1428041238
+// LIFERAY-SERVICE-BUILDER-HASH:2021316844

@@ -86,10 +86,10 @@ import com.liferay.portal.search.aggregation.metrics.TopHitsAggregation;
 import com.liferay.portal.search.aggregation.metrics.ValueCountAggregation;
 import com.liferay.portal.search.aggregation.metrics.WeightedAvgAggregation;
 import com.liferay.portal.search.aggregation.pipeline.PipelineAggregation;
-import com.liferay.portal.search.elasticsearch9.internal.geolocation.GeoTranslator;
-import com.liferay.portal.search.elasticsearch9.internal.highlight.HighlightTranslator;
+import com.liferay.portal.search.elasticsearch9.internal.geolocation.GeoTranslatorUtil;
+import com.liferay.portal.search.elasticsearch9.internal.highlight.HighlightTranslatorUtil;
 import com.liferay.portal.search.elasticsearch9.internal.query.ElasticsearchQueryVisitor;
-import com.liferay.portal.search.elasticsearch9.internal.script.ScriptTranslator;
+import com.liferay.portal.search.elasticsearch9.internal.script.ScriptTranslatorUtil;
 import com.liferay.portal.search.elasticsearch9.internal.sort.ElasticsearchSortFieldTranslator;
 import com.liferay.portal.search.elasticsearch9.internal.util.ConversionUtil;
 import com.liferay.portal.search.elasticsearch9.internal.util.ElasticsearchStringUtil;
@@ -511,19 +511,19 @@ public class ElasticsearchAggregationVisitor
 
 		if (geoDistanceAggregation.getGeoDistanceType() != null) {
 			geoDistanceAggregationBuilder.distanceType(
-				_geoTranslator.translateGeoDistanceType(
+				GeoTranslatorUtil.translateGeoDistanceType(
 					geoDistanceAggregation.getGeoDistanceType()));
 		}
 
 		geoDistanceAggregationBuilder.field(geoDistanceAggregation.getField());
 
 		geoDistanceAggregationBuilder.origin(
-			_geoTranslator.translateGeoLocationPoint(
+			GeoTranslatorUtil.translateGeoLocationPoint(
 				geoDistanceAggregation.getGeoLocationPoint()));
 
 		if (geoDistanceAggregation.getDistanceUnit() != null) {
 			geoDistanceAggregationBuilder.unit(
-				_geoTranslator.translateDistanceUnit(
+				GeoTranslatorUtil.translateDistanceUnit(
 					geoDistanceAggregation.getDistanceUnit()));
 		}
 
@@ -1372,7 +1372,7 @@ public class ElasticsearchAggregationVisitor
 
 		if (topHitsAggregation.getHighlight() != null) {
 			topHitsAggregationBuilder.highlight(
-				_highlightTranslator.translate(
+				HighlightTranslatorUtil.translate(
 					topHitsAggregation.getHighlight()));
 		}
 
@@ -1385,7 +1385,8 @@ public class ElasticsearchAggregationVisitor
 						elasticsearchScriptField.ignoreFailure(
 							scriptField.isIgnoreFailure()
 						).script(
-							scriptTranslator.translate(scriptField.getScript())
+							ScriptTranslatorUtil.translate(
+								scriptField.getScript())
 						))));
 
 		SetterUtil.setNotNullInteger(
@@ -1589,8 +1590,6 @@ public class ElasticsearchAggregationVisitor
 		throw new IllegalArgumentException("Invalid value type " + valueType);
 	}
 
-	protected final ScriptTranslator scriptTranslator = new ScriptTranslator();
-
 	private ElasticsearchAggregationVisitor() {
 	}
 
@@ -1627,7 +1626,7 @@ public class ElasticsearchAggregationVisitor
 		}
 
 		if (script != null) {
-			builder.script(scriptTranslator.translate(script));
+			builder.script(ScriptTranslatorUtil.translate(script));
 		}
 
 		return builder.build();
@@ -1773,7 +1772,7 @@ public class ElasticsearchAggregationVisitor
 
 		return ScriptedHeuristic.of(
 			scriptedHeuristic -> scriptedHeuristic.script(
-				scriptTranslator.translate(
+				ScriptTranslatorUtil.translate(
 					scriptSignificanceHeuristic.getScript())));
 	}
 
@@ -1788,9 +1787,6 @@ public class ElasticsearchAggregationVisitor
 			"1y", CalendarInterval.Year
 		).build();
 
-	private final GeoTranslator _geoTranslator = new GeoTranslator();
-	private final HighlightTranslator _highlightTranslator =
-		new HighlightTranslator();
 	private final SortFieldTranslator<SortOptions> _sortFieldTranslator =
 		new ElasticsearchSortFieldTranslator();
 

@@ -41,6 +41,17 @@ const DEFAULT_PROPS = {
 	timeZoneId: 'UTC',
 };
 
+const expandSection = async (label: string) => {
+	const sectionLabel = screen.getByText(label, {selector: 'label'});
+	const sheet = sectionLabel.closest('.sheet');
+
+	const button = within(sheet as HTMLElement).getByRole('button', {
+		name: /expand-x/,
+	});
+
+	await userEvent.click(button);
+};
+
 const lookAndFeelControlNames = [
 	'THEME_REFERENCE',
 	'LOGO',
@@ -331,5 +342,52 @@ describe('NewSiteTemplateSync', () => {
 			)
 		).toBeInTheDocument();
 		expect(screen.getByRole('button', {name: /^sync$/i})).toBeDisabled();
+	});
+
+	it('disables the sync when every content type is unselected with comments and ratings enabled', async () => {
+		renderComponent({
+			commentsAndRatingsEnabled: true,
+			syncPreview: mockPreview,
+		});
+
+		await expandSection('Content & Data');
+
+		for (const name of [
+			'Design',
+			'Site Builder',
+			'Documents and Media',
+			'Web Content',
+		]) {
+			await userEvent.click(screen.getByRole('checkbox', {name}));
+		}
+
+		expect(
+			await screen.findByText(
+				'please-select-at-least-one-entity-type-to-continue'
+			)
+		).toBeInTheDocument();
+		expect(screen.getByRole('button', {name: /^sync$/i})).toBeDisabled();
+	});
+
+	it('keeps the sync enabled while a content type is still selected with comments and ratings enabled', async () => {
+		renderComponent({
+			commentsAndRatingsEnabled: true,
+			syncPreview: mockPreview,
+		});
+
+		await expandSection('Content & Data');
+
+		for (const name of ['Design', 'Site Builder', 'Documents and Media']) {
+			await userEvent.click(screen.getByRole('checkbox', {name}));
+		}
+
+		await waitFor(() => {
+			expect(screen.getByRole('button', {name: /^sync$/i})).toBeEnabled();
+		});
+		expect(
+			screen.queryByText(
+				'please-select-at-least-one-entity-type-to-continue'
+			)
+		).not.toBeInTheDocument();
 	});
 });

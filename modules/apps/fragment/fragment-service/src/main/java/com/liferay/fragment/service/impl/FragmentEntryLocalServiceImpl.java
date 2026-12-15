@@ -228,9 +228,7 @@ public class FragmentEntryLocalServiceImpl
 			uniqueValue -> {
 				FragmentEntry existingFragmentEntry =
 					fragmentEntryPersistence.fetchByG_FCI_LikeN_First(
-						sourceFragmentEntry.getGroupId(),
-						sourceFragmentEntry.getFragmentCollectionId(),
-						uniqueValue, null);
+						groupId, fragmentCollectionId, uniqueValue, null);
 
 				if (existingFragmentEntry == null) {
 					return true;
@@ -308,6 +306,10 @@ public class FragmentEntryLocalServiceImpl
 				draftFragmentEntry.getTypeOptions());
 
 			updateDraft(targetDraftFragmentEntry);
+
+			_copyFragmentEntryResources(
+				draftFragmentEntry, originalFragmentCollectionId,
+				fragmentCollectionId);
 		}
 
 		if (copyPublishedFragmentEntry != null) {
@@ -923,7 +925,7 @@ public class FragmentEntryLocalServiceImpl
 			FileEntry fileEntry = entry.getValue();
 
 			_portletFileRepository.addPortletFileEntry(
-				null, serviceContext.getScopeGroupId(),
+				null, targetFragmentCollection.getGroupId(),
 				serviceContext.getUserId(), FragmentCollection.class.getName(),
 				targetFragmentCollection.getFragmentCollectionId(),
 				FragmentPortletKeys.FRAGMENT, folderId,

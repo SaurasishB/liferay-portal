@@ -78,13 +78,6 @@ public class SegmentsEntryRelServiceUtil {
 			groupId, classNameId, classPK);
 	}
 
-	public static boolean hasSegmentsEntryRel(
-		long segmentsEntryId, long classNameId, long classPK) {
-
-		return getService().hasSegmentsEntryRel(
-			segmentsEntryId, classNameId, classPK);
-	}
-
 	public static SegmentsEntryRelService getService() {
 		return _serviceSnapshot.get();
 	}
@@ -94,4 +87,4 @@ public class SegmentsEntryRelServiceUtil {
 			SegmentsEntryRelServiceUtil.class, SegmentsEntryRelService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1276396073
+// LIFERAY-SERVICE-BUILDER-HASH:-1469278285

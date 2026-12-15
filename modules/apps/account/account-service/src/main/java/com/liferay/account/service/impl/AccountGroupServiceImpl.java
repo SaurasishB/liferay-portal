@@ -51,7 +51,8 @@ public class AccountGroupServiceImpl extends AccountGroupServiceBaseImpl {
 			getPermissionChecker(), AccountActionKeys.ADD_ACCOUNT_GROUP);
 
 		return accountGroupLocalService.addAccountGroup(
-			externalReferenceCode, userId, description, name, serviceContext);
+			externalReferenceCode, getUserId(), description, name,
+			serviceContext);
 	}
 
 	@Override

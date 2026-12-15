@@ -1,24 +1,25 @@
-// Pages without the CMS Sidebar fragment keep the menu they had.
-
 body.cms-unified-sidebar:has(.cms-sidebar-container) {
-	--product-menu-width: 0px;
+	&.c-slideout-transition-in,
+	&.c-slideout-transition-out {
+		overflow: visible;
+	}
 
-	&.sidenav-transition:not(.c-prefers-reduced-motion) #wrapper {
+	&.c-slideout-transition:not(.c-prefers-reduced-motion) #wrapper {
 		@media (prefers-reduced-motion: no-preference) {
 			transition: padding-left 0.14s ease-out;
 		}
 	}
 
-	// The CMS Sidebar fragment renders the navigation from the menu drop zone,
-	// so the rest of that column is hidden while the sidebar stays visible.
+	.cms-control-menu .tbar-item:has(.sidebar-toggle[hidden]),
+	.cms-control-menu .tbar-item:has(> [data-lfr-editable-id='sidebarImage']) {
+		display: none;
+	}
 
 	.lfr-layout-structure-item-sidebar .sidebar-layout {
 		--sidebar-layout-height: 100vh;
 
 		display: block;
 		min-height: calc(100vh - var(--top-bar-height, 0rem));
-
-		// A fixed column would trap the sidebar below its own backdrop.
 
 		.sidebar-container {
 			position: absolute;
@@ -32,12 +33,107 @@ body.cms-unified-sidebar:has(.cms-sidebar-container) {
 	}
 
 	@include media-breakpoint-up(lg) {
-		&.cms-sidebar-open {
-			--product-menu-width: 280px;
+		&.cms-sidebar-open #wrapper {
+			padding-left: 280px;
+		}
+	}
+}
 
-			#wrapper {
-				padding-left: var(--product-menu-width);
+body.cms-unified-sidebar-edit
+	.lfr-layout-structure-item-sidebar:has(.cms-sidebar-container) {
+	div:has(> .top-bar + .sidebar-layout) {
+		display: grid;
+		grid-template-areas:
+			'sidebar topbar'
+			'sidebar content';
+		grid-template-columns: var(--sidebar-layout-width, 280px) minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr);
+		min-height: calc(100vh - var(--control-menu-container-height, 0px));
+
+		> .top-bar {
+			grid-area: topbar;
+		}
+	}
+
+	.sidebar-layout {
+		--sidebar-layout-height: calc(
+			100vh - var(--control-menu-container-height, 0px)
+		);
+
+		display: contents;
+	}
+
+	.sidebar-container > .sidebar {
+		overflow: hidden;
+	}
+
+	.sidebar-body {
+		padding-top: 0;
+
+		.page-editor__root
+			> .page-editor__topper:not(:has(.cms-sidebar-container)) {
+			display: none;
+		}
+	}
+}
+
+html:not(#__):not(#___)
+	body.cms-unified-sidebar-edit
+	.cms-sidebar-container
+	.c-slideout {
+	height: var(--sidebar-layout-height);
+	position: relative;
+	z-index: auto;
+}
+
+html:not(#__):not(#___) .cms-sidebar-container {
+	--cadmin-c-slideout-sidebar-width: 280px;
+
+	.cms-sidebar-skeleton {
+		display: none;
+
+		.skeleton {
+			background-color: var(--cadmin-light-l1);
+			border-right: 0.5px solid var(--cadmin-secondary-l0);
+			box-shadow: none;
+			overflow: hidden;
+			position: relative;
+
+			&::after {
+				animation: cms-sidebar-shimmer 1.6s infinite;
+				background: linear-gradient(
+					90deg,
+					rgb(from var(--cadmin-light-l1) r g b / 0) 0%,
+					rgb(from var(--cadmin-light-l1) r g b / 0.6) 50%,
+					rgb(from var(--cadmin-light-l1) r g b / 0) 100%
+				);
+				content: '';
+				inset: 0;
+				position: absolute;
+				transform: translateX(-100%);
 			}
 		}
+	}
+
+	.cms-sidebar-skeleton-image {
+		aspect-ratio: 320 / 650;
+		color: var(--cadmin-secondary-l3);
+		flex-shrink: 0;
+		width: 100%;
+	}
+}
+
+@include media-breakpoint-up(lg) {
+	html:not(#__):not(#___)
+		body.cms-sidebar-open
+		.cms-sidebar-container
+		.cms-sidebar-skeleton {
+		display: flex;
+	}
+}
+
+@keyframes cms-sidebar-shimmer {
+	100% {
+		transform: translateX(100%);
 	}
 }

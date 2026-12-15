@@ -132,8 +132,10 @@ public class ObjectEntryServiceImpl extends ObjectEntryServiceBaseImpl {
 			ServiceContext serviceContext)
 		throws PortalException {
 
+		User user = getUser();
+
 		ObjectEntry objectEntry = objectEntryPersistence.fetchByERC_G_C_ODI(
-			externalReferenceCode, groupId, serviceContext.getCompanyId(),
+			externalReferenceCode, groupId, user.getCompanyId(),
 			objectDefinitionId);
 
 		if (objectEntry == null) {
@@ -232,12 +234,7 @@ public class ObjectEntryServiceImpl extends ObjectEntryServiceBaseImpl {
 	public ObjectEntry deleteObjectEntry(long objectEntryId)
 		throws PortalException {
 
-		ObjectEntry objectEntry = objectEntryPersistence.findByPrimaryKey(
-			objectEntryId);
-
-		_checkPermission(
-			ActionKeys.DELETE, objectEntry.getObjectDefinitionId(),
-			objectEntry);
+		_checkPermission(ActionKeys.DELETE, objectEntryId);
 
 		return objectEntryLocalService.deleteObjectEntry(objectEntryId);
 	}
@@ -247,12 +244,7 @@ public class ObjectEntryServiceImpl extends ObjectEntryServiceBaseImpl {
 			long objectEntryId, ServiceContext serviceContext)
 		throws PortalException {
 
-		ObjectEntry objectEntry = objectEntryPersistence.findByPrimaryKey(
-			objectEntryId);
-
-		checkModelResourcePermission(
-			objectEntry.getObjectDefinitionId(), objectEntry.getObjectEntryId(),
-			ActionKeys.UPDATE);
+		_checkPermission(ActionKeys.UPDATE, objectEntryId);
 
 		return objectEntryLocalService.expireObjectEntry(
 			getUserId(), objectEntryId, serviceContext);
@@ -668,12 +660,7 @@ public class ObjectEntryServiceImpl extends ObjectEntryServiceBaseImpl {
 	public void subscribeObjectEntry(long groupId, long objectEntryId)
 		throws PortalException {
 
-		ObjectEntry objectEntry = objectEntryPersistence.findByPrimaryKey(
-			objectEntryId);
-
-		checkModelResourcePermission(
-			objectEntry.getObjectDefinitionId(), objectEntry.getObjectEntryId(),
-			ActionKeys.SUBSCRIBE);
+		_checkPermission(ActionKeys.SUBSCRIBE, objectEntryId);
 
 		objectEntryLocalService.subscribeObjectEntry(
 			getUserId(), groupId, objectEntryId);
@@ -683,12 +670,7 @@ public class ObjectEntryServiceImpl extends ObjectEntryServiceBaseImpl {
 	public void unsubscribeObjectEntry(long objectEntryId)
 		throws PortalException {
 
-		ObjectEntry objectEntry = objectEntryPersistence.findByPrimaryKey(
-			objectEntryId);
-
-		checkModelResourcePermission(
-			objectEntry.getObjectDefinitionId(), objectEntry.getObjectEntryId(),
-			ActionKeys.SUBSCRIBE);
+		_checkPermission(ActionKeys.SUBSCRIBE, objectEntryId);
 
 		objectEntryLocalService.unsubscribeObjectEntry(
 			getUserId(), objectEntryId);
@@ -876,6 +858,16 @@ public class ObjectEntryServiceImpl extends ObjectEntryServiceBaseImpl {
 		}
 	}
 
+	private void _checkPermission(String actionId, long objectEntryId)
+		throws PortalException {
+
+		ObjectEntry objectEntry = objectEntryPersistence.findByPrimaryKey(
+			objectEntryId);
+
+		_checkPermission(
+			actionId, objectEntry.getObjectDefinitionId(), objectEntry);
+	}
+
 	private void _checkPermission(
 			String actionId, long objectDefinitionId, ObjectEntry objectEntry)
 		throws PortalException {
@@ -889,9 +881,9 @@ public class ObjectEntryServiceImpl extends ObjectEntryServiceBaseImpl {
 			ObjectEntry objectEntry, Map<String, Serializable> values)
 		throws PortalException {
 
-		checkModelResourcePermission(
-			objectEntry.getObjectDefinitionId(), objectEntry.getObjectEntryId(),
-			ActionKeys.UPDATE);
+		_checkPermission(
+			ActionKeys.UPDATE, objectEntry.getObjectDefinitionId(),
+			objectEntry);
 
 		_checkAttachmentPermissions(
 			objectEntry.getValues(), objectEntry.getObjectDefinitionId(),

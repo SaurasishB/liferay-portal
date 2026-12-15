@@ -37,7 +37,6 @@ import com.liferay.portal.kernel.util.OrderByComparator;
 
 import java.io.Serializable;
 
-import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -393,11 +392,6 @@ public interface ObjectEntryLocalService
 	public int getObjectEntriesCount(long objectDefinitionId);
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
-	public long getObjectEntriesCount(
-			long userId, Date createDate, long objectDefinitionId)
-		throws PortalException;
-
-	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public int getObjectEntriesCount(long groupId, long objectDefinitionId);
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
@@ -605,11 +599,6 @@ public interface ObjectEntryLocalService
 	public void unsubscribeObjectEntry(long userId, long objectEntryId)
 		throws PortalException;
 
-	public void updateAsset(
-			long userId, ObjectEntry objectEntry, long[] assetCategoryIds,
-			String[] assetTagNames, long[] assetLinkEntryIds, Double priority)
-		throws PortalException;
-
 	public void updateLatestRootObjectEntryVersion(
 			long userId, long objectEntryId)
 		throws PortalException;
@@ -655,4 +644,4 @@ public interface ObjectEntryLocalService
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:364282858
+// LIFERAY-SERVICE-BUILDER-HASH:-610519906

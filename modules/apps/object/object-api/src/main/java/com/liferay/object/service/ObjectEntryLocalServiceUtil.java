@@ -508,14 +508,6 @@ public class ObjectEntryLocalServiceUtil {
 		return getService().getObjectEntriesCount(objectDefinitionId);
 	}
 
-	public static long getObjectEntriesCount(
-			long userId, java.util.Date createDate, long objectDefinitionId)
-		throws PortalException {
-
-		return getService().getObjectEntriesCount(
-			userId, createDate, objectDefinitionId);
-	}
-
 	public static int getObjectEntriesCount(
 		long groupId, long objectDefinitionId) {
 
@@ -859,16 +851,6 @@ public class ObjectEntryLocalServiceUtil {
 		getService().unsubscribeObjectEntry(userId, objectEntryId);
 	}
 
-	public static void updateAsset(
-			long userId, ObjectEntry objectEntry, long[] assetCategoryIds,
-			String[] assetTagNames, long[] assetLinkEntryIds, Double priority)
-		throws PortalException {
-
-		getService().updateAsset(
-			userId, objectEntry, assetCategoryIds, assetTagNames,
-			assetLinkEntryIds, priority);
-	}
-
 	public static void updateLatestRootObjectEntryVersion(
 			long userId, long objectEntryId)
 		throws PortalException {
@@ -949,4 +931,4 @@ public class ObjectEntryLocalServiceUtil {
 			ObjectEntryLocalServiceUtil.class, ObjectEntryLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-754416060
+// LIFERAY-SERVICE-BUILDER-HASH:-2029831039
