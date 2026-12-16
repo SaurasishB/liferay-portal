@@ -23,7 +23,9 @@ import com.liferay.petra.string.StringUtil;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.dao.orm.ActionableDynamicQuery;
 import com.liferay.portal.kernel.dao.orm.RestrictionsFactoryUtil;
+import com.liferay.portal.kernel.exception.LocaleException;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.model.GroupedModel;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.search.Indexable;
@@ -137,6 +139,8 @@ public class TranslationEntryLocalServiceImpl
 			InfoItemFieldValues infoItemFieldValues,
 			ServiceContext serviceContext)
 		throws PortalException {
+
+		_validateLocale(groupId, sourceLanguageId, targetLanguageId);
 
 		try {
 			infoItemReference = infoItemFieldValues.getInfoItemReference();
@@ -380,11 +384,27 @@ public class TranslationEntryLocalServiceImpl
 		}
 	}
 
+	private void _validateLocale(
+			long groupId, String sourceLanguageId, String targetLanguageId)
+		throws LocaleException {
+
+		if (!_language.isAvailableLocale(groupId, sourceLanguageId) ||
+			!_language.isAvailableLocale(groupId, targetLanguageId)) {
+
+			throw new LocaleException(
+				LocaleException.TYPE_CONTENT,
+				"Invalid source or target language ID");
+		}
+	}
+
 	@Reference
 	private AssetEntryLocalService _assetEntryLocalService;
 
 	@Reference
 	private InfoItemServiceRegistry _infoItemServiceRegistry;
+
+	@Reference
+	private Language _language;
 
 	@Reference
 	private Portal _portal;
