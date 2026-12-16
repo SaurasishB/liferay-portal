@@ -55,7 +55,7 @@ ViewDisplayContext viewDisplayContext = (ViewDisplayContext)request.getAttribute
 						symbol="<%= viewDisplayContext.getLanguageIcon(translationEntry) %>"
 					/>
 
-					<%= viewDisplayContext.getLanguageLabel(translationEntry) %>
+					<%= HtmlUtil.escape(viewDisplayContext.getLanguageLabel(translationEntry)) %>
 				</liferay-ui:search-container-column-text>
 
 				<liferay-ui:search-container-column-status
