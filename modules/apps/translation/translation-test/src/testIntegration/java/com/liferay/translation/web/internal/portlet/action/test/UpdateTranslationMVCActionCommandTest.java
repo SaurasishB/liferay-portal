@@ -225,6 +225,50 @@ public class UpdateTranslationMVCActionCommandTest {
 	}
 
 	@Test
+	@TestInfo("LPD-119567")
+	public void testDoProcessActionWithInvalidTargetLanguageId()
+		throws Exception {
+
+		JournalArticle journalArticle = _addArticle();
+
+		MockActionRequest mockActionRequest = _getMockActionRequest(
+			_classNameLocalService.getClassNameId(JournalArticle.class),
+			journalArticle.getResourcePrimKey(),
+			HashMapBuilder.put(
+				"infoField--DDMStructure_name--", RandomTestUtil.randomString()
+			).put(
+				"infoField--JournalArticle_description--",
+				RandomTestUtil.randomString()
+			).put(
+				"infoField--JournalArticle_title--",
+				RandomTestUtil.randomString()
+			).build(),
+			journalArticle.getGroupId());
+
+		String targetLanguageId = "<img src=x onerror=window.xss=1>";
+
+		mockActionRequest.setParameter("targetLanguageId", targetLanguageId);
+
+		_mvcActionCommand.processAction(
+			mockActionRequest, new MockActionResponse());
+
+		TranslationEntry translationEntry =
+			_translationEntryLocalService.fetchTranslationEntry(
+				JournalArticle.class.getName(),
+				journalArticle.getResourcePrimKey(), targetLanguageId);
+
+		try {
+			Assert.assertNull(translationEntry);
+		}
+		finally {
+			if (translationEntry != null) {
+				_translationEntryLocalService.deleteTranslationEntry(
+					translationEntry);
+			}
+		}
+	}
+
+	@Test
 	@TestInfo("LPD-87379")
 	public void testDoProcessActionWithLayout() throws Exception {
 		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
