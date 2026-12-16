@@ -309,6 +309,21 @@ public class BatchEnginePortletDataHandlerTest {
 		}
 
 		_workflowDefinitions.clear();
+
+		for (ObjectDefinition objectDefinition : _objectDefinitions) {
+			ObjectDefinition existingObjectDefinition =
+				_objectDefinitionLocalService.fetchObjectDefinition(
+					objectDefinition.getObjectDefinitionId());
+
+			if (existingObjectDefinition == null) {
+				continue;
+			}
+
+			_objectDefinitionLocalService.deleteObjectDefinition(
+				existingObjectDefinition);
+		}
+
+		_objectDefinitions.clear();
 	}
 
 	@Test
@@ -8324,8 +8339,7 @@ public class BatchEnginePortletDataHandlerTest {
 	private ObjectDefinitionSettingLocalService
 		_objectDefinitionSettingLocalService;
 
-	@DeleteAfterTestRun
-	private List<ObjectDefinition> _objectDefinitions = new ArrayList<>();
+	private final List<ObjectDefinition> _objectDefinitions = new ArrayList<>();
 
 	@Inject
 	private ObjectEntryLocalService _objectEntryLocalService;
@@ -8884,8 +8898,9 @@ public class BatchEnginePortletDataHandlerTest {
 		private boolean _includeWorkflowDefinitions;
 		private File _larFile;
 		private int _lastHours;
-		private List<Long> _layoutIds = new ArrayList<>();
-		private List<ObjectDefinition> _objectDefinitions = new ArrayList<>();
+		private final List<Long> _layoutIds = new ArrayList<>();
+		private final List<ObjectDefinition> _objectDefinitions =
+			new ArrayList<>();
 		private boolean _permissions;
 		private boolean _privateLayouts;
 		private Date _startDate;

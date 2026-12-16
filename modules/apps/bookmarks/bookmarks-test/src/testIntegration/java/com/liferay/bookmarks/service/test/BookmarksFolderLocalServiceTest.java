@@ -28,6 +28,7 @@ import com.liferay.portal.kernel.service.ClassNameLocalServiceUtil;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalServiceUtil;
 import com.liferay.portal.kernel.service.RoleLocalServiceUtil;
 import com.liferay.portal.kernel.service.SystemEventLocalServiceUtil;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
@@ -147,7 +148,11 @@ public class BookmarksFolderLocalServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-120147")
 	public void testMoveFolder() throws Exception {
+
+		// Destination folder
+
 		BookmarksFolder folder = BookmarksTestUtil.addFolder(
 			_group.getGroupId(), RandomTestUtil.randomString());
 
@@ -163,6 +168,40 @@ public class BookmarksFolderLocalServiceTest {
 			initialParentFolderId, folder.getParentFolderId());
 		Assert.assertEquals(
 			destinationFolder.getFolderId(), folder.getParentFolderId());
+
+		// Itself
+
+		folder = BookmarksTestUtil.addFolder(
+			_group.getGroupId(), RandomTestUtil.randomString());
+
+		folder = BookmarksFolderLocalServiceUtil.moveFolder(
+			folder.getFolderId(), folder.getFolderId());
+
+		Assert.assertEquals(
+			BookmarksFolderConstants.DEFAULT_PARENT_FOLDER_ID,
+			folder.getParentFolderId());
+
+		// Subfolder
+
+		folder = BookmarksTestUtil.addFolder(
+			_group.getGroupId(), RandomTestUtil.randomString());
+
+		BookmarksFolder subfolder = BookmarksTestUtil.addFolder(
+			_group.getGroupId(), folder.getFolderId(),
+			RandomTestUtil.randomString());
+
+		folder = BookmarksFolderLocalServiceUtil.moveFolder(
+			folder.getFolderId(), subfolder.getFolderId());
+
+		Assert.assertEquals(
+			BookmarksFolderConstants.DEFAULT_PARENT_FOLDER_ID,
+			folder.getParentFolderId());
+
+		subfolder = BookmarksFolderLocalServiceUtil.getFolder(
+			subfolder.getFolderId());
+
+		Assert.assertEquals(
+			folder.getFolderId(), subfolder.getParentFolderId());
 	}
 
 	@Test

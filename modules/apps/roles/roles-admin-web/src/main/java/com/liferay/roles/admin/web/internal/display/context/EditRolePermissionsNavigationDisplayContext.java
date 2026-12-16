@@ -14,6 +14,7 @@ import com.liferay.application.list.PanelApp;
 import com.liferay.application.list.PanelAppRegistry;
 import com.liferay.application.list.PanelCategory;
 import com.liferay.application.list.constants.ApplicationListWebKeys;
+import com.liferay.application.list.constants.ApplicationsMenuPortletKeys;
 import com.liferay.application.list.constants.PanelCategoryKeys;
 import com.liferay.application.list.display.context.logic.PersonalMenuEntryHelper;
 import com.liferay.application.list.util.PanelCategoryRegistryUtil;
@@ -167,6 +168,20 @@ public class EditRolePermissionsNavigationDisplayContext {
 		_backURL = ParamUtil.getString(_httpServletRequest, "backURL");
 
 		return _backURL;
+	}
+
+	private List<PanelApp> _getConfigurablePanelApps(
+		PanelCategory panelCategory) {
+
+		return ListUtil.filter(
+			_panelAppRegistry.getPanelApps(panelCategory),
+			panelApp -> !ArrayUtil.contains(
+				new String[] {
+					ApplicationsMenuPortletKeys.APPLICATIONS_HOME,
+					ApplicationsMenuPortletKeys.COMMERCE_HOME,
+					ApplicationsMenuPortletKeys.CONTROL_PANEL_HOME
+				},
+				panelApp.getPortletId()));
 	}
 
 	private String _getEditPermissionsResourceURL(String portletResource) {
@@ -550,7 +565,7 @@ public class EditRolePermissionsNavigationDisplayContext {
 			for (PanelCategory panelCategory : panelCategories) {
 				NavigationItem panelCategoryNavigationItem =
 					_getPanelAppsNavigationItem(
-						_panelAppRegistry.getPanelApps(panelCategory),
+						_getConfigurablePanelApps(panelCategory),
 						panelCategory);
 
 				if (panelCategoryNavigationItem == null) {

@@ -14,12 +14,12 @@ import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.LayoutTypePortlet;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.service.CompanyLocalService;
+import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
-import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.WebKeys;
@@ -56,7 +56,6 @@ import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.FrameworkUtil;
 import org.osgi.framework.ServiceReference;
-import org.osgi.framework.ServiceRegistration;
 
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -83,14 +82,6 @@ public class SegmentsExperienceSelectorDisplayContextTest {
 
 		BundleContext bundleContext = bundle.getBundleContext();
 
-		_mockReactRenderer = new MockReactRenderer();
-
-		_serviceRegistration = bundleContext.registerService(
-			ReactRenderer.class, _mockReactRenderer,
-			HashMapDictionaryBuilder.<String, Object>put(
-				"service.ranking", Integer.MAX_VALUE
-			).build());
-
 		Collection<ServiceReference<ProductNavigationControlMenuEntry>>
 			serviceReferences = bundleContext.getServiceReferences(
 				ProductNavigationControlMenuEntry.class,
@@ -104,11 +95,15 @@ public class SegmentsExperienceSelectorDisplayContextTest {
 
 		_productNavigationControlMenuEntry = bundleContext.getService(
 			iterator.next());
+
+		_autoCloseable = ReflectionTestUtil.setFieldValueWithAutoCloseable(
+			_productNavigationControlMenuEntry, "_reactRenderer",
+			_mockReactRenderer);
 	}
 
 	@After
 	public void tearDown() throws Exception {
-		_serviceRegistration.unregister();
+		_autoCloseable.close();
 	}
 
 	@Test
@@ -333,6 +328,8 @@ public class SegmentsExperienceSelectorDisplayContextTest {
 		return themeDisplay;
 	}
 
+	private AutoCloseable _autoCloseable;
+
 	@Inject
 	private CompanyLocalService _companyLocalService;
 
@@ -340,7 +337,8 @@ public class SegmentsExperienceSelectorDisplayContextTest {
 	private Group _group;
 
 	private Layout _layout;
-	private MockReactRenderer _mockReactRenderer;
+	private final MockReactRenderer _mockReactRenderer =
+		new MockReactRenderer();
 	private ProductNavigationControlMenuEntry
 		_productNavigationControlMenuEntry;
 
@@ -349,8 +347,6 @@ public class SegmentsExperienceSelectorDisplayContextTest {
 
 	@Inject
 	private SegmentsExperienceLocalService _segmentsExperienceLocalService;
-
-	private ServiceRegistration<?> _serviceRegistration;
 
 	private class MockReactRenderer implements ReactRenderer {
 

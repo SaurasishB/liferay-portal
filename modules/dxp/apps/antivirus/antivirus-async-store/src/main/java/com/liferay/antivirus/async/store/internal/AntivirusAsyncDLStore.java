@@ -5,9 +5,9 @@
 
 package com.liferay.antivirus.async.store.internal;
 
-import com.liferay.antivirus.async.store.constants.AntivirusAsyncDestinationNames;
+import com.liferay.antivirus.async.store.internal.constants.AntivirusAsyncDestinationNames;
 import com.liferay.antivirus.async.store.internal.event.AntivirusAsyncEventListenerManager;
-import com.liferay.antivirus.async.store.util.AntivirusAsyncUtil;
+import com.liferay.antivirus.async.store.internal.util.AntivirusAsyncUtil;
 import com.liferay.document.library.kernel.antivirus.AntivirusScannerUtil;
 import com.liferay.document.library.kernel.exception.AccessDeniedException;
 import com.liferay.document.library.kernel.exception.DirectoryNameException;
@@ -348,6 +348,9 @@ public class AntivirusAsyncDLStore implements DLStore {
 			long companyId, long repositoryId, String fileName,
 			String fromVersionLabel, String toVersionLabel)
 		throws PortalException {
+
+		_validate(fileName, null, null, false, fromVersionLabel);
+		_validate(fileName, null, null, false, toVersionLabel);
 
 		InputStream inputStream = _store.getFileAsStream(
 			companyId, repositoryId, fileName, fromVersionLabel);

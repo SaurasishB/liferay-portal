@@ -10,6 +10,7 @@ import com.liferay.analytics.machine.learning.content.UserContentRecommendationM
 import com.liferay.analytics.test.util.AnalyticsCompanyConfigurationTemporarySwapper;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.asset.kernel.model.AssetEntry;
+import com.liferay.asset.kernel.service.AssetEntryLocalService;
 import com.liferay.info.collection.provider.CollectionQuery;
 import com.liferay.info.collection.provider.InfoCollectionProvider;
 import com.liferay.info.item.InfoItemServiceRegistry;
@@ -19,11 +20,19 @@ import com.liferay.journal.model.JournalArticle;
 import com.liferay.journal.test.util.JournalTestUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.ResourceConstants;
+import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.model.role.RoleConstants;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
+import com.liferay.portal.kernel.service.UserLocalService;
+import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.search.engine.adapter.SearchEngineAdapter;
@@ -32,6 +41,8 @@ import com.liferay.portal.search.index.IndexNameBuilder;
 import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
+
+import java.util.List;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -76,28 +87,8 @@ public class UserContentRecommendationInfoItemCollectionProviderTest {
 
 	@Test
 	public void testGetCollectionInfoPage() throws Exception {
-		try (AnalyticsCompanyConfigurationTemporarySwapper
-				analyticsCompanyConfigurationTemporarySwapper =
-					new AnalyticsCompanyConfigurationTemporarySwapper(
-						TestPropsValues.getCompanyId())) {
-
-			InfoCollectionProvider<AssetEntry> infoCollectionProvider =
-				_infoItemServiceRegistry.getInfoItemService(
-					InfoCollectionProvider.class,
-					StringBundler.concat(
-						"com.liferay.analytics.machine.learning.internal.",
-						"recommendation.info.collection.provider.",
-						"UserContentRecommendationInfoItemCollectionProvider"));
-
-			Assert.assertNotNull(infoCollectionProvider);
-
-			InfoPage<AssetEntry> infoPage =
-				infoCollectionProvider.getCollectionInfoPage(
-					new CollectionQuery());
-
-			Assert.assertEquals(
-				_initialTotalCount + _ENTRIES_COUNT, infoPage.getTotalCount());
-		}
+		_testGetCollectionInfoPage();
+		_testGetCollectionInfoPageWithoutViewPermission();
 	}
 
 	private void _addUserContentRecommendations() throws Exception {
@@ -137,7 +128,98 @@ public class UserContentRecommendationInfoItemCollectionProviderTest {
 		return userContentRecommendation;
 	}
 
+	private void _testGetCollectionInfoPage() throws Exception {
+		try (AnalyticsCompanyConfigurationTemporarySwapper
+				analyticsCompanyConfigurationTemporarySwapper =
+					new AnalyticsCompanyConfigurationTemporarySwapper(
+						TestPropsValues.getCompanyId())) {
+
+			InfoCollectionProvider<AssetEntry> infoCollectionProvider =
+				_infoItemServiceRegistry.getInfoItemService(
+					InfoCollectionProvider.class,
+					StringBundler.concat(
+						"com.liferay.analytics.machine.learning.internal.",
+						"recommendation.info.collection.provider.",
+						"UserContentRecommendationInfoItemCollectionProvider"));
+
+			InfoPage<AssetEntry> infoPage =
+				infoCollectionProvider.getCollectionInfoPage(
+					new CollectionQuery());
+
+			Assert.assertEquals(
+				_initialTotalCount + _ENTRIES_COUNT, infoPage.getTotalCount());
+		}
+	}
+
+	private void _testGetCollectionInfoPageWithoutViewPermission()
+		throws Exception {
+
+		JournalArticle journalArticle = JournalTestUtil.addArticle(
+			_group.getGroupId(),
+			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID);
+
+		AssetEntry assetEntry = _assetEntryLocalService.getEntry(
+			JournalArticle.class.getName(),
+			journalArticle.getResourcePrimKey());
+
+		_userContentRecommendationManager.addUserContentRecommendation(
+			_createUserContentRecommendation(assetEntry.getEntryId(), 1.0F));
+
+		JournalArticle restrictedJournalArticle = JournalTestUtil.addArticle(
+			_group.getGroupId(),
+			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID);
+
+		AssetEntry restrictedAssetEntry = _assetEntryLocalService.getEntry(
+			JournalArticle.class.getName(),
+			restrictedJournalArticle.getResourcePrimKey());
+
+		RoleTestUtil.removeResourcePermission(
+			RoleConstants.GUEST, JournalArticle.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(restrictedAssetEntry.getClassPK()), ActionKeys.VIEW);
+
+		_userContentRecommendationManager.addUserContentRecommendation(
+			_createUserContentRecommendation(
+				restrictedAssetEntry.getEntryId(), 1.0F));
+
+		_searchEngineAdapter.execute(
+			new RefreshIndexRequest(
+				_indexNameBuilder.getIndexName(_group.getCompanyId()) +
+					"-user-content-recommendation"));
+
+		User guestUser = _userLocalService.getGuestUser(
+			TestPropsValues.getCompanyId());
+
+		try (AnalyticsCompanyConfigurationTemporarySwapper
+				analyticsCompanyConfigurationTemporarySwapper =
+					new AnalyticsCompanyConfigurationTemporarySwapper(
+						TestPropsValues.getCompanyId());
+			ContextUserReplace contextUserReplace = new ContextUserReplace(
+				guestUser, PermissionCheckerFactoryUtil.create(guestUser))) {
+
+			InfoCollectionProvider<AssetEntry> infoCollectionProvider =
+				_infoItemServiceRegistry.getInfoItemService(
+					InfoCollectionProvider.class,
+					StringBundler.concat(
+						"com.liferay.analytics.machine.learning.internal.",
+						"recommendation.info.collection.provider.",
+						"UserContentRecommendationInfoItemCollectionProvider"));
+
+			InfoPage<AssetEntry> infoPage =
+				infoCollectionProvider.getCollectionInfoPage(
+					new CollectionQuery());
+
+			List<? extends AssetEntry> pageItems = infoPage.getPageItems();
+
+			Assert.assertTrue(pageItems.contains(assetEntry));
+			Assert.assertFalse(pageItems.contains(restrictedAssetEntry));
+		}
+	}
+
 	private static final int _ENTRIES_COUNT = 3;
+
+	@Inject
+	private AssetEntryLocalService _assetEntryLocalService;
 
 	@DeleteAfterTestRun
 	private Group _group;
@@ -155,5 +237,8 @@ public class UserContentRecommendationInfoItemCollectionProviderTest {
 
 	@Inject
 	private UserContentRecommendationManager _userContentRecommendationManager;
+
+	@Inject
+	private UserLocalService _userLocalService;
 
 }

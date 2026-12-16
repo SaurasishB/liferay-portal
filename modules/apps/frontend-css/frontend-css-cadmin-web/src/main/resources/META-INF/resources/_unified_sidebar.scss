@@ -1,0 +1,67 @@
+.has-control-menu {
+	--unified-sidebar-toggler-clearance: calc(
+		var(--control-menu-padding, 12px) + #{$cadmin-btn-monospaced-size-sm} + 2 *
+			var(--control-menu-item-margin, 4px)
+	);
+}
+
+html#{$cadmin-selector} {
+	.unified-sidebar-toggler {
+		align-items: center;
+		display: flex;
+		height: $cadmin-btn-monospaced-size-sm;
+		inset-inline-start: var(--control-menu-padding, 12px);
+		justify-content: center;
+		position: fixed;
+		top: calc(var(--control-menu-top) + var(--control-menu-padding, 12px));
+		width: $cadmin-btn-monospaced-size-sm;
+		z-index: calc(#{$cadmin-zindex-c-slideout-height-full} + 1);
+
+		@include media-breakpoint-down(md, $cadmin-grid-breakpoints) {
+			position: absolute;
+		}
+
+		.unified-sidebar-toggler-category-image {
+			height: 20px;
+			object-fit: contain;
+			width: 20px;
+		}
+
+		.unified-sidebar-toggler-category-image ~ .lexicon-icon {
+			display: none;
+		}
+
+		&:has(:focus-visible),
+		&:hover {
+			.unified-sidebar-toggler-category-image {
+				display: none;
+			}
+
+			.unified-sidebar-toggler-category-image ~ .lexicon-icon {
+				display: inline-block;
+			}
+		}
+	}
+
+	.cadmin .unified-sidebar-toggler-placeholder {
+		height: $cadmin-btn-monospaced-size-sm;
+		width: $cadmin-btn-monospaced-size-sm;
+
+		.lexicon-icon {
+			margin-top: 0;
+		}
+	}
+
+	.unified-sidebar-has-toggler .unified-sidebar-header.sidebar-header {
+		align-items: center;
+		display: flex;
+		margin-top: var(--control-menu-top);
+		min-height: var(--control-menu-height);
+		padding-inline-start: var(--unified-sidebar-toggler-clearance);
+
+		> .autofit-row {
+			flex-grow: 1;
+			min-width: 0;
+		}
+	}
+}

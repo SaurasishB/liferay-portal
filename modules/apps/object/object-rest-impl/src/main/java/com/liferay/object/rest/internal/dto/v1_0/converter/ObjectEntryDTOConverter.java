@@ -147,6 +147,7 @@ public class ObjectEntryDTOConverter
 	implements DTOConverter<com.liferay.object.model.ObjectEntry, ObjectEntry> {
 
 	public ObjectEntryDTOConverter() {
+		this(null);
 	}
 
 	public ObjectEntryDTOConverter(String className) {
@@ -207,8 +208,7 @@ public class ObjectEntryDTOConverter
 				objectDefinition.getObjectDefinitionId());
 
 		for (ObjectField objectField : objectFields) {
-			if (!Objects.equals(
-					objectField.getBusinessType(),
+			if (!objectField.compareBusinessType(
 					ObjectFieldConstants.BUSINESS_TYPE_PICKLIST)) {
 
 				continue;
@@ -1586,7 +1586,7 @@ public class ObjectEntryDTOConverter
 	@Reference
 	private AuditEventLocalService _auditEventLocalService;
 
-	private String _className;
+	private final String _className;
 
 	@Reference
 	private ClassNameLocalService _classNameLocalService;

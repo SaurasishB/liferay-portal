@@ -1,5 +1,6 @@
 @import 'cadmin';
 @import 'sidebar';
+@import 'unified_sidebar';
 
 $table-responsive-margin-left-md: 375px !default;
 $user-icon-color-0: #6b6c7e !default;
@@ -1122,18 +1123,21 @@ html#{$cadmin-selector} {
 	}
 
 	// A focused quick access link rises above the full height panels, such as
-	// the unified sidebar, that cover the top left corner where it shows.
+	// the unified sidebar, and above the sidebar toggle that floats over them,
+	// all of which cover the top left corner where it shows.
 
 	.quick-access-nav:focus-within {
-		z-index: calc(#{$cadmin-zindex-c-slideout-height-full} + 1);
+		z-index: calc(#{$cadmin-zindex-c-slideout-height-full} + 2);
 	}
 }
 
 body {
 	/* stylelint-disable */
 	--control-menu-container-height: calc(
+		var(--control-menu-top) + var(--control-menu-height, 0px)
+	);
+	--control-menu-top: calc(
 		var(--change-tracking-indicator-height, 0px) +
-			var(--control-menu-height, 0px) +
 			var(--staging-indicator-height, 0px)
 	);
 	/* stylelint-enable */

@@ -24,17 +24,21 @@ import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.LayoutConstants;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
+import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.struts.StrutsAction;
+import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
+import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.HashMapBuilder;
@@ -51,7 +55,6 @@ import java.util.Arrays;
 import java.util.Locale;
 
 import org.junit.Assert;
-import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -79,14 +82,94 @@ public class GetLayoutReportsGooglePageSpeedDataStrutsActionTest {
 			new LiferayIntegrationTestRule(),
 			PermissionCheckerMethodTestRule.INSTANCE);
 
-	@Before
-	public void setUp() throws Exception {
+	@Test
+	public void testExecute() throws Exception {
 		_group = GroupTestUtil.addGroup(
 			TestPropsValues.getCompanyId(), TestPropsValues.getUserId(), 0);
+
+		_testExecute();
+		_testExecuteWithAPIKeyInSiteConfiguration();
+		_testExecuteWithLayoutTypeAssetDisplay();
+		_testExecuteWithLocalizedCanonicalURL();
+		_testExecuteWithMultipleLocales();
+		_testExecuteWithoutAPIKey();
+		_testExecuteWithoutPermissions();
 	}
 
-	@Test
-	public void testGetData() throws Exception {
+	private MockHttpServletRequest _getMockHttpServletRequest(Layout layout)
+		throws Exception {
+
+		MockHttpServletRequest mockHttpServletRequest =
+			new MockHttpServletRequest();
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(_group.getGroupId());
+
+		ServiceContextThreadLocal.pushServiceContext(serviceContext);
+
+		serviceContext.setRequest(mockHttpServletRequest);
+
+		ThemeDisplay themeDisplay = new ThemeDisplay();
+
+		themeDisplay.setCompany(
+			_companyLocalService.fetchCompany(TestPropsValues.getCompanyId()));
+		themeDisplay.setLayoutSet(layout.getLayoutSet());
+		themeDisplay.setLocale(LocaleUtil.getDefault());
+		themeDisplay.setPermissionChecker(
+			PermissionThreadLocal.getPermissionChecker());
+		themeDisplay.setRequest(mockHttpServletRequest);
+		themeDisplay.setScopeGroupId(layout.getGroupId());
+		themeDisplay.setSiteGroupId(layout.getGroupId());
+		themeDisplay.setUser(TestPropsValues.getUser());
+
+		mockHttpServletRequest.setAttribute(
+			WebKeys.THEME_DISPLAY, themeDisplay);
+
+		mockHttpServletRequest.setParameter(
+			"p_l_id", String.valueOf(layout.getPlid()));
+
+		return mockHttpServletRequest;
+	}
+
+	private JSONObject _serveResource(
+			Layout layout, ObjectValuePair<String, Object>... objectValuePairs)
+		throws Exception {
+
+		MockHttpServletRequest mockHttpServletRequest =
+			_getMockHttpServletRequest(layout);
+
+		for (ObjectValuePair<String, Object> objectValuePair :
+				objectValuePairs) {
+
+			mockHttpServletRequest.setAttribute(
+				objectValuePair.getKey(), objectValuePair.getValue());
+		}
+
+		Locale originalSiteDefaultLocale =
+			LocaleThreadLocal.getSiteDefaultLocale();
+		MockHttpServletResponse mockHttpServletResponse =
+			new MockHttpServletResponse();
+
+		try {
+			LocaleThreadLocal.setSiteDefaultLocale(
+				_portal.getSiteDefaultLocale(_group.getGroupId()));
+
+			_getLayoutReportsGooglePageSpeedDataStrutsAction.execute(
+				mockHttpServletRequest, mockHttpServletResponse);
+		}
+		finally {
+			LocaleThreadLocal.setSiteDefaultLocale(originalSiteDefaultLocale);
+		}
+
+		Assert.assertEquals(
+			ContentTypes.APPLICATION_JSON,
+			mockHttpServletResponse.getContentType());
+
+		return JSONFactoryUtil.createJSONObject(
+			mockHttpServletResponse.getContentAsString());
+	}
+
+	private void _testExecute() throws Exception {
 		LayoutReportsTestUtil.
 			withLayoutReportsGooglePageSpeedGroupConfiguration(
 				RandomTestUtil.randomString(), true, _group.getGroupId(),
@@ -148,8 +231,7 @@ public class GetLayoutReportsGooglePageSpeedDataStrutsActionTest {
 				});
 	}
 
-	@Test
-	public void testGetDataWithAPIKeyInSiteConfiguration() throws Exception {
+	private void _testExecuteWithAPIKeyInSiteConfiguration() throws Exception {
 		LayoutReportsTestUtil.
 			withLayoutReportsGooglePageSpeedGroupConfiguration(
 				RandomTestUtil.randomString(), true, _group.getGroupId(),
@@ -163,8 +245,7 @@ public class GetLayoutReportsGooglePageSpeedDataStrutsActionTest {
 				});
 	}
 
-	@Test
-	public void testGetDataWithLayoutTypeAssetDisplay() throws Exception {
+	private void _testExecuteWithLayoutTypeAssetDisplay() throws Exception {
 		LayoutReportsTestUtil.
 			withLayoutReportsGooglePageSpeedGroupConfiguration(
 				RandomTestUtil.randomString(), true, _group.getGroupId(),
@@ -265,8 +346,7 @@ public class GetLayoutReportsGooglePageSpeedDataStrutsActionTest {
 				});
 	}
 
-	@Test
-	public void testGetDataWithLocalizedCanonicalURL() throws Exception {
+	private void _testExecuteWithLocalizedCanonicalURL() throws Exception {
 		LayoutReportsTestUtil.
 			withLayoutReportsGooglePageSpeedGroupConfiguration(
 				RandomTestUtil.randomString(), true, _group.getGroupId(),
@@ -308,24 +388,7 @@ public class GetLayoutReportsGooglePageSpeedDataStrutsActionTest {
 				});
 	}
 
-	@Test
-	public void testGetDataWithoutAPIKey() throws Exception {
-		LayoutReportsTestUtil.
-			withLayoutReportsGooglePageSpeedGroupConfiguration(
-				StringPool.BLANK, true, _group.getGroupId(),
-				() -> {
-					Layout layout = LayoutTestUtil.addTypePortletLayout(
-						_group.getGroupId());
-
-					JSONObject jsonObject = _serveResource(layout);
-
-					Assert.assertFalse(
-						jsonObject.getBoolean("validConnection"));
-				});
-	}
-
-	@Test
-	public void testLanguagesAlphabeticallySorted() throws Exception {
+	private void _testExecuteWithMultipleLocales() throws Exception {
 		LayoutReportsTestUtil.
 			withLayoutReportsGooglePageSpeedGroupConfiguration(
 				RandomTestUtil.randomString(), true, _group.getGroupId(),
@@ -371,76 +434,32 @@ public class GetLayoutReportsGooglePageSpeedDataStrutsActionTest {
 				});
 	}
 
-	private MockHttpServletRequest _getMockHttpServletRequest(Layout layout)
-		throws Exception {
+	private void _testExecuteWithoutAPIKey() throws Exception {
+		LayoutReportsTestUtil.
+			withLayoutReportsGooglePageSpeedGroupConfiguration(
+				StringPool.BLANK, true, _group.getGroupId(),
+				() -> {
+					Layout layout = LayoutTestUtil.addTypePortletLayout(
+						_group.getGroupId());
 
-		MockHttpServletRequest mockHttpServletRequest =
-			new MockHttpServletRequest();
+					JSONObject jsonObject = _serveResource(layout);
 
-		ServiceContext serviceContext =
-			ServiceContextTestUtil.getServiceContext(_group.getGroupId());
-
-		ServiceContextThreadLocal.pushServiceContext(serviceContext);
-
-		serviceContext.setRequest(mockHttpServletRequest);
-
-		mockHttpServletRequest.setParameter(
-			"p_l_id", String.valueOf(layout.getPlid()));
-
-		ThemeDisplay themeDisplay = new ThemeDisplay();
-
-		themeDisplay.setCompany(
-			_companyLocalService.fetchCompany(TestPropsValues.getCompanyId()));
-		themeDisplay.setLayoutSet(layout.getLayoutSet());
-		themeDisplay.setLocale(LocaleUtil.getDefault());
-		themeDisplay.setRequest(mockHttpServletRequest);
-		themeDisplay.setScopeGroupId(layout.getGroupId());
-		themeDisplay.setSiteGroupId(layout.getGroupId());
-		themeDisplay.setUser(TestPropsValues.getUser());
-
-		mockHttpServletRequest.setAttribute(
-			WebKeys.THEME_DISPLAY, themeDisplay);
-
-		return mockHttpServletRequest;
+					Assert.assertFalse(
+						jsonObject.getBoolean("validConnection"));
+				});
 	}
 
-	private JSONObject _serveResource(
-			Layout layout, ObjectValuePair<String, Object>... objectValuePairs)
-		throws Exception {
+	private void _testExecuteWithoutPermissions() throws Exception {
+		Layout layout = LayoutTestUtil.addTypePortletLayout(
+			_group.getGroupId());
 
-		MockHttpServletRequest mockHttpServletRequest =
-			_getMockHttpServletRequest(layout);
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				UserTestUtil.addUser(_group.getGroupId()))) {
 
-		for (ObjectValuePair<String, Object> objectValuePair :
-				objectValuePairs) {
-
-			mockHttpServletRequest.setAttribute(
-				objectValuePair.getKey(), objectValuePair.getValue());
+			Assert.assertThrows(
+				PrincipalException.MustHavePermission.class,
+				() -> _serveResource(layout));
 		}
-
-		MockHttpServletResponse mockHttpServletResponse =
-			new MockHttpServletResponse();
-
-		Locale originalSiteDefaultLocale =
-			LocaleThreadLocal.getSiteDefaultLocale();
-
-		try {
-			LocaleThreadLocal.setSiteDefaultLocale(
-				_portal.getSiteDefaultLocale(_group.getGroupId()));
-
-			_getLayoutReportsGooglePageSpeedDataStrutsAction.execute(
-				mockHttpServletRequest, mockHttpServletResponse);
-		}
-		finally {
-			LocaleThreadLocal.setSiteDefaultLocale(originalSiteDefaultLocale);
-		}
-
-		Assert.assertEquals(
-			ContentTypes.APPLICATION_JSON,
-			mockHttpServletResponse.getContentType());
-
-		return JSONFactoryUtil.createJSONObject(
-			mockHttpServletResponse.getContentAsString());
 	}
 
 	@Inject

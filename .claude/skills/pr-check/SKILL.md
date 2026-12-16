@@ -13,7 +13,7 @@ Run premerge checks against the current branch. The skill iterates through the v
 
 ## Steps
 
-1. [set_up_branch.sh](set_up_branch.sh) checks and rebases the branch and prints its commit messages for the wording check. See **Preconditions**.
+1. [set_up_branch.sh](set_up_branch.sh) checks and rebases the branch, names the run for `record_run.sh`, and prints its commit messages for the wording check. See **Preconditions**.
 
 1. [set_up_validations.sh](set_up_validations.sh) selects the validations the diff needs, writes the sections each one runs, and runs the shared builds they need. See **Pass 1: Estimate** and **Shared Preconditions**.
 
@@ -51,9 +51,9 @@ The **Forward Target** is the repository `ci:forward` merges a pull request into
 
 ## Preconditions
 
-Run [set_up_branch.sh](set_up_branch.sh) beside this document once, from anywhere in the checkout. It takes the column of the settings from the remotes and the history of the branch, and checks, in order, that `HEAD` is a feature branch with a clean working tree, that the branch started from `${BASE_BRANCH}` and adds no more than 500 commits over it, that the branch is rebased on the latest `${BASE_BRANCH}`, that `ci:forward` can merge it into the forward target, that `liferay-portal-ee` copied its skills from the latest `master`, that the diff is nonempty, and that no changed module holds a source file a personal ignore rule hides from Git, which passes every validation here and fails CI's clean checkout. To rebase, it fast forwards local `${BASE_BRANCH}` from `upstream`, or from the remote that points at the repository, and rebases onto it, or onto the forward target for a branch that already holds commits of the target that `${BASE_BRANCH}` lacks. It also links the checkout's Gradle build cache to the one every checkout on the machine shares, so a new worktree does not compile every module from scratch. In the same response that runs it, read [commit-message-wording.md](commit-message-wording.md) as a parallel call, so the check below costs no request of its own.
+Run [set_up_branch.sh](set_up_branch.sh) beside this document once, from anywhere in the checkout. It takes the column of the settings from the remotes and the history of the branch, and checks, in order, that `HEAD` is a feature branch with a clean working tree, that the branch started from `${BASE_BRANCH}` and adds no more than 500 commits over it, that the branch is rebased on the latest `${BASE_BRANCH}`, that `ci:forward` can merge it into the forward target, that `liferay-portal-ee` copied its skills from the latest `master`, that the diff is nonempty, and that no changed module holds a source file a personal ignore rule hides from Git, which passes every validation here and fails CI's clean checkout. To rebase, it fast forwards local `${BASE_BRANCH}` from `upstream`, or from the remote that points at the repository, and rebases onto it, or onto the forward target for a branch that already holds commits of the target that `${BASE_BRANCH}` lacks. It also links the checkout's Gradle build cache to the one every checkout on the machine shares, so a new worktree does not compile every module from scratch. Once every check has passed, it writes a run ID to `build/pr-check/run-id.txt` and prints it as the line `pr-check run <id>`, which marks where the run starts for `record_run.sh`. In the same response that runs it, read [commit-message-wording.md](commit-message-wording.md) as a parallel call, so the check below costs no request of its own.
 
-When it exits 0, the branch is ready. The last lines set `${BASE_BRANCH}`, `${BASE_REF}`, `${FORWARD_TIP}`, `${MERGE_BASE}`, and `${REPO_ROOT}`. `${BASE_REF}` is the diff baseline, which is `${FORWARD_TIP}` for a branch that sits on the forward target and local `${BASE_BRANCH}` otherwise. Above them, it prints the message of every commit the branch adds. Read them as [commit-message-wording.md](commit-message-wording.md) describes. When it flags or notes any text, show its block and ask the developer whether to stop and reword or to continue, before running `set_up_validations.sh`, so a reword costs no build. Never hold the block for the Results Summary. Relay each other line it prints above the settings to the developer in one line.
+When it exits 0, the branch is ready. The last lines set `${BASE_BRANCH}`, `${BASE_REF}`, `${FORWARD_TIP}`, `${MERGE_BASE}`, and `${REPO_ROOT}`. `${BASE_REF}` is the diff baseline, which is `${FORWARD_TIP}` for a branch that sits on the forward target and local `${BASE_BRANCH}` otherwise. Above them, it prints the message of every commit the branch adds. Read them as [commit-message-wording.md](commit-message-wording.md) describes. When it flags or notes any text, show its block and ask the developer whether to stop and reword or to continue, before running `set_up_validations.sh`, so a reword costs no build. Never hold the block for the Results Summary. Relay each other line it prints above the settings, apart from the `pr-check run` line, to the developer in one line.
 
 ## Pass 1: Estimate
 
@@ -110,6 +110,8 @@ Run the validations in the order below. The order is dependency-driven: drift fi
 1. [Redundant Contains on Race Receivers](validations/branch/redundant-contains-race-receivers.md) (static)
 
 1. [Useless Volatile](validations/branch/useless-volatile.md) (static)
+
+1. [Final Fields Private Constructor](validations/branch/final-fields-private-constructor.md) (static)
 
 1. [Workspace Source Format](validations/workspaces/source-format.md)
 
@@ -176,6 +178,10 @@ Run the validations in the order below. The order is dependency-driven: drift fi
 1. [Append Replacement Loop](validations/branch/append-replacement-loop.md) (static)
 
 1. [Locale Of](validations/branch/locale-of.md) (static)
+
+1. [Object Field Compare Business Type](validations/branch/object-field-compare-business-type.md) (static)
+
+1. [Screen Navigation Entry Key](validations/branch/screen-navigation-entry-key.md) (static)
 
 1. [Full Portal Build](validations/portal/full-portal-build.md)
 
@@ -247,7 +253,7 @@ After the two passes complete, emit a Results Summary block. It is the canonical
 
 Capture the tested commit with `git rev-parse HEAD` **after** Pass 2 completes, and in the same Bash call print `build/test-plan/result.json` for the test plan question below and run [record_run.sh](record_run.sh) beside this document, so the SHA reflects the tree that was actually exercised — including any autocommits the validations made, such as the `<TICKET> SF` source-format commit. This is the commit the `pr` skill pushes as the PR head and the commit the webhook binds the `pr-check` status to, so a reviewer can tell whether the current head is the one that was tested.
 
-`record_run.sh` writes `build/pr-check/run.json` with the tested SHA, the minutes the run took, the model, a hash of this skill, and the tokens the runner, the subagents, and PR Reviewer used. The `pr` and `pr-check-publish` skills add those fields to the hidden marker, so leave them out of the Results Summary.
+`record_run.sh` writes `build/pr-check/run.json` with the tested SHA, the minutes the run took, the model, a hash of this skill, and the tokens the runner, the subagents, and PR Reviewer used, for this run alone, as [contributing.md](references/contributing.md) describes. The `pr` and `pr-check-publish` skills add those fields to the hidden marker, so leave them out of the Results Summary.
 
 The block is the overall state and tested SHA, followed by a table with one row per **selected** validation, including any still `NOT RUN`, in the execution order above, apart from those that returned `NOT APPLICABLE`. A workspace validation has one row for each workspace it ran for, named with the workspace in parentheses, such as `Workspace Compile (liferay-aihub-workspace)`. Validations that were not selected are omitted rather than listed as skipped, so the table reflects only what the diff exercised. When no validation was selected, omit the table as well and say so in one line, since a header with no rows reads as a table that failed to render.
 

@@ -25,16 +25,19 @@ import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.portlet.LiferayPortletConfig;
 import com.liferay.portal.kernel.portlet.PortletConfigFactoryUtil;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.PortletLocalService;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
+import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletActionRequest;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletActionResponse;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.Sync;
+import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -52,9 +55,9 @@ import com.liferay.segments.service.SegmentsExperienceLocalService;
 
 import jakarta.portlet.ActionRequest;
 import jakarta.portlet.ActionResponse;
+import jakarta.portlet.PortletException;
 
 import org.junit.Assert;
-import org.junit.Before;
 import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
@@ -74,45 +77,23 @@ public class PropagateFragmentEntryChangesMVCActionCommandTest {
 			new LiferayIntegrationTestRule(),
 			PermissionCheckerMethodTestRule.INSTANCE);
 
-	@Before
-	public void setUp() throws Exception {
-		_group = _groupLocalService.fetchGroup(TestPropsValues.getGroupId());
-
-		FragmentCollection fragmentCollection =
-			FragmentTestUtil.addFragmentCollection(_group.getGroupId());
-
-		Group companyGroup = _groupLocalService.getCompanyGroup(
-			TestPropsValues.getCompanyId());
-
-		FragmentCollection globalFragmentCollection =
-			FragmentTestUtil.addFragmentCollection(companyGroup.getGroupId());
-
-		_fragmentEntry = FragmentEntryTestUtil.addFragmentEntry(
-			fragmentCollection.getFragmentCollectionId());
-		_globalFragmentEntry = FragmentEntryTestUtil.addFragmentEntry(
-			globalFragmentCollection.getFragmentCollectionId());
-	}
-
 	@Test
-	public void testPropagateChangesOfFragmentEntryToLockedContentLayout()
-		throws Exception {
+	public void testProcessAction() throws Exception {
+		Group group = _groupLocalService.fetchGroup(
+			TestPropsValues.getGroupId());
 
-		_testPropagateChangesOfFragmentEntryToLockedContentLayout(
-			_fragmentEntry);
-		_testPropagateChangesOfFragmentEntryToLockedContentLayout(
-			_globalFragmentEntry);
+		_testProcessActionWithFragmentEntryFromAnotherGroup(group);
+		_testProcessActionWithLockedContentLayout(
+			_groupLocalService.getCompanyGroup(group.getCompanyId()), group);
+		_testProcessActionWithLockedContentLayout(group, group);
 	}
 
 	private MockLiferayPortletActionRequest _getMockLiferayPortletActionRequest(
-			String[] rowIds)
+			Group group, String[] rowIds)
 		throws Exception {
 
 		MockLiferayPortletActionRequest mockLiferayPortletActionRequest =
 			new MockLiferayPortletActionRequest();
-
-		mockLiferayPortletActionRequest.setAttribute(
-			JavaConstants.JAKARTA_PORTLET_RESPONSE,
-			new MockLiferayPortletActionResponse());
 
 		Portlet portlet = _portletLocalService.getPortletById(
 			FragmentPortletKeys.FRAGMENT);
@@ -125,51 +106,59 @@ public class PropagateFragmentEntryChangesMVCActionCommandTest {
 			JavaConstants.JAKARTA_PORTLET_CONFIG, liferayPortletConfig);
 
 		mockLiferayPortletActionRequest.setAttribute(
-			WebKeys.THEME_DISPLAY, _getThemeDisplay());
+			JavaConstants.JAKARTA_PORTLET_RESPONSE,
+			new MockLiferayPortletActionResponse());
+		mockLiferayPortletActionRequest.setAttribute(
+			WebKeys.THEME_DISPLAY, _getThemeDisplay(group));
 		mockLiferayPortletActionRequest.setParameter("rowIds", rowIds);
 
 		return mockLiferayPortletActionRequest;
 	}
 
-	private ThemeDisplay _getThemeDisplay() throws Exception {
+	private ThemeDisplay _getThemeDisplay(Group group) throws Exception {
 		ThemeDisplay themeDisplay = new ThemeDisplay();
 
 		themeDisplay.setCompany(
-			_companyLocalService.getCompany(_group.getCompanyId()));
+			_companyLocalService.getCompany(group.getCompanyId()));
 
 		Layout controlPanelLayout = _layoutLocalService.getLayout(
 			_portal.getControlPanelPlid(TestPropsValues.getCompanyId()));
 
 		themeDisplay.setLayout(controlPanelLayout);
 
-		LayoutSet layoutSet = _group.getPublicLayoutSet();
+		LayoutSet layoutSet = group.getPublicLayoutSet();
 
 		themeDisplay.setLookAndFeel(layoutSet.getTheme(), null);
 
 		themeDisplay.setPermissionChecker(
 			PermissionThreadLocal.getPermissionChecker());
 		themeDisplay.setRealUser(TestPropsValues.getUser());
-		themeDisplay.setScopeGroupId(_group.getGroupId());
-		themeDisplay.setSiteGroupId(_group.getGroupId());
+		themeDisplay.setScopeGroupId(group.getGroupId());
+		themeDisplay.setSiteGroupId(group.getGroupId());
 		themeDisplay.setUser(TestPropsValues.getUser());
 
 		return themeDisplay;
 	}
 
-	private void _testPropagateChangesOfFragmentEntryToLockedContentLayout(
-			FragmentEntry fragmentEntry)
+	private void _testProcessActionWithFragmentEntryFromAnotherGroup(
+			Group group)
 		throws Exception {
 
+		Group anotherGroup = GroupTestUtil.addGroup();
+
+		FragmentCollection fragmentCollection =
+			FragmentTestUtil.addFragmentCollection(anotherGroup.getGroupId());
 		Layout layout = LayoutTestUtil.addTypeContentPublishedLayout(
-			_group, RandomTestUtil.randomString(),
+			anotherGroup, RandomTestUtil.randomString(),
 			WorkflowConstants.STATUS_APPROVED);
+
+		FragmentEntry fragmentEntry = FragmentEntryTestUtil.addFragmentEntry(
+			fragmentCollection.getFragmentCollectionId());
 
 		FragmentEntryLink fragmentEntryLink =
 			_fragmentEntryLinkLocalService.addFragmentEntryLink(
-				null, TestPropsValues.getUserId(), _group.getGroupId(), null,
-				fragmentEntry.getExternalReferenceCode(),
-				ScopeUtil.getItemScopeExternalReferenceCode(
-					fragmentEntry.getGroupId(), _group.getGroupId()),
+				null, TestPropsValues.getUserId(), anotherGroup.getGroupId(),
+				null, fragmentEntry.getExternalReferenceCode(), null,
 				_segmentsExperienceLocalService.
 					fetchDefaultSegmentsExperienceId(layout.getPlid()),
 				layout.getPlid(), RandomTestUtil.randomString(),
@@ -177,7 +166,74 @@ public class PropagateFragmentEntryChangesMVCActionCommandTest {
 				"{fieldSets: []}", StringPool.BLANK, StringPool.BLANK, 0, null,
 				fragmentEntry.getType(),
 				ServiceContextTestUtil.getServiceContext(
-					_group, TestPropsValues.getUserId()));
+					anotherGroup, TestPropsValues.getUserId()));
+
+		fragmentEntry.setHtml(RandomTestUtil.randomString());
+
+		_fragmentEntryLocalService.updateFragmentEntry(fragmentEntry);
+
+		User user = UserTestUtil.addGroupAdminUser(group);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user)) {
+
+			_mvcActionCommand.processAction(
+				_getMockLiferayPortletActionRequest(
+					group,
+					new String[] {
+						String.valueOf(
+							fragmentEntryLink.getFragmentEntryLinkId())
+					}),
+				new MockLiferayPortletActionResponse());
+
+			Assert.fail();
+		}
+		catch (PortletException portletException) {
+			PrincipalException.MustHavePermission mustHavePermission =
+				(PrincipalException.MustHavePermission)
+					portletException.getCause();
+
+			Assert.assertEquals(
+				anotherGroup.getGroupId(), mustHavePermission.resourceId);
+		}
+
+		FragmentEntryLink persistedFragmentEntryLink =
+			_fragmentEntryLinkLocalService.fetchFragmentEntryLink(
+				fragmentEntryLink.getFragmentEntryLinkId());
+
+		Assert.assertEquals(
+			fragmentEntryLink.getHtml(), persistedFragmentEntryLink.getHtml());
+	}
+
+	private void _testProcessActionWithLockedContentLayout(
+			Group fragmentCollectionGroup, Group group)
+		throws Exception {
+
+		FragmentCollection fragmentCollection =
+			FragmentTestUtil.addFragmentCollection(
+				fragmentCollectionGroup.getGroupId());
+
+		FragmentEntry fragmentEntry = FragmentEntryTestUtil.addFragmentEntry(
+			fragmentCollection.getFragmentCollectionId());
+
+		Layout layout = LayoutTestUtil.addTypeContentPublishedLayout(
+			group, RandomTestUtil.randomString(),
+			WorkflowConstants.STATUS_APPROVED);
+
+		FragmentEntryLink fragmentEntryLink =
+			_fragmentEntryLinkLocalService.addFragmentEntryLink(
+				null, TestPropsValues.getUserId(), group.getGroupId(), null,
+				fragmentEntry.getExternalReferenceCode(),
+				ScopeUtil.getItemScopeExternalReferenceCode(
+					fragmentEntry.getGroupId(), group.getGroupId()),
+				_segmentsExperienceLocalService.
+					fetchDefaultSegmentsExperienceId(layout.getPlid()),
+				layout.getPlid(), RandomTestUtil.randomString(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				"{fieldSets: []}", StringPool.BLANK, StringPool.BLANK, 0, null,
+				fragmentEntry.getType(),
+				ServiceContextTestUtil.getServiceContext(
+					group, TestPropsValues.getUserId()));
 
 		fragmentEntry.setCss(RandomTestUtil.randomString());
 		fragmentEntry.setHtml(RandomTestUtil.randomString());
@@ -191,7 +247,7 @@ public class PropagateFragmentEntryChangesMVCActionCommandTest {
 		Assert.assertNotNull(draftLayout);
 
 		User user = UserTestUtil.addCompanyAdminUser(
-			_companyLocalService.getCompany(_group.getCompanyId()));
+			_companyLocalService.getCompany(group.getCompanyId()));
 
 		_layoutLockManager.getLock(draftLayout, user.getUserId());
 
@@ -199,6 +255,7 @@ public class PropagateFragmentEntryChangesMVCActionCommandTest {
 			_mvcActionCommand, "processAction",
 			new Class<?>[] {ActionRequest.class, ActionResponse.class},
 			_getMockLiferayPortletActionRequest(
+				group,
 				new String[] {
 					String.valueOf(fragmentEntryLink.getFragmentEntryLinkId())
 				}),
@@ -221,16 +278,11 @@ public class PropagateFragmentEntryChangesMVCActionCommandTest {
 	@Inject
 	private CompanyLocalService _companyLocalService;
 
-	private FragmentEntry _fragmentEntry;
-
 	@Inject
 	private FragmentEntryLinkLocalService _fragmentEntryLinkLocalService;
 
 	@Inject
 	private FragmentEntryLocalService _fragmentEntryLocalService;
-
-	private FragmentEntry _globalFragmentEntry;
-	private Group _group;
 
 	@Inject
 	private GroupLocalService _groupLocalService;

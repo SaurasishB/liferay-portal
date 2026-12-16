@@ -3,8 +3,5 @@ Bundle-SymbolicName: com.liferay.antivirus.async.store
 Bundle-Version: 6.0.0
 Export-Package:\
 	com.liferay.antivirus.async.store.configuration,\
-	com.liferay.antivirus.async.store.constants,\
-	com.liferay.antivirus.async.store.event,\
-	com.liferay.antivirus.async.store.jmx,\
-	com.liferay.antivirus.async.store.util
+	com.liferay.antivirus.async.store.event
 Web-ServiceTracking: false
