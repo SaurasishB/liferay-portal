@@ -50,6 +50,7 @@ import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
@@ -100,6 +101,10 @@ public class KBArticleServiceTest {
 			_role, KBConstants.RESOURCE_NAME_ADMIN,
 			ResourceConstants.SCOPE_GROUP, String.valueOf(_group1.getGroupId()),
 			KBActionKeys.DELETE_KB_ARTICLES);
+		RoleTestUtil.addResourcePermission(
+			_role, KBConstants.RESOURCE_NAME_ADMIN,
+			ResourceConstants.SCOPE_GROUP, String.valueOf(_group1.getGroupId()),
+			KBActionKeys.UPDATE_KB_ARTICLES_PRIORITIES);
 
 		_userGroupRoleLocalService.addUserGroupRoles(
 			_siteMemberUser.getUserId(), _group1.getGroupId(),
@@ -568,6 +573,12 @@ public class KBArticleServiceTest {
 		_testUpdateKBArticleWithFileEntryInDifferentRepository();
 		_testUpdateKBArticleWithFileEntryInRootFolder();
 		_testUpdateKBArticleWithNonexistentFileEntry();
+	}
+
+	@Test
+	public void testUpdateKBArticlesPriorities() throws Exception {
+		_testUpdateKBArticlesPrioritiesWithKBArticlesFromDifferentGroups();
+		_testUpdateKBArticlesPrioritiesWithKBArticlesFromDifferentGroupsAndUpdatePermission();
 	}
 
 	private FileEntry _addAttachment(
@@ -1445,6 +1456,81 @@ public class KBArticleServiceTest {
 
 		Assert.assertNull(
 			_dlAppLocalService.fetchFileEntry(fileEntry2.getFileEntryId()));
+	}
+
+	private void _testUpdateKBArticlesPrioritiesWithKBArticlesFromDifferentGroups()
+		throws Exception {
+
+		KBArticle kbArticle1 = _addKBArticle(_group1);
+		KBArticle kbArticle2 = _addKBArticle(_group2);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_siteMemberUser)) {
+
+			Assert.assertThrows(
+				PrincipalException.MustHavePermission.class,
+				() -> _kbArticleService.updateKBArticlesPriorities(
+					_group1.getGroupId(),
+					HashMapBuilder.put(
+						kbArticle1.getResourcePrimKey(),
+						RandomTestUtil.randomDouble()
+					).put(
+						kbArticle2.getResourcePrimKey(),
+						RandomTestUtil.randomDouble()
+					).build()));
+		}
+
+		KBArticle latestKBArticle1 = _kbArticleLocalService.getLatestKBArticle(
+			kbArticle1.getResourcePrimKey(), WorkflowConstants.STATUS_ANY);
+
+		Assert.assertEquals(
+			kbArticle1.getPriority(), latestKBArticle1.getPriority(), 0);
+
+		KBArticle latestKBArticle2 = _kbArticleLocalService.getLatestKBArticle(
+			kbArticle2.getResourcePrimKey(), WorkflowConstants.STATUS_ANY);
+
+		Assert.assertEquals(
+			kbArticle2.getPriority(), latestKBArticle2.getPriority(), 0);
+	}
+
+	private void _testUpdateKBArticlesPrioritiesWithKBArticlesFromDifferentGroupsAndUpdatePermission()
+		throws Exception {
+
+		KBArticle kbArticle1 = _addKBArticle(_group1);
+		KBArticle kbArticle2 = _addKBArticle(_group2);
+
+		_regularRole = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			_regularRole.getCompanyId(), KBArticle.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(kbArticle2.getResourcePrimKey()),
+			_regularRole.getRoleId(), new String[] {KBActionKeys.UPDATE});
+
+		_userLocalService.addRoleUser(
+			_regularRole.getRoleId(), _siteMemberUser);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_siteMemberUser)) {
+
+			_kbArticleService.updateKBArticlesPriorities(
+				_group1.getGroupId(),
+				HashMapBuilder.put(
+					kbArticle1.getResourcePrimKey(), 98.0
+				).put(
+					kbArticle2.getResourcePrimKey(), 99.0
+				).build());
+		}
+
+		kbArticle1 = _kbArticleLocalService.getLatestKBArticle(
+			kbArticle1.getResourcePrimKey(), WorkflowConstants.STATUS_ANY);
+
+		Assert.assertEquals(98.0, kbArticle1.getPriority(), 0);
+
+		kbArticle2 = _kbArticleLocalService.getLatestKBArticle(
+			kbArticle2.getResourcePrimKey(), WorkflowConstants.STATUS_ANY);
+
+		Assert.assertEquals(99.0, kbArticle2.getPriority(), 0);
 	}
 
 	private KBArticle _updateKBArticle(KBArticle kbArticle, int workflowAction)
