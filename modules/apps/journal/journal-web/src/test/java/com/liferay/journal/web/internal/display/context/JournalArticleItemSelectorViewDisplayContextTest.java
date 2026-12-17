@@ -112,19 +112,6 @@ public class JournalArticleItemSelectorViewDisplayContextTest {
 
 	@Test
 	public void testGetGroupLabel() throws Exception {
-		JournalArticleItemSelectorViewDisplayContext
-			journalArticleItemSelectorViewDisplayContext =
-				new JournalArticleItemSelectorViewDisplayContext(
-					_httpServletRequest,
-					Mockito.mock(InfoItemItemSelectorCriterion.class),
-					RandomTestUtil.randomString(),
-					Mockito.mock(JournalArticleItemSelectorView.class),
-					Mockito.mock(JournalWebConfiguration.class), _portal,
-					new MockLiferayPortletURL(),
-					Mockito.mock(ResourcePermissionLocalService.class),
-					Mockito.mock(RoleLocalService.class), false,
-					Mockito.mock(StagingGroupHelper.class));
-
 		String descriptiveName = RandomTestUtil.randomString();
 
 		Mockito.when(
@@ -143,6 +130,19 @@ public class JournalArticleItemSelectorViewDisplayContextTest {
 			).thenReturn(
 				escapedDescriptiveName
 			);
+
+			JournalArticleItemSelectorViewDisplayContext
+				journalArticleItemSelectorViewDisplayContext =
+					new JournalArticleItemSelectorViewDisplayContext(
+						_httpServletRequest,
+						Mockito.mock(InfoItemItemSelectorCriterion.class),
+						RandomTestUtil.randomString(),
+						Mockito.mock(JournalArticleItemSelectorView.class),
+						Mockito.mock(JournalWebConfiguration.class), _portal,
+						new MockLiferayPortletURL(),
+						Mockito.mock(ResourcePermissionLocalService.class),
+						Mockito.mock(RoleLocalService.class), false,
+						Mockito.mock(StagingGroupHelper.class));
 
 			Assert.assertEquals(
 				escapedDescriptiveName,
