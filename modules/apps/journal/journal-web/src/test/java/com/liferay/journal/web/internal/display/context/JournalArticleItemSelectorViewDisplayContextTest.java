@@ -25,6 +25,7 @@ import com.liferay.portal.kernel.portlet.SearchDisplayStyleUtil;
 import com.liferay.portal.kernel.portlet.SearchOrderByUtil;
 import com.liferay.portal.kernel.portlet.url.builder.PortletURLBuilder;
 import com.liferay.portal.kernel.service.GroupLocalServiceUtil;
+import com.liferay.portal.kernel.service.GroupServiceUtil;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.servlet.taglib.ui.BreadcrumbEntry;
@@ -33,6 +34,7 @@ import com.liferay.portal.kernel.test.portlet.MockLiferayPortletRenderResponse;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletURL;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.HtmlUtil;
 import com.liferay.portal.kernel.util.JavaConstants;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.OrderByComparator;
@@ -82,6 +84,7 @@ public class JournalArticleItemSelectorViewDisplayContextTest {
 		_setUpFrameworkUtil();
 		_setUpGroup();
 		_setUpGroupLocalServiceUtil(_group);
+		_setUpGroupServiceUtil(_group);
 		_setUpHttpServletRequest();
 		_setUpJournalFolder(_ancestorJournalFolder);
 		_setUpJournalFolderLocalServiceUtil(_journalFolder);
@@ -98,12 +101,54 @@ public class JournalArticleItemSelectorViewDisplayContextTest {
 	public void tearDown() {
 		_frameworkUtilMockedStatic.close();
 		_groupLocalServiceUtilMockedStatic.close();
+		_groupServiceUtilMockedStatic.close();
 		_journalFolderLocalServiceUtilMockedStatic.close();
 		_journalFolderServiceUtilMockedStatic.close();
 		_portletURLBuilderMockedStatic.close();
 		_portletURLUtilMockedStatic.close();
 		_searchDisplayStyleUtilMockedStatic.close();
 		_searchOrderByUtilMockedStatic.close();
+	}
+
+	@Test
+	public void testGetGroupLabel() throws Exception {
+		JournalArticleItemSelectorViewDisplayContext
+			journalArticleItemSelectorViewDisplayContext =
+				new JournalArticleItemSelectorViewDisplayContext(
+					_httpServletRequest,
+					Mockito.mock(InfoItemItemSelectorCriterion.class),
+					RandomTestUtil.randomString(),
+					Mockito.mock(JournalArticleItemSelectorView.class),
+					Mockito.mock(JournalWebConfiguration.class), _portal,
+					new MockLiferayPortletURL(),
+					Mockito.mock(ResourcePermissionLocalService.class),
+					Mockito.mock(RoleLocalService.class), false,
+					Mockito.mock(StagingGroupHelper.class));
+
+		String descriptiveName = RandomTestUtil.randomString();
+
+		Mockito.when(
+			_group.getDescriptiveName(LocaleUtil.getDefault())
+		).thenReturn(
+			descriptiveName
+		);
+
+		try (MockedStatic<HtmlUtil> htmlUtilMockedStatic = Mockito.mockStatic(
+				HtmlUtil.class)) {
+
+			String escapedDescriptiveName = RandomTestUtil.randomString();
+
+			htmlUtilMockedStatic.when(
+				() -> HtmlUtil.escape(descriptiveName)
+			).thenReturn(
+				escapedDescriptiveName
+			);
+
+			Assert.assertEquals(
+				escapedDescriptiveName,
+				journalArticleItemSelectorViewDisplayContext.getGroupLabel(
+					RandomTestUtil.randomLong(), LocaleUtil.getDefault()));
+		}
 	}
 
 	@Test
@@ -158,6 +203,17 @@ public class JournalArticleItemSelectorViewDisplayContextTest {
 
 		Mockito.when(
 			GroupLocalServiceUtil.getGroup(Mockito.anyLong())
+		).thenReturn(
+			group
+		);
+	}
+
+	private void _setUpGroupServiceUtil(Group group) throws Exception {
+		_groupServiceUtilMockedStatic = Mockito.mockStatic(
+			GroupServiceUtil.class);
+
+		Mockito.when(
+			GroupServiceUtil.getGroup(Mockito.anyLong())
 		).thenReturn(
 			group
 		);
@@ -478,6 +534,7 @@ public class JournalArticleItemSelectorViewDisplayContextTest {
 	private final Group _group = Mockito.mock(Group.class);
 	private MockedStatic<GroupLocalServiceUtil>
 		_groupLocalServiceUtilMockedStatic;
+	private MockedStatic<GroupServiceUtil> _groupServiceUtilMockedStatic;
 	private final HttpServletRequest _httpServletRequest = Mockito.mock(
 		HttpServletRequest.class);
 	private final JournalFolder _journalFolder = Mockito.mock(
