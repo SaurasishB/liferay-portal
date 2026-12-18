@@ -8,6 +8,7 @@ package com.liferay.message.boards.service.test;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.message.boards.constants.MBCategoryConstants;
 import com.liferay.message.boards.constants.MBMessageConstants;
+import com.liferay.message.boards.exception.NoSuchCategoryException;
 import com.liferay.message.boards.exception.NoSuchMessageException;
 import com.liferay.message.boards.exception.NoSuchThreadException;
 import com.liferay.message.boards.model.MBCategory;
@@ -16,17 +17,21 @@ import com.liferay.message.boards.service.MBBanLocalServiceUtil;
 import com.liferay.message.boards.service.MBCategoryServiceUtil;
 import com.liferay.message.boards.service.MBMessageLocalServiceUtil;
 import com.liferay.message.boards.service.MBMessageServiceUtil;
+import com.liferay.message.boards.test.util.MBTestUtil;
+import com.liferay.petra.io.unsync.UnsyncByteArrayInputStream;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.dao.db.DBManagerUtil;
 import com.liferay.portal.kernel.dao.db.DBType;
 import com.liferay.portal.kernel.dao.orm.QueryDefinition;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
+import com.liferay.portal.kernel.dao.search.SearchContainer;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.service.UserLocalServiceUtil;
 import com.liferay.portal.kernel.service.permission.ModelPermissionsFactory;
 import com.liferay.portal.kernel.service.persistence.impl.BasePersistenceImpl;
 import com.liferay.portal.kernel.test.TestInfo;
@@ -42,6 +47,8 @@ import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.FileUtil;
 import com.liferay.portal.kernel.util.ObjectValuePair;
+import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.log.LogCapture;
 import com.liferay.portal.test.log.LogEntry;
@@ -49,10 +56,12 @@ import com.liferay.portal.test.log.LoggerTestUtil;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 import com.liferay.portal.test.security.permission.DoAsUserThread;
+import com.liferay.rss.util.RSSUtil;
 
 import java.io.InputStream;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 import org.hibernate.engine.jdbc.spi.SqlExceptionHelper;
@@ -126,6 +135,19 @@ public class MBMessageServiceTest {
 			outEmailAddress, outCustom, outServerName, outServerPort, outUseSSL,
 			outUserName, outPassword, allowAnonymous, mailingListActive,
 			serviceContext);
+	}
+
+	@Test
+	@TestInfo("LPD-121189")
+	public void testAddMessage() throws Exception {
+		Assert.assertThrows(
+			NoSuchCategoryException.class,
+			() -> MBMessageServiceUtil.addMessage(
+				TestPropsValues.getGroupId(), _category.getCategoryId(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				MBMessageConstants.DEFAULT_FORMAT, new ArrayList<>(), false,
+				0.0, false,
+				ServiceContextTestUtil.getServiceContext(_group.getGroupId())));
 	}
 
 	@Test
@@ -223,6 +245,19 @@ public class MBMessageServiceTest {
 			successCount == _users.length);
 	}
 
+	@Test
+	@TestInfo("LPD-121189")
+	public void testAddTempAttachment() throws Exception {
+		Assert.assertThrows(
+			NoSuchCategoryException.class,
+			() -> MBMessageServiceUtil.addTempAttachment(
+				TestPropsValues.getGroupId(), _category.getCategoryId(),
+				MBMessageConstants.TEMP_FOLDER_NAME,
+				RandomTestUtil.randomString(),
+				new UnsyncByteArrayInputStream(RandomTestUtil.randomBytes()),
+				ContentTypes.TEXT_PLAIN));
+	}
+
 	@Test(expected = PrincipalException.MustHavePermission.class)
 	public void testBannedUserCannotAddMessageInCategory() throws Exception {
 		User user = _users[0];
@@ -269,6 +304,17 @@ public class MBMessageServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-121189")
+	public void testDeleteTempAttachment() throws Exception {
+		Assert.assertThrows(
+			NoSuchCategoryException.class,
+			() -> MBMessageServiceUtil.deleteTempAttachment(
+				TestPropsValues.getGroupId(), _category.getCategoryId(),
+				MBMessageConstants.TEMP_FOLDER_NAME,
+				RandomTestUtil.randomString()));
+	}
+
+	@Test
 	public void testGetCategoryMessagesCount() throws Exception {
 		ServiceContext serviceContext =
 			ServiceContextTestUtil.getServiceContext(_group.getGroupId());
@@ -307,6 +353,42 @@ public class MBMessageServiceTest {
 				MBMessageServiceUtil.getCategoryMessagesCount(
 					_group.getGroupId(), _category.getCategoryId(),
 					WorkflowConstants.STATUS_APPROVED));
+		}
+	}
+
+	@Test
+	public void testGetCategoryMessagesRSS() throws Exception {
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(_group.getGroupId());
+
+		serviceContext.setAddGroupPermissions(false);
+		serviceContext.setAddGuestPermissions(false);
+
+		MBCategory category = MBCategoryServiceUtil.addCategory(
+			null, MBCategoryConstants.DEFAULT_PARENT_CATEGORY_ID,
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			serviceContext);
+
+		_user = UserTestUtil.addUser();
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				_user, PermissionCheckerFactoryUtil.create(_user))) {
+
+			PrincipalException.MustHavePermission mustHavePermission =
+				Assert.assertThrows(
+					PrincipalException.MustHavePermission.class,
+					() -> MBMessageServiceUtil.getCategoryMessagesRSS(
+						_group.getGroupId(), category.getCategoryId(),
+						WorkflowConstants.STATUS_APPROVED,
+						SearchContainer.DEFAULT_DELTA, RSSUtil.FORMAT_DEFAULT,
+						RSSUtil.VERSION_DEFAULT, RSSUtil.DISPLAY_STYLE_TITLE,
+						RandomTestUtil.randomString(),
+						RandomTestUtil.randomString(), null));
+
+			Assert.assertArrayEquals(
+				new String[] {ActionKeys.VIEW}, mustHavePermission.actionId);
+			Assert.assertEquals(
+				category.getCategoryId(), mustHavePermission.resourceId);
 		}
 	}
 
@@ -413,6 +495,92 @@ public class MBMessageServiceTest {
 				message.getMessageId(), mustHavePermission.resourceId);
 			Assert.assertEquals(
 				MBMessage.class.getName(), mustHavePermission.resourceName);
+		}
+	}
+
+	@Test
+	public void testGetCompanyMessagesRSS() throws Exception {
+		_addRSSMessages();
+
+		Assert.assertEquals(
+			SearchContainer.MAX_DELTA,
+			_getEntriesCount(
+				MBMessageServiceUtil.getCompanyMessagesRSS(
+					TestPropsValues.getCompanyId(),
+					WorkflowConstants.STATUS_APPROVED,
+					SearchContainer.MAX_DELTA + 1, RSSUtil.FORMAT_DEFAULT,
+					RSSUtil.VERSION_DEFAULT, RSSUtil.DISPLAY_STYLE_TITLE,
+					RandomTestUtil.randomString(),
+					RandomTestUtil.randomString(), null)));
+
+		User guestUser = UserLocalServiceUtil.getGuestUser(
+			TestPropsValues.getCompanyId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				guestUser, PermissionCheckerFactoryUtil.create(guestUser))) {
+
+			Assert.assertEquals(
+				0,
+				_getEntriesCount(
+					MBMessageServiceUtil.getCompanyMessagesRSS(
+						TestPropsValues.getCompanyId(),
+						WorkflowConstants.STATUS_APPROVED,
+						SearchContainer.MAX_DELTA, RSSUtil.FORMAT_DEFAULT,
+						RSSUtil.VERSION_DEFAULT, RSSUtil.DISPLAY_STYLE_TITLE,
+						RandomTestUtil.randomString(),
+						RandomTestUtil.randomString(), null)));
+		}
+	}
+
+	@Test
+	public void testGetGroupMessagesRSS() throws Exception {
+		_addRSSMessages();
+
+		Assert.assertEquals(
+			SearchContainer.MAX_DELTA,
+			_getEntriesCount(
+				MBMessageServiceUtil.getGroupMessagesRSS(
+					_group.getGroupId(), TestPropsValues.getUserId(),
+					WorkflowConstants.STATUS_APPROVED,
+					SearchContainer.MAX_DELTA, RSSUtil.FORMAT_DEFAULT,
+					RSSUtil.VERSION_DEFAULT, RSSUtil.DISPLAY_STYLE_TITLE,
+					RandomTestUtil.randomString(),
+					RandomTestUtil.randomString(), null)));
+		Assert.assertEquals(
+			SearchContainer.MAX_DELTA,
+			_getEntriesCount(
+				MBMessageServiceUtil.getGroupMessagesRSS(
+					_group.getGroupId(), WorkflowConstants.STATUS_APPROVED,
+					SearchContainer.MAX_DELTA, RSSUtil.FORMAT_DEFAULT,
+					RSSUtil.VERSION_DEFAULT, RSSUtil.DISPLAY_STYLE_TITLE,
+					RandomTestUtil.randomString(),
+					RandomTestUtil.randomString(), null)));
+
+		User guestUser = UserLocalServiceUtil.getGuestUser(
+			TestPropsValues.getCompanyId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				guestUser, PermissionCheckerFactoryUtil.create(guestUser))) {
+
+			Assert.assertEquals(
+				0,
+				_getEntriesCount(
+					MBMessageServiceUtil.getGroupMessagesRSS(
+						_group.getGroupId(), TestPropsValues.getUserId(),
+						WorkflowConstants.STATUS_APPROVED,
+						SearchContainer.MAX_DELTA, RSSUtil.FORMAT_DEFAULT,
+						RSSUtil.VERSION_DEFAULT, RSSUtil.DISPLAY_STYLE_TITLE,
+						RandomTestUtil.randomString(),
+						RandomTestUtil.randomString(), null)));
+			Assert.assertEquals(
+				0,
+				_getEntriesCount(
+					MBMessageServiceUtil.getGroupMessagesRSS(
+						_group.getGroupId(), WorkflowConstants.STATUS_APPROVED,
+						SearchContainer.MAX_DELTA, RSSUtil.FORMAT_DEFAULT,
+						RSSUtil.VERSION_DEFAULT, RSSUtil.DISPLAY_STYLE_TITLE,
+						RandomTestUtil.randomString(),
+						RandomTestUtil.randomString(), null)));
 		}
 	}
 
@@ -613,6 +781,41 @@ public class MBMessageServiceTest {
 			new ArrayList<>(), false, 0.0, false, serviceContext);
 
 		return message;
+	}
+
+	private void _addRSSMessages() throws Exception {
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(_group.getGroupId());
+
+		serviceContext.setCreateDate(
+			new Date(System.currentTimeMillis() - Time.DAY));
+
+		MBTestUtil.addMessage(
+			_group.getGroupId(), TestPropsValues.getUserId(),
+			_category.getCategoryId(), RandomTestUtil.randomString(),
+			RandomTestUtil.randomString(), serviceContext);
+
+		serviceContext.setAddGroupPermissions(false);
+		serviceContext.setAddGuestPermissions(false);
+		serviceContext.setCreateDate(null);
+
+		MBCategory category = MBCategoryServiceUtil.addCategory(
+			null, MBCategoryConstants.DEFAULT_PARENT_CATEGORY_ID,
+			RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+			serviceContext);
+
+		serviceContext.setAddGuestPermissions(true);
+
+		for (int i = 0; i < SearchContainer.MAX_DELTA; i++) {
+			MBTestUtil.addMessage(
+				_group.getGroupId(), TestPropsValues.getUserId(),
+				category.getCategoryId(), RandomTestUtil.randomString(),
+				RandomTestUtil.randomString(), serviceContext);
+		}
+	}
+
+	private int _getEntriesCount(String rss) {
+		return StringUtil.count(rss, "<entry>");
 	}
 
 	private MBCategory _category;

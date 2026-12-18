@@ -111,6 +111,9 @@ public class AnalyticsTopHeadJSPDynamicInclude extends BaseJSPDynamicInclude {
 			Boolean.toString(layout.isTypeAssetDisplay()));
 
 		httpServletRequest.setAttribute(
+			AnalyticsWebKeys.ANALYTICS_CLIENT_SCRIPT_ATTRIBUTES,
+			_serialize(_getAnalyticsClientScriptAttributes()));
+		httpServletRequest.setAttribute(
 			AnalyticsWebKeys.ANALYTICS_EXTERNAL_REFERENCE_CODE,
 			layout.getExternalReferenceCode());
 
@@ -122,9 +125,25 @@ public class AnalyticsTopHeadJSPDynamicInclude extends BaseJSPDynamicInclude {
 		return "/dynamic_include/top_head.jsp";
 	}
 
-	@Override
-	protected Log getLog() {
-		return _log;
+	private Map<String, String> _getAnalyticsClientScriptAttributes() {
+		return HashMapBuilder.put(
+			"src", _getAnalyticsClientScriptURL()
+		).build();
+	}
+
+	private String _getAnalyticsClientScriptURL() {
+		String analyticsCloudClientJSVersion = GetterUtil.getString(
+			PropsUtil.get(PropsKeys.ANALYTICS_CLOUD_CLIENT_JS_VERSION));
+
+		if (Objects.equals(analyticsCloudClientJSVersion, "DEV")) {
+			return "https://analytics-js-dev-cdn.liferay.com";
+		}
+
+		if (Objects.equals(analyticsCloudClientJSVersion, "INTERNAL")) {
+			return "https://analytics-js-internal-cdn.liferay.com";
+		}
+
+		return "https://analytics-js-cdn.liferay.com";
 	}
 
 	private Map<String, String> _getAnalyticsCloudClientConfig(
