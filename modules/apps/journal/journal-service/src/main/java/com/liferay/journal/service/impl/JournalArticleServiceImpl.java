@@ -1551,6 +1551,18 @@ public class JournalArticleServiceImpl extends JournalArticleServiceBaseImpl {
 		return journalArticleLocalService.getLatestArticle(resourcePrimKey);
 	}
 
+	@Override
+	public JournalArticle getLatestArticle(
+			long resourcePrimKey, int status, boolean preferApproved)
+		throws PortalException {
+
+		_journalArticleModelResourcePermission.check(
+			getPermissionChecker(), resourcePrimKey, ActionKeys.VIEW);
+
+		return journalArticleLocalService.getLatestArticle(
+			resourcePrimKey, status, preferApproved);
+	}
+
 	/**
 	 * Returns the latest web content article matching the group, article ID,
 	 * and workflow status.
