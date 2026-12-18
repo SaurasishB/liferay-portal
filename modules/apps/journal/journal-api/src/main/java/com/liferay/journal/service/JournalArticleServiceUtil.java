@@ -1203,6 +1203,14 @@ public class JournalArticleServiceUtil {
 		return getService().getLatestArticle(resourcePrimKey);
 	}
 
+	public static JournalArticle getLatestArticle(
+			long resourcePrimKey, int status, boolean preferApproved)
+		throws PortalException {
+
+		return getService().getLatestArticle(
+			resourcePrimKey, status, preferApproved);
+	}
+
 	/**
 	 * Returns the latest web content article matching the group, article ID,
 	 * and workflow status.
@@ -1841,4 +1849,4 @@ public class JournalArticleServiceUtil {
 			JournalArticleServiceUtil.class, JournalArticleService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:755842819
+// LIFERAY-SERVICE-BUILDER-HASH:1155429976

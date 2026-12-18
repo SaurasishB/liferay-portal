@@ -1264,6 +1264,15 @@ public class JournalArticleServiceWrapper
 		return _journalArticleService.getLatestArticle(resourcePrimKey);
 	}
 
+	@Override
+	public JournalArticle getLatestArticle(
+			long resourcePrimKey, int status, boolean preferApproved)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _journalArticleService.getLatestArticle(
+			resourcePrimKey, status, preferApproved);
+	}
+
 	/**
 	 * Returns the latest web content article matching the group, article ID,
 	 * and workflow status.
@@ -1941,4 +1950,4 @@ public class JournalArticleServiceWrapper
 	private JournalArticleService _journalArticleService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1607457853
+// LIFERAY-SERVICE-BUILDER-HASH:1761218132

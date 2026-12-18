@@ -1045,6 +1045,11 @@ public interface JournalArticleService extends BaseService {
 	public JournalArticle getLatestArticle(long resourcePrimKey)
 		throws PortalException;
 
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public JournalArticle getLatestArticle(
+			long resourcePrimKey, int status, boolean preferApproved)
+		throws PortalException;
+
 	/**
 	 * Returns the latest web content article matching the group, article ID,
 	 * and workflow status.
@@ -1563,4 +1568,4 @@ public interface JournalArticleService extends BaseService {
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1845924699
+// LIFERAY-SERVICE-BUILDER-HASH:-1274147889
