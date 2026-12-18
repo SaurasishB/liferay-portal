@@ -545,6 +545,7 @@ public class JournalFolderServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-120075")
 	public void testMoveArticleFromTrashWithoutAddArticlePermission()
 		throws Exception {
 
@@ -580,6 +581,8 @@ public class JournalFolderServiceTest {
 					_group.getGroupId(), journalArticle.getArticleId(),
 					journalFolder.getFolderId(), serviceContext));
 		}
+
+		_testMoveArticleFromTrashFromAnotherGroup();
 	}
 
 	@Test
@@ -1299,6 +1302,70 @@ public class JournalFolderServiceTest {
 		}
 	}
 
+	private void _testMoveArticleFromTrashFromAnotherGroup() throws Exception {
+		_otherGroup = GroupTestUtil.addGroup();
+
+		String articleId = RandomTestUtil.randomString();
+
+		JournalArticle otherGroupJournalArticle = JournalTestUtil.addArticle(
+			_otherGroup.getGroupId(),
+			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID, articleId, false);
+
+		JournalFolder journalFolder = _journalFolderFixture.addFolder(
+			_group.getGroupId(),
+			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID,
+			RandomTestUtil.randomString());
+
+		JournalArticle journalArticle =
+			_journalArticleLocalService.moveArticleToTrash(
+				TestPropsValues.getUserId(),
+				JournalTestUtil.addArticle(
+					_group.getGroupId(), journalFolder.getFolderId(), articleId,
+					false));
+
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			TestPropsValues.getCompanyId(), JournalFolder.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(journalFolder.getFolderId()), role.getRoleId(),
+			new String[] {ActionKeys.ADD_ARTICLE});
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			TestPropsValues.getCompanyId(), JournalArticle.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(journalArticle.getResourcePrimKey()),
+			role.getRoleId(), new String[] {ActionKeys.UPDATE});
+
+		User user = UserTestUtil.addUser();
+
+		_userLocalService.addRoleUser(role.getRoleId(), user.getUserId());
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, PermissionCheckerFactoryUtil.create(user))) {
+
+			ServiceContext serviceContext =
+				ServiceContextTestUtil.getServiceContext(
+					_group.getGroupId(), user.getUserId());
+
+			_assertMustHavePermission(
+				ActionKeys.ADD_ARTICLE,
+				() -> _journalArticleService.moveArticleFromTrash(
+					_otherGroup.getGroupId(),
+					journalArticle.getResourcePrimKey(),
+					journalFolder.getFolderId(), serviceContext));
+		}
+
+		JournalArticle refreshedOtherGroupJournalArticle =
+			_journalArticleLocalService.getArticle(
+				_otherGroup.getGroupId(),
+				otherGroupJournalArticle.getArticleId());
+
+		Assert.assertEquals(
+			JournalFolderConstants.DEFAULT_PARENT_FOLDER_ID,
+			refreshedOtherGroupJournalArticle.getFolderId());
+	}
+
 	private static final Log _log = LogFactoryUtil.getLog(
 		JournalFolderServiceTest.class);
 
@@ -1318,6 +1385,9 @@ public class JournalFolderServiceTest {
 
 	@Inject
 	private JournalFolderService _journalFolderService;
+
+	@DeleteAfterTestRun
+	private Group _otherGroup;
 
 	@Inject
 	private ResourcePermissionLocalService _resourcePermissionLocalService;
