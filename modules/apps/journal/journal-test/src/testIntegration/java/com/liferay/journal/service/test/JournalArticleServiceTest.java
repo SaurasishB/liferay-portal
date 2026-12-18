@@ -1830,14 +1830,14 @@ public class JournalArticleServiceTest {
 						draftJournalArticle.getResourcePrimKey(),
 						WorkflowConstants.STATUS_DRAFT, false));
 
-			Assert.assertEquals(
-				JournalArticle.class.getName(),
-				mustHavePermission.resourceName);
+			Assert.assertArrayEquals(
+				new String[] {ActionKeys.VIEW}, mustHavePermission.actionId);
 			Assert.assertEquals(
 				draftJournalArticle.getResourcePrimKey(),
 				mustHavePermission.resourceId);
-			Assert.assertArrayEquals(
-				new String[] {ActionKeys.VIEW}, mustHavePermission.actionId);
+			Assert.assertEquals(
+				JournalArticle.class.getName(),
+				mustHavePermission.resourceName);
 		}
 
 		_userLocalService.deleteUser(user);
