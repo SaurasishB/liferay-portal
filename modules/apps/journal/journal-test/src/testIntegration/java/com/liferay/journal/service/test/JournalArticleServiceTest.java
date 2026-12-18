@@ -1802,6 +1802,48 @@ public class JournalArticleServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-119935")
+	public void testGetLatestArticleWithSiteAdministratorOfAnotherSite()
+		throws Exception {
+
+		JournalFolderFixture journalFolderFixture = new JournalFolderFixture(
+			_journalFolderLocalService);
+
+		JournalFolder journalFolder = journalFolderFixture.addFolder(
+			_group.getGroupId(), RandomTestUtil.randomString());
+
+		JournalArticle draftJournalArticle = _addDraftJournalArticle(
+			journalFolder, TestPropsValues.getUserId());
+
+		_otherGroup = GroupTestUtil.addGroup();
+
+		User user = UserTestUtil.addGroupUser(
+			_otherGroup, RoleConstants.SITE_ADMINISTRATOR);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				user, _permissionCheckerFactory.create(user))) {
+
+			PrincipalException.MustHavePermission mustHavePermission =
+				Assert.assertThrows(
+					PrincipalException.MustHavePermission.class,
+					() -> _journalArticleService.getLatestArticle(
+						draftJournalArticle.getResourcePrimKey(),
+						WorkflowConstants.STATUS_DRAFT, false));
+
+			Assert.assertEquals(
+				JournalArticle.class.getName(),
+				mustHavePermission.resourceName);
+			Assert.assertEquals(
+				draftJournalArticle.getResourcePrimKey(),
+				mustHavePermission.resourceId);
+			Assert.assertArrayEquals(
+				new String[] {ActionKeys.VIEW}, mustHavePermission.actionId);
+		}
+
+		_userLocalService.deleteUser(user);
+	}
+
+	@Test
 	public void testGetLatestArticlesByStatus() throws Exception {
 		List<JournalArticle> articles = addArticles(
 			1, RandomTestUtil.randomString());
