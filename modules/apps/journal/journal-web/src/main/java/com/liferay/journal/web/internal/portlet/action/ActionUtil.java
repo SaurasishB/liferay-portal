@@ -13,7 +13,6 @@ import com.liferay.journal.constants.JournalArticleConstants;
 import com.liferay.journal.exception.NoSuchArticleException;
 import com.liferay.journal.model.JournalArticle;
 import com.liferay.journal.model.JournalFeed;
-import com.liferay.journal.service.JournalArticleLocalServiceUtil;
 import com.liferay.journal.service.JournalArticleServiceUtil;
 import com.liferay.journal.service.JournalFeedServiceUtil;
 import com.liferay.journal.web.internal.portlet.JournalPortlet;
@@ -125,7 +124,7 @@ public class ActionUtil {
 		if (actionName.equals("/journal/add_article") &&
 			(resourcePrimKey != 0)) {
 
-			article = JournalArticleLocalServiceUtil.getLatestArticle(
+			article = JournalArticleServiceUtil.getLatestArticle(
 				resourcePrimKey, status, false);
 		}
 		else if (!actionName.equals("/journal/add_article") &&
