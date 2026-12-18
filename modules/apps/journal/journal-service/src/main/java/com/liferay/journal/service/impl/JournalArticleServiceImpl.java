@@ -1786,6 +1786,11 @@ public class JournalArticleServiceImpl extends JournalArticleServiceBaseImpl {
 
 		JournalArticle article = getLatestArticle(resourcePrimKey);
 
+		if (groupId != article.getGroupId()) {
+			throw new PrincipalException.MustHavePermission(
+				getPermissionChecker(), ActionKeys.ADD_ARTICLE);
+		}
+
 		_journalArticleModelResourcePermission.check(
 			getPermissionChecker(), article, ActionKeys.UPDATE);
 
