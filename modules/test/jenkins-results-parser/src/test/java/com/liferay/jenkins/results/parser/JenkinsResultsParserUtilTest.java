@@ -1658,6 +1658,30 @@ public class JenkinsResultsParserUtilTest
 	}
 
 	@Test
+	public void testIsPortalPrivateEnabled() {
+		Assert.assertTrue(
+			JenkinsResultsParserUtil.isPortalPrivateEnabled("master"));
+
+		Properties buildProperties = new Properties();
+
+		buildProperties.setProperty("portal.private.enabled[7.4.x]", "false");
+		buildProperties.setProperty("portal.private.enabled[master]", "true");
+		buildProperties.setProperty(
+			"portal.private.enabled[master-private]", "false");
+
+		JenkinsResultsParserUtil.setBuildProperties(buildProperties);
+
+		Assert.assertFalse(
+			JenkinsResultsParserUtil.isPortalPrivateEnabled("7.4.x"));
+		Assert.assertTrue(
+			JenkinsResultsParserUtil.isPortalPrivateEnabled("master"));
+		Assert.assertFalse(
+			JenkinsResultsParserUtil.isPortalPrivateEnabled("master-private"));
+		Assert.assertTrue(
+			JenkinsResultsParserUtil.isPortalPrivateEnabled("release-2026.q4"));
+	}
+
+	@Test
 	public void testNewURIBuilder() {
 		URIBuilder uriBuilder = JenkinsResultsParserUtil.newURIBuilder(
 			"http://test-1-1/job/x/buildWithParameters",
@@ -1807,6 +1831,71 @@ public class JenkinsResultsParserUtilTest
 			JenkinsResultsParserUtil.normalizeURL(normalizedURL));
 	}
 
+	@Test
+	public void testRedactMultilineToken() {
+		String randomString1 = RandomTestUtil.randomString();
+		String randomString2 = RandomTestUtil.randomString();
+
+		String line = randomString1.substring(0, 16);
+		String shortLine = randomString2.substring(0, 15);
+
+		String token = JenkinsResultsParserUtil.combine(line, "\n", shortLine);
+
+		JenkinsResultsParserUtil.addRedactToken(token);
+
+		testEquals("[REDACTED]", JenkinsResultsParserUtil.redact(line));
+		testEquals(shortLine, JenkinsResultsParserUtil.redact(shortLine));
+		testEquals("[REDACTED]", JenkinsResultsParserUtil.redact(token));
+	}
+
+	@Test
+	public void testRedactOverlappingTokens() {
+		String token = RandomTestUtil.randomString();
+
+		String longToken = token + RandomTestUtil.randomString();
+
+		JenkinsResultsParserUtil.addRedactToken(longToken);
+
+		JenkinsResultsParserUtil.addRedactToken(token);
+
+		testEquals("[REDACTED]", JenkinsResultsParserUtil.redact(longToken));
+		testEquals("[REDACTED]", JenkinsResultsParserUtil.redact(token));
+	}
+
+	@Test
+	public void testRedactPrivateKey() {
+		_testRedactPrivateKey("\\\\n");
+		_testRedactPrivateKey("\\n");
+		_testRedactPrivateKey("\\r\\n");
+		_testRedactPrivateKey("\n");
+		_testRedactPrivateKey("\r\n");
+	}
+
+	@Test
+	public void testRedactPrivateKeyInJSON() {
+		JSONObject jsonObject = new JSONObject();
+
+		String shortLine = _getRandomShortLine();
+
+		jsonObject.put("key", _getPrivateKey(shortLine));
+
+		JenkinsResultsParserUtil.addRedactToken(jsonObject.toString());
+
+		testEquals("[REDACTED]", JenkinsResultsParserUtil.redact(shortLine));
+	}
+
+	@Test
+	public void testRedactPrivateKeyIndented() {
+		String shortLine = _getRandomShortLine();
+
+		String privateKey = _getPrivateKey(shortLine);
+
+		JenkinsResultsParserUtil.addRedactToken(
+			privateKey.replace("\n", "\n\t"));
+
+		testEquals("[REDACTED]", JenkinsResultsParserUtil.redact(shortLine));
+	}
+
 	protected Environment mockEnvironment() {
 		Environment environment = Mockito.mock(Environment.class);
 
@@ -1889,6 +1978,12 @@ public class JenkinsResultsParserUtilTest
 			"_", overlaySHAShort);
 	}
 
+	private String _getPrivateKey(String lastLine) {
+		return JenkinsResultsParserUtil.combine(
+			"-----BEGIN RSA PRIVATE KEY-----\n", RandomTestUtil.randomString(),
+			"\n", lastLine, "\n-----END RSA PRIVATE KEY-----");
+	}
+
 	private String _getRandomPortalBundleS3ObjectKey(String portalBranchName) {
 		String portalGitCommitShort = _getRandomPortalGitCommitShort();
 
@@ -1901,6 +1996,12 @@ public class JenkinsResultsParserUtilTest
 		String portalGitCommit = RandomTestUtil.randomSHA();
 
 		return portalGitCommit.substring(0, 7);
+	}
+
+	private String _getRandomShortLine() {
+		String randomString = RandomTestUtil.randomString();
+
+		return "/" + randomString.substring(0, 4) + "=";
 	}
 
 	private String _getThreadDumpEntry(String threadDump, String threadName) {
@@ -2096,6 +2197,19 @@ public class JenkinsResultsParserUtilTest
 				"Unexpected isCINode() value for JENKINS_URL=", jenkinsURL,
 				" and MASTER_NETWORK_NAME=", masterNetworkName),
 			expected, JenkinsResultsParserUtil.isCINode());
+	}
+
+	private void _testRedactPrivateKey(String lineSeparator) {
+		String shortLine = _getRandomShortLine();
+
+		String privateKey = _getPrivateKey(shortLine);
+
+		JenkinsResultsParserUtil.addRedactToken(
+			privateKey.replace("\n", lineSeparator));
+
+		testEquals("[REDACTED]", JenkinsResultsParserUtil.redact(privateKey));
+
+		testEquals("[REDACTED]", JenkinsResultsParserUtil.redact(shortLine));
 	}
 
 }

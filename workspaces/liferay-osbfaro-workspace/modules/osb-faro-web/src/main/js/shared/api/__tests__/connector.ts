@@ -4,6 +4,8 @@ import sendRequest from 'shared/util/request';
 import {
 	createConnector,
 	fetchConnectorEntityCount,
+	fetchEnabledProviderTypes,
+	fetchStarredAccountsCounts,
 	generateConnectorToken,
 	updateConnector,
 } from '../connector';
@@ -105,6 +107,17 @@ describe('Connector API', () => {
 		});
 	});
 
+	describe('fetchEnabledProviderTypes', () => {
+		it('builds the provider types path from the group id', () => {
+			fetchEnabledProviderTypes({groupId: '23'});
+
+			expect(sendRequest).toHaveBeenCalledWith({
+				method: 'GET',
+				path: 'contacts/23/data_source/provider_types',
+			});
+		});
+	});
+
 	describe('generateConnectorToken', () => {
 		it('encodes the slug as the token type', () => {
 			generateConnectorToken({groupId: '23', type: 'demandbase'});
@@ -123,6 +136,34 @@ describe('Connector API', () => {
 					path: expect.not.stringContaining('expiresIn'),
 				})
 			);
+		});
+	});
+
+	describe('Starred Accounts', () => {
+		it('creates without credentials and requests the three counts with one call', () => {
+			const channelsConfiguration = {
+				channels: [{channelId: '1', enabled: true}],
+				enableAllChannels: false,
+			};
+
+			createConnector('starred_accounts', {
+				channelsConfiguration,
+				groupId: '23',
+				name: 'Starred Accounts',
+			});
+
+			expect(sendRequest).toHaveBeenCalledWith({
+				data: {channelsConfiguration, name: 'Starred Accounts'},
+				method: 'POST',
+				path: 'contacts/23/data_source/starred_accounts',
+			});
+
+			fetchStarredAccountsCounts({groupId: '23', id: '99'});
+
+			expect(sendRequest).toHaveBeenCalledWith({
+				method: 'GET',
+				path: 'contacts/23/data-source-metrics/99/starred_accounts_counts',
+			});
 		});
 	});
 });

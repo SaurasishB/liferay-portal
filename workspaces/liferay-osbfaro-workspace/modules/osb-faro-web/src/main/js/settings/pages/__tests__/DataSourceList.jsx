@@ -2,6 +2,11 @@ jest.mock('settings/data-sources/connectors/queries/fetchConnectors', () => ({
 	fetchConnectors: jest.fn(() => Promise.resolve([])),
 }));
 
+jest.mock('shared/api/connector', () => ({
+	...jest.requireActual('shared/api/connector'),
+	fetchEnabledProviderTypes: jest.fn(() => Promise.resolve([])),
+}));
+
 import * as API from 'shared/api';
 import * as data from 'test/data';
 import DataSourceList, {
@@ -15,6 +20,7 @@ import mockStore, {mockStoreData} from 'test/mock-store';
 import React from 'react';
 import {DataSourceStates, DataSourceTypes} from 'shared/util/constants';
 import {fetchConnectors} from 'settings/data-sources/connectors/queries/fetchConnectors';
+import {fetchEnabledProviderTypes} from 'shared/api/connector';
 import {fireEvent, render, screen} from '@testing-library/react';
 import {Provider} from 'react-redux';
 import {TimeZone} from 'shared/util/records';
@@ -256,6 +262,14 @@ describe('DataSourceList exports', () => {
 	});
 });
 
+const List = () => (
+	<Provider store={mockStore(mockStoreData)}>
+		<WorkspacePage friendlyURL="/data-sources" ldpEnabled>
+			<DataSourceList />
+		</WorkspacePage>
+	</Provider>
+);
+
 describe('DataSourceList', () => {
 	it('renders the renamed columns and the Type of a CSV data source', async () => {
 		API.dataSource.search.mockImplementation(({states = []}) =>
@@ -387,7 +401,115 @@ describe('DataSourceList', () => {
 			await screen.findByRole('menuitem', {name: 'Zoho CRM'})
 		).toBeInTheDocument();
 		expect(
-			screen.getAllByRole('menuitem', {name: 'Salesforce'})
+			screen.getAllByRole('menuitem', {name: /^salesforce$/i})
 		).toHaveLength(1);
+	});
+
+	describe('Starred Accounts in the Add Data Source menu', () => {
+		beforeEach(() => {
+			API.dataSource.search.mockResolvedValue({
+				items: [data.mockCSVDataSource(1)],
+				total: 1,
+			});
+
+			fetchConnectors.mockResolvedValue([]);
+		});
+
+		afterEach(() => {
+			fetchEnabledProviderTypes.mockReset();
+			fetchEnabledProviderTypes.mockResolvedValue([]);
+		});
+
+		const openMenu = async () => {
+			render(<List />);
+
+			fireEvent.click(
+				await screen.findByRole('button', {name: /add data source/i})
+			);
+
+			await screen.findByRole('menuitem', {name: /^salesforce$/i});
+		};
+
+		it('offers it when the workspace can create its provider type', async () => {
+			fetchEnabledProviderTypes.mockResolvedValue([
+				DataSourceTypes.StarredAccounts,
+			]);
+
+			await openMenu();
+
+			expect(
+				await screen.findByRole('menuitem', {name: /^starred accounts$/i})
+			).toBeInTheDocument();
+			expect(fetchEnabledProviderTypes).toHaveBeenCalledWith(
+				expect.objectContaining({groupId: '23'})
+			);
+		});
+
+		it.each([
+			[
+				'the workspace cannot create its provider type',
+				() => Promise.resolve([DataSourceTypes.Salesforce]),
+			],
+			[
+				'the provider types cannot be fetched',
+				() => Promise.reject(new Error('Request failed')),
+			],
+		])(
+			'offers only the default data sources when %s',
+			async (_, fetchProviderTypes) => {
+				fetchEnabledProviderTypes.mockImplementation(fetchProviderTypes);
+
+				await openMenu();
+
+				expect(
+					screen
+						.getAllByRole('menuitem')
+						.map(({textContent}) => textContent)
+						.sort()
+				).toEqual([
+					'Demandbase',
+					'HubSpot',
+					'Liferay DXP',
+					'Marketo Campaign',
+					'Marketo Event Stream',
+					'Salesforce',
+				]);
+			}
+		);
+	});
+
+	it('lists Marketo from the backend connectors, so new connections use the connector flow', async () => {
+		API.dataSource.search.mockResolvedValue({
+			items: [data.mockCSVDataSource(1)],
+			total: 1,
+		});
+
+		fetchConnectors.mockResolvedValue([
+			{
+				authSchemes: [],
+				fieldSelectionEnabled: true,
+				name: 'Marketo',
+				providerType: DataSourceTypes.MarketoCampaign,
+			},
+		]);
+
+		render(
+			<Provider store={mockStore(mockStoreData)}>
+				<WorkspacePage friendlyURL="/data-sources" ldpEnabled>
+					<DataSourceList />
+				</WorkspacePage>
+			</Provider>
+		);
+
+		fireEvent.click(
+			await screen.findByRole('button', {name: /add data source/i})
+		);
+
+		expect(
+			await screen.findByRole('menuitem', {name: 'Marketo'})
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole('menuitem', {name: 'Marketo Campaign'})
+		).not.toBeInTheDocument();
 	});
 });

@@ -17,6 +17,7 @@ export default function AIHubAgentNode({
 		label,
 		newNode,
 		outputVariables,
+		progressMessage,
 		timeout,
 	} = {},
 	descriptionSidebar,
@@ -36,13 +37,12 @@ export default function AIHubAgentNode({
 			}
 			description={description}
 			descriptionSidebar={descriptionSidebar}
-			icon="chip"
 			id={id}
 			inputVariables={inputVariables}
 			label={label}
 			newNode={newNode}
-			nodeTypeClassName="ai-hub-agent-node"
 			outputVariables={outputVariables}
+			progressMessage={progressMessage}
 			timeout={timeout}
 			type="ai-hub-agent"
 			{...otherProps}

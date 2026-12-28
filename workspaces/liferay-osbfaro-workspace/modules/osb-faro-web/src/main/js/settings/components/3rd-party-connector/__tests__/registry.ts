@@ -60,7 +60,12 @@ describe('connector registry', () => {
 				.map((c) => c.slug)
 				.sort();
 
-			expect(slugs).toEqual(['demandbase', 'hubspot', 'marketo']);
+			expect(slugs).toEqual([
+				'demandbase',
+				'hubspot',
+				'marketo',
+				'starred_accounts',
+			]);
 		});
 	});
 
@@ -110,6 +115,25 @@ describe('connector registry', () => {
 			const slugs = listAvailableConnectors(new Set()).map((c) => c.slug);
 
 			expect(slugs).toEqual([]);
+		});
+
+		it('shows a connector that requires a feature only when its provider type is enabled', () => {
+			const listSlugs = (enabledProviderTypes: string[]) =>
+				listAvailableConnectors(new Set(), true, enabledProviderTypes)
+					.map((c) => c.slug)
+					.sort();
+
+			expect(listSlugs([DataSourceTypes.Demandbase])).toEqual([
+				'demandbase',
+				'hubspot',
+				'marketo',
+			]);
+			expect(listSlugs([DataSourceTypes.StarredAccounts])).toEqual([
+				'demandbase',
+				'hubspot',
+				'marketo',
+				'starred_accounts',
+			]);
 		});
 	});
 });

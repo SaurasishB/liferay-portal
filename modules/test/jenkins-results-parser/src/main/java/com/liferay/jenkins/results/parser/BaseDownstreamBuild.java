@@ -286,10 +286,14 @@ public class BaseDownstreamBuild extends BaseBuild implements DownstreamBuild {
 
 		String branchName = getBranchName();
 
-		gitRepositoryName = "liferay-portal-ee";
+		gitRepositoryName = JenkinsResultsParserUtil.getPortalRepositoryName(
+			branchName);
 
-		if (branchName.equals("master")) {
-			gitRepositoryName = "liferay-portal";
+		if (branchName.equals("master") &&
+			(topLevelBuild instanceof PullRequestPortalTopLevelBuild ||
+			 topLevelBuild instanceof SourceFormatBuild)) {
+
+			gitRepositoryName = topLevelBuild.getBaseGitRepositoryName();
 		}
 
 		return gitRepositoryName;
@@ -719,10 +723,6 @@ public class BaseDownstreamBuild extends BaseBuild implements DownstreamBuild {
 				untestedTestsMap.entrySet()) {
 
 			List<String> testClassMethodNames = entry.getValue();
-
-			if (testClassMethodNames.isEmpty()) {
-				continue;
-			}
 
 			for (String methodName : testClassMethodNames) {
 				JSONObject caseJSONObject = new JSONObject();

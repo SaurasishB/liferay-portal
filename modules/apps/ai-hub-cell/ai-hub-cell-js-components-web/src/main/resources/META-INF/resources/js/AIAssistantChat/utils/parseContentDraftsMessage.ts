@@ -9,13 +9,14 @@ export interface ContentDraft {
 	title: string;
 }
 
-const EDIT_URL_SYMBOLS = {
-	'/cms/edit_content_item': 'blogs',
-	'edit_fragment_entry': 'code',
-};
+const EDIT_URL_SYMBOLS = [
+	['type=FormFragment', 'forms'],
+	['/cms/edit_content_item', 'blogs'],
+	['edit_fragment_entry', 'code'],
+] as const;
 
 function getEditURLSymbol(url: string) {
-	for (const [urlPart, symbol] of Object.entries(EDIT_URL_SYMBOLS)) {
+	for (const [urlPart, symbol] of EDIT_URL_SYMBOLS) {
 		if (url.includes(urlPart)) {
 			return symbol;
 		}
@@ -41,6 +42,17 @@ export function parseContentDraftsMessage(markdown: string): {
 			const symbol = getEditURLSymbol(editURL);
 
 			if (!symbol) {
+				return match;
+			}
+
+			try {
+				const {protocol} = new URL(editURL, window.location.origin);
+
+				if (protocol !== 'http:' && protocol !== 'https:') {
+					return match;
+				}
+			}
+			catch {
 				return match;
 			}
 

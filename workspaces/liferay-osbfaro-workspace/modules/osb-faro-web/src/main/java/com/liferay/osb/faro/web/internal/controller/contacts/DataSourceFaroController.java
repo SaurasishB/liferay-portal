@@ -28,10 +28,12 @@ import com.liferay.osb.faro.engine.client.model.Provider;
 import com.liferay.osb.faro.engine.client.model.Results;
 import com.liferay.osb.faro.engine.client.model.credentials.OAuth1Credentials;
 import com.liferay.osb.faro.engine.client.model.credentials.OAuth2Credentials;
+import com.liferay.osb.faro.engine.client.model.credentials.TokenCredentials;
 import com.liferay.osb.faro.engine.client.model.provider.CSVProvider;
 import com.liferay.osb.faro.engine.client.model.provider.ConnectorProvider;
 import com.liferay.osb.faro.engine.client.model.provider.DemandbaseProvider;
 import com.liferay.osb.faro.engine.client.model.provider.HubSpotProvider;
+import com.liferay.osb.faro.engine.client.model.provider.ImportedAccountsProvider;
 import com.liferay.osb.faro.engine.client.model.provider.LiferayProvider;
 import com.liferay.osb.faro.engine.client.model.provider.MarketoCampaignProvider;
 import com.liferay.osb.faro.engine.client.model.provider.MarketoProvider;
@@ -217,6 +219,8 @@ public class DataSourceFaroController extends BaseFaroController {
 	public DataSourceDisplay createDataSourceDisplay(
 			@PathParam("groupId") long groupId,
 			@FormParam("authScheme") String authScheme,
+			@DefaultValue(StringPool.BLANK) @FormParam("channelsConfiguration")
+				FaroParam<ChannelsConfiguration> channelsConfigurationFaroParam,
 			@DefaultValue(StringPool.BLANK) @FormParam("entities") FaroParam
 				<List<DataSourceEntity>> entitiesFaroParam,
 			@DefaultValue(StringPool.BLANK) @FormParam("inputs") FaroParam
@@ -230,10 +234,16 @@ public class DataSourceFaroController extends BaseFaroController {
 			throw new FaroException("Provider type cannot be blank");
 		}
 
+		ConnectorProvider connectorProvider = new ConnectorProvider(
+			providerType);
+
+		connectorProvider.setChannelsConfiguration(
+			channelsConfigurationFaroParam.getValue());
+
 		return create(
-			groupId, authScheme, null, new ConnectorProvider(providerType),
-			name, null, entitiesFaroParam.getValue(), null,
-			inputsFaroParam.getValue(), status);
+			groupId, authScheme, null, connectorProvider, name, null,
+			entitiesFaroParam.getValue(), null, inputsFaroParam.getValue(),
+			status);
 	}
 
 	@Path("/demandbase")
@@ -278,6 +288,28 @@ public class DataSourceFaroController extends BaseFaroController {
 		return create(
 			groupId, null, credentials, hubSpotProvider, name, null, null, null,
 			null, status);
+	}
+
+	@Path("/imported_accounts")
+	@POST
+	@RolesAllowed(RoleConstants.SITE_ADMINISTRATOR)
+	public DataSourceDisplay createTypeImportedAccounts(
+			@PathParam("groupId") long groupId,
+			@DefaultValue(StringPool.BLANK) @FormParam("channelsConfiguration")
+				FaroParam<ChannelsConfiguration> channelsConfigurationFaroParam,
+			@FormParam("name") String name,
+			@DefaultValue("ACTIVE") @FormParam("status") String status)
+		throws Exception {
+
+		ImportedAccountsProvider importedAccountsProvider =
+			new ImportedAccountsProvider();
+
+		importedAccountsProvider.setChannelsConfiguration(
+			channelsConfigurationFaroParam.getValue());
+
+		return create(
+			groupId, null, new TokenCredentials(), importedAccountsProvider,
+			name, null, null, null, null, status);
 	}
 
 	@Path("/liferay")
@@ -985,9 +1017,10 @@ public class DataSourceFaroController extends BaseFaroController {
 			() -> {
 				Results<Individual> individualResults =
 					contactsEngineClient.getIndividuals(
-						faroProject, null, null, null, null, null, id, null,
-						null, false, null, Collections.singletonList("KNOWN"),
-						null, null, null, null, null, null, 1, 0, null);
+						faroProject, null, null, null, null, null, null, id,
+						null, null, false, null,
+						Collections.singletonList("KNOWN"), null, null, null,
+						null, null, null, 1, 0, null);
 
 				return individualResults.getTotal();
 			}
@@ -1097,6 +1130,16 @@ public class DataSourceFaroController extends BaseFaroController {
 		}
 
 		return null;
+	}
+
+	@GET
+	@Path("/provider_types")
+	@RolesAllowed(RoleConstants.SITE_MEMBER)
+	public List<String> getProviderTypes(@PathParam("groupId") long groupId)
+		throws Exception {
+
+		return contactsEngineClient.getProviderTypes(
+			faroProjectLocalService.getFaroProjectByGroupId(groupId));
 	}
 
 	@GET
@@ -1241,6 +1284,33 @@ public class DataSourceFaroController extends BaseFaroController {
 		return update(
 			groupId, id, null, credentials, null, null, null, 0, null, name,
 			true, hubSpotProvider, HubSpotProvider.TYPE, status, null);
+	}
+
+	@PATCH
+	@Path("/{id}/imported_accounts")
+	@RolesAllowed(RoleConstants.SITE_ADMINISTRATOR)
+	public DataSourceDisplay patchTypeImportedAccounts(
+			@PathParam("groupId") long groupId, @PathParam("id") String id,
+			@DefaultValue(StringPool.BLANK) @FormParam("channelsConfiguration")
+				FaroParam<ChannelsConfiguration> channelsConfigurationFaroParam,
+			@FormParam("name") String name, @FormParam("status") String status)
+		throws Exception {
+
+		ImportedAccountsProvider importedAccountsProvider =
+			new ImportedAccountsProvider();
+
+		ChannelsConfiguration channelsConfiguration =
+			channelsConfigurationFaroParam.getValue();
+
+		if (channelsConfiguration != null) {
+			importedAccountsProvider.setChannelsConfiguration(
+				channelsConfiguration);
+		}
+
+		return update(
+			groupId, id, null, new TokenCredentials(), null, null, null, 0,
+			null, name, true, importedAccountsProvider,
+			ImportedAccountsProvider.TYPE, status, null);
 	}
 
 	@PATCH
@@ -1568,6 +1638,17 @@ public class DataSourceFaroController extends BaseFaroController {
 				DataSource.Status.ACTIVE.toString(), null, getUserId()));
 	}
 
+	@Path("/{id}/marketo-activities-import/retry")
+	@POST
+	@RolesAllowed(RoleConstants.SITE_ADMINISTRATOR)
+	public void retryDataSourceMarketoActivitiesImport(
+			@PathParam("groupId") long groupId, @PathParam("id") String id)
+		throws Exception {
+
+		contactsEngineClient.retryDataSourceMarketoActivitiesImport(
+			faroProjectLocalService.getFaroProjectByGroupId(groupId), id);
+	}
+
 	@Override
 	public FaroResultsDisplay search(
 			long groupId, FaroSearchContext faroSearchContext)
@@ -1700,6 +1781,28 @@ public class DataSourceFaroController extends BaseFaroController {
 		return update(
 			groupId, id, null, credentials, null, null, null, 0, null, name,
 			false, hubSpotProvider, HubSpotProvider.TYPE, status, null);
+	}
+
+	@Path("/{id}/imported_accounts")
+	@PUT
+	@RolesAllowed(RoleConstants.SITE_ADMINISTRATOR)
+	public DataSourceDisplay updateTypeImportedAccounts(
+			@PathParam("groupId") long groupId, @PathParam("id") String id,
+			@DefaultValue(StringPool.BLANK) @FormParam("channelsConfiguration")
+				FaroParam<ChannelsConfiguration> channelsConfigurationFaroParam,
+			@FormParam("name") String name, @FormParam("status") String status)
+		throws Exception {
+
+		ImportedAccountsProvider importedAccountsProvider =
+			new ImportedAccountsProvider();
+
+		importedAccountsProvider.setChannelsConfiguration(
+			channelsConfigurationFaroParam.getValue());
+
+		return update(
+			groupId, id, null, new TokenCredentials(), null, null, null, 0,
+			null, name, false, importedAccountsProvider,
+			ImportedAccountsProvider.TYPE, status, null);
 	}
 
 	@Path("/{id}/liferay")
@@ -2205,8 +2308,8 @@ public class DataSourceFaroController extends BaseFaroController {
 		SetUtil.fromArray(
 			new String[] {
 				DemandbaseProvider.TYPE, HubSpotProvider.TYPE,
-				MarketoProvider.TYPE, MarketoCampaignProvider.TYPE,
-				SalesforceProvider.TYPE
+				ImportedAccountsProvider.TYPE, MarketoProvider.TYPE,
+				MarketoCampaignProvider.TYPE, SalesforceProvider.TYPE
 			});
 
 	@Reference

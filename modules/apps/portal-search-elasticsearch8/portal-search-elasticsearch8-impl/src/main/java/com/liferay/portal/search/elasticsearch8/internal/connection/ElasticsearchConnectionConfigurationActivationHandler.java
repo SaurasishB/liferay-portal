@@ -9,7 +9,7 @@ import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.kernel.model.CompanyConstants;
 import com.liferay.portal.kernel.util.Http;
 import com.liferay.portal.search.elasticsearch8.configuration.ElasticsearchConnectionConfiguration;
-import com.liferay.portal.security.key.secret.SecretContext;
+import com.liferay.portal.security.key.secret.SecretContextFactory;
 import com.liferay.portal.security.key.secret.SecretResolver;
 
 import java.util.Map;
@@ -37,47 +37,45 @@ public class ElasticsearchConnectionConfigurationActivationHandler {
 
 		_connectionId = elasticsearchConnectionConfiguration.connectionId();
 
-		ElasticsearchConnection.Builder builder =
-			new ElasticsearchConnection.Builder(
-				elasticsearchConnectionConfiguration::networkHostAddresses);
-
-		builder.active(
-			elasticsearchConnectionConfiguration.active()
-		).authenticationEnabled(
-			elasticsearchConnectionConfiguration.authenticationEnabled()
-		).compressionEnabled(
-			elasticsearchConnectionConfiguration.compressionEnabled()
-		).connectionId(
-			_connectionId
-		).httpSSLEnabled(
-			elasticsearchConnectionConfiguration.httpSSLEnabled()
-		).maxConnections(
-			elasticsearchConnectionConfiguration.maxConnections()
-		).maxConnectionsPerRoute(
-			elasticsearchConnectionConfiguration.maxConnectionsPerRoute()
-		).password(
-			_secretResolver.resolve(
-				CompanyConstants.SYSTEM,
-				SecretContext.fromConfiguration("password", properties),
-				elasticsearchConnectionConfiguration.password())
-		).proxyConfig(
-			createProxyConfig(elasticsearchConnectionConfiguration, properties)
-		).truststorePassword(
-			_secretResolver.resolve(
-				CompanyConstants.SYSTEM,
-				SecretContext.fromConfiguration(
-					"truststorePassword", properties),
-				elasticsearchConnectionConfiguration.truststorePassword())
-		).truststorePath(
-			elasticsearchConnectionConfiguration.truststorePath()
-		).truststoreType(
-			elasticsearchConnectionConfiguration.truststoreType()
-		).userName(
-			elasticsearchConnectionConfiguration.username()
-		);
-
 		elasticsearchConnectionManager.addElasticsearchConnection(
-			builder.build());
+			new ElasticsearchConnection.Builder(
+				elasticsearchConnectionConfiguration::networkHostAddresses
+			).active(
+				elasticsearchConnectionConfiguration.active()
+			).authenticationEnabled(
+				elasticsearchConnectionConfiguration.authenticationEnabled()
+			).compressionEnabled(
+				elasticsearchConnectionConfiguration.compressionEnabled()
+			).connectionId(
+				_connectionId
+			).httpSSLEnabled(
+				elasticsearchConnectionConfiguration.httpSSLEnabled()
+			).maxConnections(
+				elasticsearchConnectionConfiguration.maxConnections()
+			).maxConnectionsPerRoute(
+				elasticsearchConnectionConfiguration.maxConnectionsPerRoute()
+			).password(
+				_secretResolver.resolve(
+					CompanyConstants.SYSTEM,
+					SecretContextFactory.fromConfiguration(
+						"password", properties),
+					elasticsearchConnectionConfiguration.password())
+			).proxyConfig(
+				createProxyConfig(
+					elasticsearchConnectionConfiguration, properties)
+			).truststorePassword(
+				_secretResolver.resolve(
+					CompanyConstants.SYSTEM,
+					SecretContextFactory.fromConfiguration(
+						"truststorePassword", properties),
+					elasticsearchConnectionConfiguration.truststorePassword())
+			).truststorePath(
+				elasticsearchConnectionConfiguration.truststorePath()
+			).truststoreType(
+				elasticsearchConnectionConfiguration.truststoreType()
+			).userName(
+				elasticsearchConnectionConfiguration.username()
+			).build());
 	}
 
 	protected ProxyConfig createProxyConfig(
@@ -87,14 +85,15 @@ public class ElasticsearchConnectionConfigurationActivationHandler {
 
 		ProxyConfig.Builder proxyConfigBuilder = ProxyConfig.builder(http);
 
-		return proxyConfigBuilder.networkAddresses(
-			elasticsearchConnectionConfiguration.networkHostAddresses()
-		).host(
+		return proxyConfigBuilder.host(
 			elasticsearchConnectionConfiguration.proxyHost()
+		).networkAddresses(
+			elasticsearchConnectionConfiguration.networkHostAddresses()
 		).password(
 			_secretResolver.resolve(
 				CompanyConstants.SYSTEM,
-				SecretContext.fromConfiguration("proxyPassword", properties),
+				SecretContextFactory.fromConfiguration(
+					"proxyPassword", properties),
 				elasticsearchConnectionConfiguration.proxyPassword())
 		).port(
 			elasticsearchConnectionConfiguration.proxyPort()

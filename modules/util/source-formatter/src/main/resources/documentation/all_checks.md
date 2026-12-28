@@ -44,6 +44,7 @@ BNDWhitespaceCheck | [Styling](styling_checks.md#styling-checks) | .bnd | Finds 
 [BlankPropertyToStringCheck](check/blank_property_to_string_check.md#blankpropertytostringcheck) | [Styling](styling_checks.md#styling-checks) | .java, .jsp, .jspf, .jspx, .tag, .tpl, or .vm | Finds cases where `StringUtil.merge` should be used (instead of `ArrayUtil.toString` or `ListUtil.toString` with a blank or null property name). |
 BouncyCastleFIPSCheck | [Bug Prevention](bug_prevention_checks.md#bug-prevention-checks) | .gradle or .java | Finds non-FIPS BouncyCastle artifacts in `build.gradle` files. |
 BrandNameCheck | [Naming Conventions](naming_conventions_checks.md#naming-conventions-checks) | .java, .jsp, .jspf, .jspx, .tag, .tpl, or .vm | Checks the correct brand name. |
+[BuilderChainingCheck](check/builder_chaining_check.md#builderchainingcheck) | [Styling](styling_checks.md#styling-checks) | .java | Checks that method calls on a local `*.Builder` variable are chained when possible. |
 CDNCheck | [Bug Prevention](bug_prevention_checks.md#bug-prevention-checks) | | Checks the URL in `artifact.properties` files. |
 CIMergeAndGitRepoFileCheck | [Bug Prevention](bug_prevention_checks.md#bug-prevention-checks) | .gitrepo or ci-merge | Checks that `ci-merge` and `.gitrepo` files can not be added or modified. |
 CQLKeywordCheck | [Bug Prevention](bug_prevention_checks.md#bug-prevention-checks) | .cql | Checks that Cassandra keywords are upper case. |
@@ -388,7 +389,6 @@ LFRBuildReadmeCheck | [Documentation](documentation_checks.md#documentation-chec
 LPS42924Check | [Bug Prevention](bug_prevention_checks.md#bug-prevention-checks) | .java | Finds cases where `PortalUtil.getClassName*` (instead of calling `classNameLocalService` directly). |
 [LambdaCheck](check/lambda_check.md#lambdacheck) | [Styling](styling_checks.md#styling-checks) | .java, .jsp, .jspf, .jspx, .tag, .tpl, or .vm | Checks that `lambda` statements are as simple as possible. |
 LanguageKeysCheck | [Bug Prevention](bug_prevention_checks.md#bug-prevention-checks) | .java, .js, or .jsx | Finds missing language keys in `Language.properties`. |
-LibraryVulnerabilitiesCheck | [Bug Prevention](bug_prevention_checks.md#bug-prevention-checks) | .gradle, .json, .properties, or .xml | Checks the introduction of libraries and third party components with known vulnerabilities. |
 [ListLastElementCheck](check/list_last_element_check.md#listlastelementcheck) | [Styling](styling_checks.md#styling-checks) | .java | Finds calls like `list.get(list.size() - 1)` or `list.remove(list.size() - 1)` (use `list.getLast()` or `list.removeLast()` instead). |
 ListStylingCheck | [Styling](styling_checks.md#styling-checks) | .list | Applies rules to enforce consistency in code style. |
 [ListUtilCheck](check/list_util_check.md#listutilcheck) | [Styling](styling_checks.md#styling-checks) | .java, .jsp, .jspf, .jspx, .tag, .tpl, or .vm | Checks for utilization of class `ListUtil`. |
@@ -511,6 +511,7 @@ RecordClassCheck | [Performance](performance_checks.md#performance-checks) | .ja
 RecordPatternCheck | [Performance](performance_checks.md#performance-checks) | .java | Finds usage of record patterns. |
 RedundantBranchingStatementCheck | [Performance](performance_checks.md#performance-checks) | .java | Finds unnecessary branching (`break`, `continue` or `return`) statements. |
 [RedundantLogCheck](check/redundant_log_check.md#redundantlogcheck) | [Performance](performance_checks.md#performance-checks) | .java | Finds unnecessary logs. |
+[RedundantLoopGuardCheck](check/redundant_loop_guard_check.md#redundantloopguardcheck) | [Styling](styling_checks.md#styling-checks) | .java | Finds if-statements that check whether a collection, map or array is empty only to skip a for-loop over it. |
 ReferenceAnnotationCheck | [Bug Prevention](bug_prevention_checks.md#bug-prevention-checks) | .java | Performs several checks on classes with @Reference annotation. |
 [RegisterServicePropertiesCheck](check/register_service_properties_check.md#registerservicepropertiescheck) | [Performance](performance_checks.md#performance-checks) | .java | Finds `registerService` calls that pass an empty `HashMapDictionary` or `Hashtable` as the service properties, which should pass `null` instead. |
 [RequireThisCheck](https://checkstyle.sourceforge.io/checks/coding/requirethis.html) | [Bug Prevention](bug_prevention_checks.md#bug-prevention-checks) | .java | Checks that references to instance variables and methods of the present object are explicitly of the form 'this.varName' or 'this.methodName(args)' and that those references don't rely on the default behavior when 'this.' is absent. |

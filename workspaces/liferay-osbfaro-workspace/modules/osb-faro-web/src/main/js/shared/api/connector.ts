@@ -3,7 +3,8 @@ import {pickBy} from 'lodash';
 import {RESTParams} from 'shared/types';
 
 interface CreateConnectorParams {
-	credentials: {[key: string]: any};
+	channelsConfiguration?: {[key: string]: any};
+	credentials?: {[key: string]: any};
 	groupId: string;
 	name: string;
 }
@@ -19,10 +20,11 @@ interface UpdateConnectorParams {
 
 export function createConnector(
 	slug: string,
-	{credentials, groupId, name}: CreateConnectorParams
+	{channelsConfiguration, credentials, groupId, name}: CreateConnectorParams
 ) {
 	const data = pickBy(
 		{
+			channelsConfiguration,
 			credentials,
 		},
 		Boolean
@@ -75,6 +77,30 @@ export function fetchConnectorEntityCount(
 	return sendRequest({
 		method: 'GET',
 		path: `contacts/${groupId}/data-source-metrics/${id}/${entity}_count`,
+	});
+}
+
+export function fetchEnabledProviderTypes({
+	groupId,
+}: {
+	groupId: string;
+}): Promise<string[]> {
+	return sendRequest({
+		method: 'GET',
+		path: `contacts/${groupId}/data_source/provider_types`,
+	});
+}
+
+export function fetchStarredAccountsCounts({
+	groupId,
+	id,
+}: {
+	groupId: string;
+	id: string;
+}) {
+	return sendRequest({
+		method: 'GET',
+		path: `contacts/${groupId}/data-source-metrics/${id}/starred_accounts_counts`,
 	});
 }
 

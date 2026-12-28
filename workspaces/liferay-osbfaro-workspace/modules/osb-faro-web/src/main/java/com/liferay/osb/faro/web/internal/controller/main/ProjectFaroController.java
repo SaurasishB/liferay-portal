@@ -34,6 +34,7 @@ import com.liferay.osb.faro.service.FaroUserLocalService;
 import com.liferay.osb.faro.util.DateUtil;
 import com.liferay.osb.faro.util.FaroProjectUtil;
 import com.liferay.osb.faro.util.FaroPropsValues;
+import com.liferay.osb.faro.util.WorkspaceSiteUtil;
 import com.liferay.osb.faro.web.internal.annotations.Unauthenticated;
 import com.liferay.osb.faro.web.internal.controller.BaseFaroController;
 import com.liferay.osb.faro.web.internal.controller.contacts.DataSourceFaroController;
@@ -84,6 +85,7 @@ import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.kernel.util.Tuple;
 import com.liferay.portal.kernel.util.Validator;
+import com.liferay.site.initializer.SiteInitializer;
 
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
@@ -1329,6 +1331,8 @@ public class ProjectFaroController extends BaseFaroController {
 					groupFriendlyURLException.getType()));
 		}
 
+		WorkspaceSiteUtil.initialize(faroProject, _siteInitializer);
+
 		if (Objects.equals(corpProjectUuid, FaroPropsValues.FARO_PROJECT_ID) ||
 			Objects.equals(
 				salesforceAccountId, FaroPropsValues.FARO_PROJECT_ID)) {
@@ -1396,6 +1400,8 @@ public class ProjectFaroController extends BaseFaroController {
 				_getFriendlyURLErrorMessage(
 					groupFriendlyURLException.getType()));
 		}
+
+		WorkspaceSiteUtil.initialize(faroProject, _siteInitializer);
 
 		User user = getUser();
 
@@ -1707,18 +1713,16 @@ public class ProjectFaroController extends BaseFaroController {
 
 		List<UsageMetric> usageMetrics = new ArrayList<>();
 
-		if (!results.isEmpty()) {
-			for (Object[] objects : results) {
-				Tuple tuple = tuples.get(GetterUtil.getString(objects[1]));
+		for (Object[] objects : results) {
+			Tuple tuple = tuples.get(GetterUtil.getString(objects[1]));
 
-				usageMetrics.add(
-					new UsageMetric(
-						GetterUtil.getString(objects[1]),
-						GetterUtil.getLong(objects[0]),
-						GetterUtil.getLong(tuple.getObject(0)),
-						GetterUtil.getLong(objects[2]),
-						GetterUtil.getLong(tuple.getObject(1))));
-			}
+			usageMetrics.add(
+				new UsageMetric(
+					GetterUtil.getString(objects[1]),
+					GetterUtil.getLong(objects[0]),
+					GetterUtil.getLong(tuple.getObject(0)),
+					GetterUtil.getLong(objects[2]),
+					GetterUtil.getLong(tuple.getObject(1))));
 		}
 
 		boolean offline = false;
@@ -2219,5 +2223,10 @@ public class ProjectFaroController extends BaseFaroController {
 
 	@Reference
 	private RoleLocalService _roleLocalService;
+
+	@Reference(
+		target = "(site.initializer.key=com.liferay.osb.faro.workspace.site.initializer)"
+	)
+	private SiteInitializer _siteInitializer;
 
 }

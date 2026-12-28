@@ -19,6 +19,7 @@ export default function AIDecisionNode({
 		newNode,
 		outputVariables,
 		parameters,
+		progressMessage,
 		prompt,
 		rag,
 		tools,
@@ -38,16 +39,15 @@ export default function AIDecisionNode({
 		<BaseNode
 			description={description}
 			descriptionSidebar={descriptionSidebar}
-			icon="diamond"
 			id={id}
 			inputVariables={inputVariables}
 			label={label}
 			modelName={modelName}
 			modelProvider={modelProvider}
 			newNode={newNode}
-			nodeTypeClassName="ai-decision"
 			outputVariables={outputVariables}
 			parameters={parameters}
+			progressMessage={progressMessage}
 			prompt={prompt}
 			rag={rag}
 			tools={tools}

@@ -16,6 +16,7 @@ BNDRunInstructionsOrderCheck | .bndrun | Sorts definition keys alphabetically. |
 BNDStylingCheck | .bnd | Applies rules to enforce consistency in code style. |
 BNDWhitespaceCheck | .bnd | Finds missing and unnecessary whitespace in `.bnd` files. |
 [BlankPropertyToStringCheck](check/blank_property_to_string_check.md#blankpropertytostringcheck) | .java, .jsp, .jspf, .jspx, .tag, .tpl, or .vm | Finds cases where `StringUtil.merge` should be used (instead of `ArrayUtil.toString` or `ListUtil.toString` with a blank or null property name). |
+[BuilderChainingCheck](check/builder_chaining_check.md#builderchainingcheck) | .java | Checks that method calls on a local `*.Builder` variable are chained when possible. |
 CSSCommentsCheck | .css or .scss | Validates comments in `.css` files. |
 CSSImportsCheck | .css or .scss | Sorts and groups imports in `.css` files. |
 CSSPropertiesOrderCheck | .css or .scss | Sorts properties in `.css` files. |
@@ -174,6 +175,7 @@ PythonClassesAndMethodsOrderCheck | .py | Checks the order of classes and method
 PythonImportsCheck | .py | Sorts and groups imports in `.py` files. |
 PythonStylingCheck | .py | Applies rules to enforce consistency in code style. |
 PythonWhitespaceCheck | .py | Finds missing and unnecessary whitespace. |
+[RedundantLoopGuardCheck](check/redundant_loop_guard_check.md#redundantloopguardcheck) | .java | Finds if-statements that check whether a collection, map or array is empty only to skip a for-loop over it. |
 SHMultilineConditionIndentationCheck | .expect, .sh, or .tpl | Aligns the continuation lines of multiline conditions under the first test. |
 SQLEmptyLinesCheck | .sql | Finds missing and unnecessary empty lines. |
 SQLStylingCheck | .sql | Applies rules to enforce consistency in code style. |

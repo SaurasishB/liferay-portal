@@ -52,6 +52,7 @@ export interface IOrderableTableProps<T extends object> {
 	getItemLabel?: (item: T) => string;
 	isItemMovable?: (item: T) => boolean;
 	items: Array<T>;
+	movableWhileSearching?: boolean;
 	noItemsButtonLabel?: string;
 	noItemsDescription: string;
 	noItemsTitle: string;
@@ -100,14 +101,18 @@ function Row<T extends object>({
 	index,
 	isMoving,
 	item,
+	itemsCount,
 	label,
 	movable,
+	moveDisabled,
 	onDragEnd,
 	onDragHover,
 	onHandleBlur,
 	onHandleKeyDown,
+	onMoveTo,
 	onRowClick,
 	query,
+	showActionsCell,
 }: {
 	actions?: Array<IOrderableTableAction<T>>;
 	dragType: string;
@@ -116,19 +121,23 @@ function Row<T extends object>({
 	index: number;
 	isMoving: boolean;
 	item: T;
+	itemsCount: number;
 	label: string;
 	movable: boolean;
+	moveDisabled: boolean;
 	onDragEnd: () => void;
 	onDragHover: (position: TDropPosition) => void;
 	onHandleBlur: () => void;
 	onHandleKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => void;
+	onMoveTo: (targetIndex: number) => void;
 	onRowClick?: ({item}: {item: T}) => void;
 	query: string;
+	showActionsCell: boolean;
 }) {
 	const tableRowRef = useRef<HTMLTableRowElement>(null);
 
 	const [{isDragging}, dragRef] = useDrag({
-		canDrag: () => movable,
+		canDrag: () => movable && !moveDisabled,
 		collect: (monitor) => ({
 			isDragging: monitor.isDragging(),
 		}),
@@ -169,9 +178,44 @@ function Row<T extends object>({
 		onRowClick({item});
 	};
 
-	const visibleActions = actions?.filter(
-		(action) => !action.isVisible || action.isVisible({item})
-	);
+	const visibleActions =
+		actions?.filter(
+			(action) => !action.isVisible || action.isVisible({item})
+		) ?? [];
+
+	const lastIndex = itemsCount - 1;
+
+	const moveActions =
+		movable && itemsCount > 1
+			? [
+					{
+						disabled: moveDisabled || index === 0,
+						icon: 'order-arrow-up',
+						label: Liferay.Language.get('move-to-top'),
+						targetIndex: 0,
+					},
+					{
+						disabled: moveDisabled || index === 0,
+						icon: 'angle-up',
+						label: Liferay.Language.get('move-up'),
+						targetIndex: index - 1,
+					},
+					{
+						disabled: moveDisabled || index === lastIndex,
+						icon: 'angle-down',
+						label: Liferay.Language.get('move-down'),
+						targetIndex: index + 1,
+					},
+					{
+						disabled: moveDisabled || index === lastIndex,
+						icon: 'order-arrow-down',
+						label: Liferay.Language.get('move-to-bottom'),
+						targetIndex: lastIndex,
+					},
+				]
+			: [];
+
+	const hasMenuItems = !!moveActions.length || !!visibleActions.length;
 
 	return (
 		<ClayTable.Row
@@ -195,15 +239,24 @@ function Row<T extends object>({
 
 				{movable && (
 					<ClayButtonWithIcon
+						aria-disabled={moveDisabled}
 						aria-label={Liferay.Util.sub(
 							Liferay.Language.get('drag-x'),
 							label
 						)}
+						className={classNames({disabled: moveDisabled})}
 						displayType={null}
 						onBlur={onHandleBlur}
-						onKeyDown={onHandleKeyDown}
+						onKeyDown={moveDisabled ? undefined : onHandleKeyDown}
 						size="sm"
 						symbol="drag"
+						title={
+							moveDisabled
+								? Liferay.Language.get(
+										'clear-the-search-to-arrange-the-order'
+									)
+								: undefined
+						}
 					/>
 				)}
 			</ClayTable.Cell>
@@ -236,10 +289,11 @@ function Row<T extends object>({
 				);
 			})}
 
-			{actions && (
+			{showActionsCell && (
 				<ClayTable.Cell className="actions-cell">
-					{!!visibleActions?.length && (
+					{hasMenuItems && (
 						<ClayDropDown
+							closeOnClick
 							trigger={
 								<ClayButton
 									className="component-action"
@@ -270,6 +324,34 @@ function Row<T extends object>({
 										</ClayDropDown.Item>
 									)
 								)}
+
+								{!!visibleActions.length &&
+									!!moveActions.length && (
+										<ClayDropDown.Divider />
+									)}
+
+								{moveActions.map(
+									({
+										disabled,
+										icon,
+										label: actionLabel,
+										targetIndex,
+									}) => (
+										<ClayDropDown.Item
+											disabled={disabled}
+											key={actionLabel}
+											onClick={() =>
+												onMoveTo(targetIndex)
+											}
+										>
+											<span className="pr-2">
+												<ClayIcon symbol={icon} />
+											</span>
+
+											{actionLabel}
+										</ClayDropDown.Item>
+									)
+								)}
 							</ClayDropDown.ItemList>
 						</ClayDropDown>
 					)}
@@ -286,6 +368,7 @@ function Table<T extends object>({
 	getItemLabel,
 	isItemMovable,
 	items,
+	moveDisabled,
 	onMove,
 	onRowClick,
 	query,
@@ -297,6 +380,7 @@ function Table<T extends object>({
 	getItemLabel: (item: T) => string;
 	isItemMovable?: (item: T) => boolean;
 	items: Array<T>;
+	moveDisabled: boolean;
 	onMove: (draggedIndex: number, targetIndex: number) => void;
 	onRowClick?: ({item}: {item: T}) => void;
 	query: string;
@@ -388,6 +472,11 @@ function Table<T extends object>({
 
 	const sourceIndex = movingIndex ?? draggedIndex;
 
+	const isMovable = (item: T) => !isItemMovable || isItemMovable(item);
+
+	const showActionsCell =
+		!!actions || (items.length > 1 && items.some(isMovable));
+
 	const getDropPosition = (index: number): TDropPosition | null => {
 		if (
 			insertionIndex === null ||
@@ -432,7 +521,7 @@ function Table<T extends object>({
 							</ClayTable.Cell>
 						))}
 
-						{actions && (
+						{showActionsCell && (
 							<ClayTable.Cell
 								className="actions-cell"
 								headingCell
@@ -452,9 +541,11 @@ function Table<T extends object>({
 						index={index}
 						isMoving={movingIndex === index}
 						item={item}
+						itemsCount={items.length}
 						key={getItemId(item)}
 						label={getItemLabel(item)}
-						movable={!isItemMovable || isItemMovable(item)}
+						movable={isMovable(item)}
+						moveDisabled={moveDisabled}
 						onDragEnd={() => setInsertionIndex(null)}
 						onDragHover={(position) => {
 							const nextIndex =
@@ -472,8 +563,10 @@ function Table<T extends object>({
 						onHandleKeyDown={(event) =>
 							onHandleKeyDown(event, index)
 						}
+						onMoveTo={(targetIndex) => onMove(index, targetIndex)}
 						onRowClick={onRowClick}
 						query={query}
+						showActionsCell={showActionsCell}
 					/>
 				))}
 			</ClayTable.Body>
@@ -491,6 +584,7 @@ function OrderableTable<T extends object>({
 	getItemLabel,
 	isItemMovable,
 	items: initialItems,
+	movableWhileSearching = true,
 	noItemsButtonLabel,
 	noItemsDescription,
 	noItemsTitle,
@@ -500,6 +594,7 @@ function OrderableTable<T extends object>({
 	showSearch = true,
 	title,
 }: IOrderableTableProps<T>) {
+	const [announcement, setAnnouncement] = useState({count: 0, text: ''});
 	const [items, setItems] = useState(initialItems);
 	const [query, setQuery] = useState('');
 
@@ -606,6 +701,14 @@ function OrderableTable<T extends object>({
 					</ManagementToolbar.Container>
 				)}
 
+				<span aria-live="polite" className="sr-only">
+
+					{/* A new element for each move, so that repeating the
+					same text is announced again */}
+
+					<span key={announcement.count}>{announcement.text}</span>
+				</span>
+
 				{visibleItems.length ? (
 
 					// @ts-ignore
@@ -618,6 +721,7 @@ function OrderableTable<T extends object>({
 							getItemLabel={getItemLabel ?? defaultGetItemLabel}
 							isItemMovable={isItemMovable}
 							items={visibleItems}
+							moveDisabled={!movableWhileSearching && !!query}
 							onMove={(draggedIndex, targetIndex) => {
 								const orderedVisibleItems = [...visibleItems];
 
@@ -641,6 +745,24 @@ function OrderableTable<T extends object>({
 								);
 
 								setItems(orderedItems);
+
+								const movedItem = visibleItems[draggedIndex];
+
+								setAnnouncement(({count}) => ({
+									count: count + 1,
+									text: Liferay.Util.sub(
+										Liferay.Language.get(
+											'x-moved-to-position-x-of-x'
+										),
+										(getItemLabel ?? defaultGetItemLabel)(
+											movedItem
+										),
+										String(
+											orderedItems.indexOf(movedItem) + 1
+										),
+										String(orderedItems.length)
+									),
+								}));
 
 								onOrderChange({
 									items: orderedItems,

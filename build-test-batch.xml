@@ -1385,7 +1385,7 @@ mariadb.executable=${mariadb.executable}]]></echo>
 					<if>
 						<contains string="${test.batch.name}" substring="remote-elasticsearch" />
 						<then>
-							<ant antfile="build-test-elasticsearch8.xml" target="start-elasticsearch" />
+							<ant antfile="build-test-elasticsearch9.xml" target="start-elasticsearch" />
 						</then>
 					</if>
 				</then>
@@ -1409,7 +1409,7 @@ mariadb.executable=${mariadb.executable}]]></echo>
 					<if>
 						<contains string="${suite.search.engine}" substring="remote-elasticsearch" />
 						<then>
-							<ant antfile="build-test-elasticsearch8.xml" target="start-elasticsearch" />
+							<ant antfile="build-test-elasticsearch9.xml" target="start-elasticsearch" />
 						</then>
 					</if>
 				</else>
@@ -3774,8 +3774,8 @@ ${poshi.runner.testsuite.testcase.name}</echo>
 							<if>
 								<isset property="env.PLAYWRIGHT_WORKSPACE_NAME" />
 								<then>
-									<condition else="${project.dir}/workspaces/${env.PLAYWRIGHT_WORKSPACE_NAME}" property="workspace.dir" value="${liferay.portal.private.dir}/workspaces/${env.PLAYWRIGHT_WORKSPACE_NAME}">
-										<available file="${liferay.portal.private.dir}/workspaces/${env.PLAYWRIGHT_WORKSPACE_NAME}" type="dir" />
+									<condition else="${liferay.portal.private.dir}/workspaces/${env.PLAYWRIGHT_WORKSPACE_NAME}" property="workspace.dir" value="${project.dir}/workspaces/${env.PLAYWRIGHT_WORKSPACE_NAME}">
+										<available file="${project.dir}/workspaces/${env.PLAYWRIGHT_WORKSPACE_NAME}" type="dir" />
 									</condition>
 								</then>
 							</if>
@@ -5439,7 +5439,7 @@ ${poshi.runner.testsuite.testcase.name}</echo>
 			<if>
 				<contains string="${suite.search.engine}" substring="remote-elasticsearch" />
 				<then>
-					<ant antfile="build-test-elasticsearch8.xml" target="stop-elasticsearch" />
+					<ant antfile="build-test-elasticsearch9.xml" target="stop-elasticsearch" />
 				</then>
 			</if>
 
@@ -10445,16 +10445,18 @@ ${output.content}</echo>
 	<target name="portal-public-compile">
 		<run-batch-test>
 			<test-action>
-				<if>
-					<not>
-						<available file="${liferay.portal.public.dir}" type="dir" />
-					</not>
-					<then>
-						<fail>Unable to find the public portal directory ${liferay.portal.public.dir}</fail>
-					</then>
-				</if>
+				<for list="${portal.public.compile.excluded.dirs}" param="excluded.dir">
+					<sequential>
+						<delete dir="${project.dir}/@{excluded.dir}" />
+					</sequential>
+				</for>
 
-				<ant antfile="${liferay.portal.public.dir}/build.xml" dir="${liferay.portal.public.dir}" inheritall="false" target="all" />
+				<ant dir="${project.dir}" inheritAll="false" target="setup-profile-portal" />
+
+				<ant dir="${project.dir}" inheritAll="false" target="all">
+					<property name="build.profile" value="portal" />
+					<property name="database.types" value="hypersonic,mariadb,mysql,postgresql" />
+				</ant>
 			</test-action>
 		</run-batch-test>
 	</target>
@@ -10729,13 +10731,25 @@ ${output.content}</echo>
 							<![CDATA[
 								import com.liferay.jenkins.results.parser.GitWorkingDirectory;
 								import com.liferay.jenkins.results.parser.GitWorkingDirectoryFactory;
+								import com.liferay.jenkins.results.parser.JenkinsResultsParserUtil;
 								import com.liferay.jenkins.results.parser.SourceFormatterReleaseUtil;
 
 								import java.io.File;
 
 								File baseDir = project.getBaseDir();
 
-								GitWorkingDirectory gitWorkingDirectory = GitWorkingDirectoryFactory.newGitWorkingDirectory(project.getProperty("liferay.portal.branch"), baseDir.getCanonicalPath(), "liferay-portal");
+								String gitRepositoryName = "liferay-portal";
+								String liferayPortalBranchName = project.getProperty("liferay.portal.branch");
+
+								if ("master".equals(liferayPortalBranchName)) {
+									String portalRepositoryName = JenkinsResultsParserUtil.getBuildProperty("portal.repository", new String[] {liferayPortalBranchName});
+
+									if (!JenkinsResultsParserUtil.isNullOrEmpty(portalRepositoryName)) {
+										gitRepositoryName = portalRepositoryName;
+									}
+								}
+
+								GitWorkingDirectory gitWorkingDirectory = GitWorkingDirectoryFactory.newGitWorkingDirectory(liferayPortalBranchName, baseDir.getCanonicalPath(), gitRepositoryName);
 
 								if (SourceFormatterReleaseUtil.isReleasedSourceMatch(gitWorkingDirectory, "HEAD")) {
 									project.setProperty("source.formatter.released.source.match", "true");
@@ -11024,13 +11038,11 @@ ${output.content}</echo>
 					</then>
 					<else>
 						<ant dir="portal-impl" target="format-source-current-branch">
-							<property name="check.vulnerabilities" value="true" />
 							<property name="source.auto.fix" value="false" />
 							<property name="source.fail.on.auto.fix" value="true" />
 							<property name="source.fail.on.has.warning" value="true" />
 							<property name="source.print.errors" value="false" />
 							<property name="source.use.properties" value="false" />
-							<property name="use.ci.github.access.token" value="true" />
 							<property name="validate.commit.messages" value="true" />
 						</ant>
 					</else>
@@ -11332,8 +11344,8 @@ junit.jvm.override.version=21</echo>
 						<local name="workspace.absolute.dir" />
 						<local name="workspace.dir" />
 
-						<condition else="workspaces/@{workspace.name}" property="workspace.dir" value="${liferay.portal.private.dir}/workspaces/@{workspace.name}">
-							<available file="${liferay.portal.private.dir}/workspaces/@{workspace.name}" />
+						<condition else="${liferay.portal.private.dir}/workspaces/@{workspace.name}" property="workspace.dir" value="workspaces/@{workspace.name}">
+							<available file="workspaces/@{workspace.name}" />
 						</condition>
 
 						<property name="workspace.dir" value="workspaces/@{workspace.name}" />

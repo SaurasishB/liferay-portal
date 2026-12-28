@@ -27,16 +27,19 @@ const test = mergeTests(
 	cmpPagesTest,
 	cmsPagesTest,
 	dataApiHelpersTest,
+	featureFlagsTest({
+		'LPD-107678': {enabled: true},
+	}),
 	globalMenuPagesTest,
 	loginTest(),
 	workflowPagesTest
 );
 
 const governanceDashboardTest = mergeTests(
+	test,
 	featureFlagsTest({
 		'LPD-82226': {enabled: true},
-	}),
-	test
+	})
 );
 
 const cmpProject = 'cmp/projects';
@@ -198,20 +201,12 @@ test(
 		await tasksPage.projectTasksTab.click();
 
 		await expect(tasksPage.getItem(taskNames[0])).toBeVisible();
-		await expect(
-			tasksPage
-				.getItem(taskNames[0])
-				.locator('input[title="Select Item"]')
-		).toBeHidden();
+		await expect(tasksPage.getItemCheckbox(taskNames[0])).toBeHidden();
 
 		await tasksPage.allTasksTab.click();
 
 		await expect(tasksPage.getItem(taskNames[0])).toBeVisible();
-		await expect(
-			tasksPage
-				.getItem(taskNames[0])
-				.locator('input[title="Select Item"]')
-		).toBeHidden();
+		await expect(tasksPage.getItemCheckbox(taskNames[0])).toBeHidden();
 
 		await performUserSwitch(page, 'test');
 	}
@@ -223,16 +218,10 @@ test('Bulk delete tasks', {tag: ['@LPD-75299']}, async ({page, tasksPage}) => {
 
 		await tasksPage.projectTasksTab.click();
 
-		await tasksPage
-			.getItem(taskNames[0])
-			.locator('input[title="Select Item"]')
-			.check();
-		await tasksPage
-			.getItem(taskNames[1])
-			.locator('input[title="Select Item"]')
-			.check();
+		await tasksPage.getItemCheckbox(taskNames[0]).check();
+		await tasksPage.getItemCheckbox(taskNames[1]).check();
 
-		await tasksPage.execBulkItemAction('Delete');
+		await tasksPage.execTreeBulkItemAction('Delete');
 
 		await tasksPage.dialogDeleteButton.click();
 
@@ -252,6 +241,64 @@ test('Bulk delete tasks', {tag: ['@LPD-75299']}, async ({page, tasksPage}) => {
 });
 
 test(
+	'Bulk delete tasks except the ones unchecked after Select All',
+	{tag: ['@LPD-107810']},
+	async ({apiHelpers, page, tasksPage}) => {
+		const title = getRandomString();
+
+		await Promise.all(
+			Array.from({length: 22}, (_, i) =>
+				apiHelpers.objectEntry.postObjectEntry(
+					{
+						r_cmpProjectToCMPTasks_c_cmpProjectId: project.id,
+						title: `${title} ${i}`,
+					},
+					cmpTask,
+					project.scopeKey
+				)
+			)
+		);
+
+		await tasksPage.goto();
+
+		await tasksPage.projectTasksTab.click();
+
+		const searchInput = page.getByRole('searchbox', {name: 'Search'});
+
+		await searchInput.fill(title);
+
+		await searchInput.press('Enter');
+
+		const items = tasksPage.getItem(title);
+
+		await expect(items.first()).toBeVisible();
+
+		await page.getByTitle('Select All', {exact: true}).check();
+
+		await items.first().getByRole('checkbox').uncheck();
+
+		await expect(
+			page.getByText('21 of 22 Items Selected', {exact: true})
+		).toBeVisible();
+
+		await tasksPage.execTreeBulkItemAction('Delete');
+
+		await expect(
+			page.getByRole('heading', {name: 'Delete 21 Tasks'})
+		).toBeVisible();
+
+		await tasksPage.dialogDeleteButton.click();
+
+		await waitForAlert(page, 'Info:Delete action started for 21', {
+			autoClose: true,
+			type: 'info',
+		});
+
+		await expect(items).toHaveCount(1);
+	}
+);
+
+test(
 	'Bulk update the assignee of an task',
 	{tag: ['@LPD-75299']},
 	async ({page, tasksPage}) => {
@@ -260,16 +307,10 @@ test(
 
 			await tasksPage.projectTasksTab.click();
 
-			await tasksPage
-				.getItem(taskNames[0])
-				.locator('input[title="Select Item"]')
-				.check();
-			await tasksPage
-				.getItem(taskNames[1])
-				.locator('input[title="Select Item"]')
-				.check();
+			await tasksPage.getItemCheckbox(taskNames[0]).check();
+			await tasksPage.getItemCheckbox(taskNames[1]).check();
 
-			await tasksPage.execBulkItemAction('Assign to...');
+			await tasksPage.execTreeBulkItemAction('Assign to...');
 
 			await expect(tasksPage.assignTaskToDialog).toBeVisible();
 
@@ -305,16 +346,10 @@ test(
 
 			await tasksPage.projectTasksTab.click();
 
-			await tasksPage
-				.getItem(taskNames[0])
-				.locator('input[title="Select Item"]')
-				.check();
-			await tasksPage
-				.getItem(taskNames[1])
-				.locator('input[title="Select Item"]')
-				.check();
+			await tasksPage.getItemCheckbox(taskNames[0]).check();
+			await tasksPage.getItemCheckbox(taskNames[1]).check();
 
-			await tasksPage.execBulkItemAction('Update Due Date');
+			await tasksPage.execTreeBulkItemAction('Update Due Date');
 
 			await expect(tasksPage.updateDueDateDialog).toBeVisible();
 
@@ -362,16 +397,10 @@ test(
 
 			await tasksPage.projectTasksTab.click();
 
-			await tasksPage
-				.getItem(taskNames[0])
-				.locator('input[title="Select Item"]')
-				.check();
-			await tasksPage
-				.getItem(taskNames[1])
-				.locator('input[title="Select Item"]')
-				.check();
+			await tasksPage.getItemCheckbox(taskNames[0]).check();
+			await tasksPage.getItemCheckbox(taskNames[1]).check();
 
-			await tasksPage.execBulkItemAction('Update State');
+			await tasksPage.execTreeBulkItemAction('Update State');
 
 			await expect(tasksPage.updateStateDialog).toBeVisible();
 
@@ -1505,9 +1534,9 @@ test(
 
 		await tasksPage.allTasksTab.click();
 
-		await tasksPage.getItem(taskNames[0]).getByLabel('Select Item').check();
+		await tasksPage.getItemCheckbox(taskNames[0]).check();
 
-		await tasksPage.getItem(blogTitle).getByLabel('Select Item').check();
+		await tasksPage.getItemCheckbox(blogTitle).check();
 
 		await expect(
 			page.getByRole('button', {name: 'Update Due Date'})
@@ -2205,36 +2234,84 @@ governanceDashboardTest(
 );
 
 test(
-	'Opens the pending workflow tasks assigned to the user from the My Tasks View All of Home',
-	{tag: ['@LPD-116311']},
+	'Lists the workflow and CMP tasks assigned to the user in My Tasks of Home and opens them from View All',
+	{tag: ['@LPD-116311', '@LPD-122790']},
 	async ({apiHelpers, homePage, page, tasksPage}) => {
-		const myTaskTitle = getRandomString();
-		const roleTaskTitle = getRandomString();
+		const myCMPTaskTitle = getRandomString();
+		const myWorkflowTaskTitle = getRandomString();
+		const roleWorkflowTaskTitle = getRandomString();
+
+		const userAccount =
+			await apiHelpers.headlessAdminUser.getMyUserAccount();
+
+		await apiHelpers.objectEntry.postObjectEntry(
+			{
+				assignTo: {
+					externalReferenceCode: userAccount.externalReferenceCode,
+					type: 'User',
+				},
+				r_cmpProjectToCMPTasks_c_cmpProjectId: project.id,
+				title: myCMPTaskTitle,
+			},
+			cmpTask,
+			project.scopeKey
+		);
 
 		const {space} = await addSpaceWithWorkflowTaskAssignedToMe(
 			apiHelpers,
-			myTaskTitle
+			myWorkflowTaskTitle
 		);
 
-		await addBasicWebContent(apiHelpers, space.name, roleTaskTitle);
+		await addBasicWebContent(apiHelpers, space.name, roleWorkflowTaskTitle);
 
 		await homePage.goto();
 
-		await page.getByRole('link', {name: 'View All My Tasks'}).click();
+		await test.step('List the workflow and CMP tasks assigned to the user', async () => {
+			const myTasksSection = page
+				.locator('div.container-fluid-max')
+				.filter({
+					has: page.getByRole('heading', {
+						exact: true,
+						name: 'My Tasks',
+					}),
+				});
 
-		await expect(tasksPage.workflowTasksTab).toHaveAttribute(
-			'aria-selected',
-			'true'
-		);
-
-		for (const name of [/^Assignee: /, 'Status: Pending']) {
 			await expect(
-				page.getByRole('tabpanel').getByRole('button', {name})
+				myTasksSection
+					.getByRole('row')
+					.filter({hasText: myCMPTaskTitle})
+			).toContainText(`${myCMPTaskTitle} in ${project.title}`);
+			await expect(
+				myTasksSection.getByRole('link', {name: myWorkflowTaskTitle})
 			).toBeVisible();
-		}
 
-		await expect(tasksPage.getItem(myTaskTitle)).toBeVisible();
-		await expect(tasksPage.getItem(roleTaskTitle)).toBeHidden();
+			for (const title of [roleWorkflowTaskTitle, taskNames[0]]) {
+				await expect(myTasksSection.getByText(title)).toBeHidden();
+			}
+		});
+
+		await test.step('Open all the tasks assigned to the user from View All', async () => {
+			await page.getByRole('link', {name: 'View All My Tasks'}).click();
+
+			await expect(tasksPage.allTasksTab).toHaveAttribute(
+				'aria-selected',
+				'true'
+			);
+
+			await expect(
+				page
+					.getByRole('tabpanel')
+					.getByRole('button', {name: /^Assignee: /})
+			).toBeVisible();
+
+			for (const title of [myCMPTaskTitle, myWorkflowTaskTitle]) {
+				await expect(tasksPage.getItem(title)).toBeVisible();
+			}
+
+			for (const title of [roleWorkflowTaskTitle, taskNames[0]]) {
+				await expect(tasksPage.getItem(title)).toBeHidden();
+			}
+		});
 	}
 );
 
