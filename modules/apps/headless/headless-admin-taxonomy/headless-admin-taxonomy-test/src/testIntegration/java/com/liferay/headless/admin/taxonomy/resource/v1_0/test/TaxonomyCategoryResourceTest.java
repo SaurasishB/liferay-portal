@@ -45,6 +45,7 @@ import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.lazy.referencing.LazyReferencingThreadLocal;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
+import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalServiceUtil;
@@ -54,6 +55,7 @@ import com.liferay.portal.kernel.test.util.HTTPTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
+import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.Http;
@@ -261,7 +263,7 @@ public class TaxonomyCategoryResourceTest
 
 	@Override
 	@Test
-	@TestInfo("LPD-108724")
+	@TestInfo({"LPD-108724", "LPD-120841"})
 	public void testGetTaxonomyCategoriesRankedPage() throws Exception {
 		super.testGetTaxonomyCategoriesRankedPage();
 
@@ -292,6 +294,8 @@ public class TaxonomyCategoryResourceTest
 			taxonomyCategory1.getId());
 		taxonomyCategoryResource.deleteTaxonomyCategory(
 			taxonomyCategory2.getId());
+
+		_testGetTaxonomyCategoriesRankedPageWithoutViewPermission();
 	}
 
 	@Override
@@ -1116,6 +1120,27 @@ public class TaxonomyCategoryResourceTest
 			GetterUtil.getLong(taxonomyCategoryId));
 	}
 
+	private TaxonomyCategoryResource _getRegularUserTaxonomyCategoryResource()
+		throws Exception {
+
+		String password = RandomTestUtil.randomString();
+
+		User user = UserTestUtil.addUser(testCompany, password);
+
+		user = UserLocalServiceUtil.updatePassword(
+			user.getUserId(), password, password, false, true);
+
+		return TaxonomyCategoryResource.builder(
+		).authentication(
+			user.getEmailAddress(), password
+		).endpoint(
+			testCompany.getVirtualHostname(),
+			PortalUtil.getPortalServerPort(false), "http"
+		).locale(
+			LocaleUtil.getDefault()
+		).build();
+	}
+
 	private TaxonomyCategory _randomAssetLibraryTaxonomyCategory()
 		throws Exception {
 
@@ -1264,6 +1289,28 @@ public class TaxonomyCategoryResourceTest
 
 		_assetVocabularyLocalService.deleteVocabulary(assetVocabulary1);
 		_assetVocabularyLocalService.deleteVocabulary(assetVocabulary2);
+	}
+
+	private void _testGetTaxonomyCategoriesRankedPageWithoutViewPermission()
+		throws Exception {
+
+		TaxonomyCategory taxonomyCategory =
+			testGetTaxonomyCategoriesRankedPage_addTaxonomyCategory(
+				randomTaxonomyCategory());
+
+		TaxonomyCategoryResource userTaxonomyCategoryResource =
+			_getRegularUserTaxonomyCategoryResource();
+
+		Page<TaxonomyCategory> page =
+			userTaxonomyCategoryResource.getTaxonomyCategoriesRankedPage(
+				testGroup.getGroupId(), Pagination.of(1, 10));
+
+		Assert.assertEquals(0, page.getTotalCount());
+		Assert.assertEquals(
+			Collections.emptyList(), (List<TaxonomyCategory>)page.getItems());
+
+		taxonomyCategoryResource.deleteTaxonomyCategory(
+			taxonomyCategory.getId());
 	}
 
 	private void _testGetTaxonomyCategoryFriendlyUrlPath() throws Exception {
