@@ -39,6 +39,9 @@ import com.liferay.portal.kernel.dao.orm.ProjectionFactoryUtil;
 import com.liferay.portal.kernel.dao.orm.ProjectionList;
 import com.liferay.portal.kernel.dao.orm.RestrictionsFactoryUtil;
 import com.liferay.portal.kernel.dao.orm.Type;
+import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.log.Log;
+import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.search.BooleanClauseOccur;
@@ -211,26 +214,18 @@ public class TaxonomyCategoryResourceImpl
 	public Page<TaxonomyCategory> getTaxonomyCategoriesRankedPage(
 		Long siteId, Pagination pagination) {
 
-		DynamicQuery dynamicQuery = _assetCategoryLocalService.dynamicQuery();
-
-		dynamicQuery.add(
-			RestrictionsFactoryUtil.eq(
-				"companyId", contextCompany.getCompanyId()));
-
-		if (siteId != null) {
-			dynamicQuery.add(RestrictionsFactoryUtil.eq("groupId", siteId));
-		}
+		DynamicQuery dynamicQuery = _getRankedDynamicQuery(siteId);
 
 		dynamicQuery.addOrder(OrderFactoryUtil.desc("assetCount"));
-		dynamicQuery.setProjection(_getProjectionList());
 
 		return Page.of(
 			transform(
-				transform(
-					_assetCategoryLocalService.dynamicQuery(
-						dynamicQuery, pagination.getStartPosition(),
-						pagination.getEndPosition()),
-					this::_toAssetCategory),
+				_filterByViewPermission(
+					transform(
+						_assetCategoryLocalService.dynamicQuery(
+							dynamicQuery, pagination.getStartPosition(),
+							pagination.getEndPosition()),
+						this::_toAssetCategory)),
 				this::_toTaxonomyCategory),
 			pagination, _getTotalCount(siteId));
 	}
@@ -747,6 +742,28 @@ public class TaxonomyCategoryResourceImpl
 		return _toTaxonomyCategory(assetCategory);
 	}
 
+	private List<AssetCategory> _filterByViewPermission(
+		List<AssetCategory> assetCategories) {
+
+		List<AssetCategory> viewableAssetCategories = new ArrayList<>();
+
+		for (AssetCategory assetCategory : assetCategories) {
+			try {
+				_assetCategoryService.getCategory(
+					assetCategory.getCategoryId());
+
+				viewableAssetCategories.add(assetCategory);
+			}
+			catch (PortalException portalException) {
+				if (_log.isDebugEnabled()) {
+					_log.debug(portalException);
+				}
+			}
+		}
+
+		return viewableAssetCategories;
+	}
+
 	private AssetCategory _getAssetCategory(String taxonomyCategoryId)
 		throws Exception {
 
@@ -956,6 +973,22 @@ public class TaxonomyCategoryResourceImpl
 		return projectionList;
 	}
 
+	private DynamicQuery _getRankedDynamicQuery(Long siteId) {
+		DynamicQuery dynamicQuery = _assetCategoryLocalService.dynamicQuery();
+
+		dynamicQuery.add(
+			RestrictionsFactoryUtil.eq(
+				"companyId", contextCompany.getCompanyId()));
+
+		if (siteId != null) {
+			dynamicQuery.add(RestrictionsFactoryUtil.eq("groupId", siteId));
+		}
+
+		dynamicQuery.setProjection(_getProjectionList());
+
+		return dynamicQuery;
+	}
+
 	private ServiceContext _getServiceContext(
 		long groupId, TaxonomyCategory taxonomyCategory) {
 
@@ -1017,17 +1050,15 @@ public class TaxonomyCategoryResourceImpl
 	}
 
 	private long _getTotalCount(Long siteId) {
-		DynamicQuery dynamicQuery = _assetCategoryLocalService.dynamicQuery();
+		List<AssetCategory> assetCategories = transform(
+			_assetCategoryLocalService.dynamicQuery(
+				_getRankedDynamicQuery(siteId)),
+			this::_toAssetCategory);
 
-		dynamicQuery.add(
-			RestrictionsFactoryUtil.eq(
-				"companyId", contextCompany.getCompanyId()));
+		List<AssetCategory> viewableAssetCategories = _filterByViewPermission(
+			assetCategories);
 
-		if (siteId != null) {
-			dynamicQuery.add(RestrictionsFactoryUtil.eq("groupId", siteId));
-		}
-
-		return _assetCategoryLocalService.dynamicQueryCount(dynamicQuery);
+		return viewableAssetCategories.size();
 	}
 
 	private String[] _merge(
@@ -1274,6 +1305,9 @@ public class TaxonomyCategoryResourceImpl
 			assetCategory.getCategoryId(), defaultLanguageId, uniqueUrlTitleMap,
 			new ServiceContext());
 	}
+
+	private static final Log _log = LogFactoryUtil.getLog(
+		TaxonomyCategoryResourceImpl.class);
 
 	private static final EntityModel _entityModel = new CategoryEntityModel();
 
