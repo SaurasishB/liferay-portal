@@ -124,6 +124,14 @@ const ckeditor5Test = mergeTests(
 	})
 );
 
+const ckeditor5AutosaveDisabledTest = mergeTests(
+	baseTest,
+	featureFlagsTest({
+		'LPD-11228': {enabled: false},
+		'LPD-11235': {enabled: false},
+	})
+);
+
 const keepTitlesUntranslated = mergeTests(baseTest);
 
 const prefixUrlTest = mergeTests(baseTest);
@@ -2817,6 +2825,52 @@ ckeditor4Test(
 );
 
 ckeditor5Test(
+	'Web Content is published with the content entered in source editing',
+	{
+		tag: ['@LPD-11235', '@LPD-124252'],
+	},
+	async ({journalEditArticlePage, page, site}) => {
+		const articleContent = getRandomString();
+		const articleTitle = getRandomString();
+
+		const contentFieldset = page.locator(
+			'#_com_liferay_journal_web_portlet_JournalPortlet_content'
+		);
+
+		const sourceButton = contentFieldset.getByRole('button', {
+			name: 'Source',
+		});
+
+		await ckeditor5Test.step(
+			'Publish article without leaving source editing',
+			async () => {
+				await journalEditArticlePage.goto({
+					siteUrl: site.friendlyUrlPath,
+				});
+
+				await journalEditArticlePage.fillTitle(articleTitle);
+
+				await sourceButton.click();
+
+				await contentFieldset
+					.getByLabel('Source code editing area')
+					.fill(`<p>${articleContent}</p>`);
+
+				await journalEditArticlePage.publishArticle();
+			}
+		);
+
+		await ckeditor5Test.step('Assert content is saved', async () => {
+			await page.getByTitle(articleTitle).click();
+
+			await expect(
+				contentFieldset.locator('.ck-content').getByText(articleContent)
+			).toBeVisible();
+		});
+	}
+);
+
+ckeditor5Test(
 	'Web Content is published with multiple translations',
 	{
 		tag: '@LPD-11235',
@@ -3204,6 +3258,44 @@ baseTest(
 				).not.toBeVisible();
 			}
 		);
+	}
+);
+
+ckeditor5AutosaveDisabledTest(
+	'Keeps the description when publishing fails on a required category',
+	{
+		tag: '@LPD-124232',
+	},
+	async ({apiHelpers, journalEditArticlePage, page, site}) => {
+		const description = getRandomString();
+		const vocabularyName = getRandomString();
+
+		await createCategories({
+			apiHelpers,
+			assetTypes: [{required: true, type: 'AllAssetTypes'}],
+			categoryNames: [{name: getRandomString()}],
+			siteId: site.id,
+			vocabularyName,
+		});
+
+		await journalEditArticlePage.goto({siteUrl: site.friendlyUrlPath});
+
+		await journalEditArticlePage.fillTitle(getRandomString());
+
+		const descriptionEditable = page.locator(
+			'#_com_liferay_journal_web_portlet_JournalPortlet_metadata .ck-content'
+		);
+
+		await descriptionEditable.fill(description);
+
+		await journalEditArticlePage.publishArticle();
+
+		await expect(
+			page.getByText(
+				`Please select at least one category for ${vocabularyName}.`
+			)
+		).toBeVisible();
+		await expect(descriptionEditable).toHaveText(description);
 	}
 );
 

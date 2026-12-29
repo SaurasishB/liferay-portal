@@ -94,11 +94,11 @@ describe('activities', () => {
 	it('maps each interval of the event metric histogram into a point', () => {
 		expect(
 			mapEventMetricToActivityHistory({
+				totalActivitiesMetric: {
+					histogram: {metrics: [{key: '2026-09-07T00:00:00Z', value: 7}]}
+				},
 				totalCampaignActivitiesMetric: {
 					histogram: {metrics: [{value: 5}]}
-				},
-				totalEventsMetric: {
-					histogram: {metrics: [{key: '2026-09-07T00:00:00Z', value: 7}]}
 				},
 				totalSessionsMetric: {histogram: {metrics: [{value: 3}]}}
 			})
@@ -468,7 +468,7 @@ describe('activities', () => {
 				session ? time : time.toISOString()
 			);
 
-		it('orders the sessions and activities of a day together, newest first', () => {
+		it('orders and counts the sessions and activities of a day together, newest first', () => {
 			const [day, ...rest] = formatSessions(
 				config,
 				[
@@ -489,6 +489,7 @@ describe('activities', () => {
 				'2026-07-16T10:00:00.000Z',
 				'2026-07-16T09:00:00.000Z'
 			]);
+			expect(day.header.totalEvents).toBe(6);
 			expect(day.items.map(({session}) => !!session)).toEqual([
 				true,
 				false,
@@ -545,15 +546,6 @@ describe('activities', () => {
 			);
 
 			expect(day.date).toBe('2026-07-15');
-		});
-
-		it('counts each activity of a day in its header', () => {
-			const [day] = formatSessions(config, [buildSession()], {}, [
-				buildActivity(),
-				buildActivity({activityDate: '2026-07-16T11:00:00.000Z'})
-			]);
-
-			expect(day.header.totalEvents).toBe(4);
 		});
 
 		it('turns each session into a timeline row under its day', () => {
