@@ -15,7 +15,10 @@ interface IFDSVisualizationModeCET {
 	url: string;
 }
 
-type TViewSettings = Pick<IView, 'schema' | 'showPagination'>;
+type TViewSettings = Pick<
+	IView,
+	'configuration' | 'initialPaginationDelta' | 'schema' | 'showPagination'
+>;
 
 const DEFAULT_VIEW_SETTINGS: TViewSettings = {
 	schema: {
@@ -27,16 +30,34 @@ const DEFAULT_VIEW_SETTINGS: TViewSettings = {
 };
 
 // How each sample maps the sections it declares to the fields of the items,
-// and how it takes part in the pagination of the data set. A sample that is
-// not here gets the default settings, with the pagination of the data set.
+// how it takes part in the pagination of the data set, and the configuration
+// it reads. A sample that is not here gets the default settings, with the
+// pagination of the data set.
 
 const VIEW_SETTINGS: Record<string, TViewSettings> = {
 
 	// The timeline loads more items on scroll, so the data set hides its own
 	// pagination and gives it only the first page.
 
-	'LXC:liferay-sample-fds-visualization-mode': {
+	'LXC:liferay-sample-fds-visualization-mode-1': {
 		...DEFAULT_VIEW_SETTINGS,
+		showPagination: false,
+	},
+
+	// The kanban board makes a column for each state of the items. With the
+	// pagination hidden the data set shows only its first page, so this one is
+	// as big as the sample, to fill the columns.
+
+	'LXC:liferay-sample-fds-visualization-mode-2': {
+		configuration: {columns: ['Backlog', 'Doing', 'Done']},
+		initialPaginationDelta: 100,
+		schema: {
+			description: 'description',
+			dueDate: 'date',
+			priority: 'priority',
+			status: 'state',
+			title: 'title',
+		},
 		showPagination: false,
 	},
 };
