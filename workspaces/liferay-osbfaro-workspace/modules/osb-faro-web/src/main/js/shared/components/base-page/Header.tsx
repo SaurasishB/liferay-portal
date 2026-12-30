@@ -9,13 +9,12 @@ import ClayLink from '@clayui/link';
 import ClayNavigationBar from '@clayui/navigation-bar';
 import ClayToolbar from '@clayui/toolbar';
 import getCN from 'classnames';
-import NotificationAlertList, {
-	useNotificationsAPI,
-} from '../NotificationAlertList';
+import NotificationAlertList from '../NotificationAlertList';
 import React, {useState} from 'react';
 import Row from './Row';
 import TextTruncate from 'shared/components/TextTruncate';
 import {IBreadcrumbArgs} from 'shared/util/breadcrumbs';
+import {useNotificationsAPI} from 'shared/hooks/useNotificationsAPI';
 import {usePageConfig} from 'shared/context/pageConfig';
 
 const NavBar: React.FC = () => {
@@ -337,7 +336,8 @@ const Header: React.FC<IHeaderProps> & {
 	Section: typeof Section;
 	TitleSection: typeof TitleSection;
 } = ({breadcrumbs, children, fluid, groupId}) => {
-	const notificationResponse = useNotificationsAPI(groupId);
+	const {isLoadingNotifications, notifications, refetchNotifications} =
+		useNotificationsAPI(groupId);
 
 	if (fluid) {
 		return (
@@ -356,8 +356,10 @@ const Header: React.FC<IHeaderProps> & {
 				</div>
 
 				<NotificationAlertList
-					{...notificationResponse}
 					groupId={groupId}
+					loading={isLoadingNotifications}
+					notifications={notifications}
+					refetch={refetchNotifications}
 					stripe
 				/>
 			</header>
@@ -377,8 +379,10 @@ const Header: React.FC<IHeaderProps> & {
 			</div>
 
 			<NotificationAlertList
-				{...notificationResponse}
 				groupId={groupId}
+				loading={isLoadingNotifications}
+				notifications={notifications}
+				refetch={refetchNotifications}
 				stripe
 			/>
 		</header>

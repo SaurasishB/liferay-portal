@@ -813,38 +813,6 @@ public class GitWorkingDirectory {
 		gitBranchesSHAReportStringBuilder.append(": ");
 		gitBranchesSHAReportStringBuilder.append(remoteGitRef.getSHA());
 
-		RemoteGitRepository remoteGitRepository =
-			remoteGitRef.getRemoteGitRepository();
-
-		String remoteURL = remoteGitRepository.getRemoteURL();
-
-		if (!JenkinsResultsParserUtil.isCloudCINode() &&
-			JenkinsResultsParserUtil.isCINode() &&
-			remoteURL.contains("github.com:liferay/")) {
-
-			String gitHubDevRemoteURL = remoteURL.replace(
-				"github.com:liferay/", "github-dev.liferay.com:liferay/");
-
-			RemoteGitBranch gitHubDevRemoteGitBranch = getRemoteGitBranch(
-				remoteGitRef.getName(), gitHubDevRemoteURL);
-
-			if (gitHubDevRemoteGitBranch != null) {
-				fetch(null, noTags, gitHubDevRemoteGitBranch);
-
-				if (localSHAExists(remoteGitRefSHA)) {
-					if (localGitBranch == null) {
-						return createLocalGitBranch(
-							remoteGitRef.getName(), true, remoteGitRefSHA,
-							sourceRemoteGitBranch);
-					}
-
-					return createLocalGitBranch(
-						localGitBranch.getName(), true, remoteGitRefSHA,
-						sourceRemoteGitBranch);
-				}
-			}
-		}
-
 		StringBuilder sb = new StringBuilder();
 
 		sb.append("git fetch -f ");
@@ -865,6 +833,11 @@ public class GitWorkingDirectory {
 			sb.append(shallowSinceDateString);
 			sb.append("\" ");
 		}
+
+		RemoteGitRepository remoteGitRepository =
+			remoteGitRef.getRemoteGitRepository();
+
+		String remoteURL = remoteGitRepository.getRemoteURL();
 
 		sb.append(remoteURL);
 

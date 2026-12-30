@@ -37,8 +37,9 @@ public class SDKConfigurationResourceImpl
 
 		return new SDKConfiguration() {
 			{
-				setSDKVersion(analyticsConfiguration::sdkVersion);
-				setSDKVersions(_analyticsSettingsManager::getSDKVersions);
+				setAvailableSDKVersions(
+					_analyticsSettingsManager::getSDKVersions);
+				setSelectedSDKVersion(analyticsConfiguration::sdkVersion);
 			}
 		};
 	}
@@ -47,10 +48,11 @@ public class SDKConfigurationResourceImpl
 	public void putSDKConfiguration(SDKConfiguration sdkConfiguration)
 		throws Exception {
 
-		String sdkVersion = sdkConfiguration.getSDKVersion();
+		String selectedSDKVersion = sdkConfiguration.getSelectedSDKVersion();
 
-		if (!Objects.equals(sdkVersion, "latest") &&
-			(_analyticsSettingsManager.getSDKHash(sdkVersion) == null)) {
+		if (!Objects.equals(selectedSDKVersion, "latest") &&
+			(_analyticsSettingsManager.getSDKHash(selectedSDKVersion) ==
+				null)) {
 
 			throw new ValidationException("Invalid SDK version");
 		}
@@ -58,7 +60,7 @@ public class SDKConfigurationResourceImpl
 		_analyticsSettingsManager.updateCompanyConfiguration(
 			contextCompany.getCompanyId(),
 			HashMapBuilder.<String, Object>put(
-				"sdkVersion", sdkVersion
+				"sdkVersion", selectedSDKVersion
 			).build());
 	}
 

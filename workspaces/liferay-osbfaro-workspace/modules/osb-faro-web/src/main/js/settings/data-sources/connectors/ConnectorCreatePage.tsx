@@ -6,9 +6,7 @@ import ErrorAlert from './components/ErrorAlert';
 import Form from 'shared/components/form';
 import Loading from 'shared/components/Loading';
 import MaintenanceAlert from 'shared/components/MaintenanceAlert';
-import NotificationAlertList, {
-	useNotificationsAPI,
-} from 'shared/components/NotificationAlertList';
+import NotificationAlertList from 'shared/components/NotificationAlertList';
 import React, {useState} from 'react';
 import RouteNotFound from 'shared/components/RouteNotFound';
 import SyncedDataCard from './components/SyncedDataCard';
@@ -22,6 +20,7 @@ import {SyncedDataFilterValues, SyncedDataSelection} from './utils/types';
 import {useConnector} from './hooks/useConnector';
 import {useDataSource} from './hooks/useDataSource';
 import {useDisconnectDataSource} from 'settings/components/data-source/utils';
+import {useNotificationsAPI} from 'shared/hooks/useNotificationsAPI';
 import {useSaveSyncedData} from './hooks/useSaveSyncedData';
 import {usePageConfig} from 'shared/context/pageConfig';
 
@@ -53,11 +52,8 @@ export const ConnectorCreatePage: React.FC<IConnectorCreatePageProps> = ({
 	});
 	const {hasSaveSyncedDataError, isSavingSyncedData, saveSyncedData} =
 		useSaveSyncedData({groupId});
-	const {
-		data: notifications,
-		loading: isLoadingNotifications,
-		refetch: refetchNotifications,
-	} = useNotificationsAPI(groupId);
+	const {isLoadingNotifications, notifications, refetchNotifications} =
+		useNotificationsAPI(groupId);
 
 	if (isLoadingConnector) {
 		return <Loading />;
@@ -137,9 +133,9 @@ export const ConnectorCreatePage: React.FC<IConnectorCreatePageProps> = ({
 				/>
 
 				<NotificationAlertList
-					data={notifications}
 					groupId={groupId}
 					loading={isLoadingNotifications}
+					notifications={notifications}
 					refetch={refetchNotifications}
 				/>
 

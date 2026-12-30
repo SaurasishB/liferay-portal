@@ -2,13 +2,12 @@ import Breadcrumbs from 'shared/components/Breadcrumbs';
 import DocumentTitle from 'shared/components/DocumentTitle';
 import getCN from 'classnames';
 import MaintenanceAlert from 'shared/components/MaintenanceAlert';
-import NotificationAlertList, {
-	useNotificationsAPI,
-} from 'shared/components/NotificationAlertList';
+import NotificationAlertList from 'shared/components/NotificationAlertList';
 import React from 'react';
 import TextTruncate from 'shared/components/TextTruncate';
 import {IBreadcrumbArgs} from 'shared/util/breadcrumbs';
 import {PageActions} from 'shared/components/base-page/Header';
+import {useNotificationsAPI} from 'shared/hooks/useNotificationsAPI';
 import {usePageConfig} from 'shared/context/pageConfig';
 
 interface ISettingsBasePageProps {
@@ -35,7 +34,8 @@ const SettingsBasePage: React.FC<ISettingsBasePageProps> = ({
 	subTitle,
 }) => {
 	const {groupId = ''} = usePageConfig();
-	const notificationResponse = useNotificationsAPI(groupId);
+	const {isLoadingNotifications, notifications, refetchNotifications} =
+		useNotificationsAPI(groupId);
 
 	return (
 		<div className="settings-root">
@@ -48,8 +48,10 @@ const SettingsBasePage: React.FC<ISettingsBasePageProps> = ({
 					/>
 
 					<NotificationAlertList
-						{...notificationResponse}
 						groupId={groupId}
+						loading={isLoadingNotifications}
+						notifications={notifications}
+						refetch={refetchNotifications}
 					/>
 
 					<MaintenanceAlert />

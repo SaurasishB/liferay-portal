@@ -18,7 +18,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.apache.commons.lang3.StringEscapeUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.client.utils.URIBuilder;
 
@@ -197,8 +196,8 @@ public abstract class TopLevelBuildRunner<T extends TopLevelBuildData>
 		_updateBuildData();
 
 		try {
-			String jenkinsReportString = StringEscapeUtils.unescapeXml(
-				Dom4JUtil.format(getJenkinsReportElement(), true));
+			String jenkinsReportHTML = Dom4JUtil.formatHTML(
+				getJenkinsReportElement());
 
 			TopLevelBuildData topLevelBuildData = getBuildData();
 
@@ -206,7 +205,7 @@ public abstract class TopLevelBuildRunner<T extends TopLevelBuildData>
 				topLevelBuildData.getWorkspaceDir(), "jenkins-report.html");
 
 			JenkinsResultsParserUtil.write(
-				jenkinsReportFile, jenkinsReportString);
+				jenkinsReportFile, jenkinsReportHTML);
 
 			publishToUserContentDir(jenkinsReportFile);
 		}

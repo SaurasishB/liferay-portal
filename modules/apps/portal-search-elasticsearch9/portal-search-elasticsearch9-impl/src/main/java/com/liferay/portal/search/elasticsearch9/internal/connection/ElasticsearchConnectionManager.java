@@ -66,54 +66,20 @@ public class ElasticsearchConnectionManager
 			return;
 		}
 
-		Supplier<ElasticsearchConnection> elasticsearchConnectionSupplier;
-
-		if (elasticsearchConnection.isActive()) {
-			FutureTask<ElasticsearchConnection> futureTask = new FutureTask<>(
-				() -> {
-					try {
-						elasticsearchConnection.connect();
-					}
-					catch (RuntimeException runtimeException) {
-						if (connectionId.equals(
-								ConnectionConstants.SIDECAR_CONNECTION_ID)) {
-
-							_log.error(
-								StringBundler.concat(
-									"Elasticsearch sidecar could not be ",
-									"started. Search will be unavailable. ",
-									"Manual installation of Elasticsearch and ",
-									"activation of remote mode is ",
-									"recommended."),
-								runtimeException);
-						}
-
-						throw runtimeException;
-					}
-
-					return elasticsearchConnection;
-				});
-
-			ExecutorService executorService =
-				SystemExecutorServiceUtil.getExecutorService();
-
-			executorService.submit(futureTask);
-
-			elasticsearchConnectionSupplier = () -> {
-				try {
-					return futureTask.get();
-				}
-				catch (Exception exception) {
-					return ReflectionUtil.throwException(exception);
-				}
-			};
+		if (connectionId.equals(ConnectionConstants.SIDECAR_CONNECTION_ID)) {
+			_elasticsearchConnectionSuppliers.compute(
+				connectionId,
+				(key, previousElasticsearchConnectionSupplier) ->
+					_createElasticsearchConnectionSupplier(
+						elasticsearchConnection,
+						previousElasticsearchConnectionSupplier));
 		}
 		else {
-			elasticsearchConnectionSupplier = () -> elasticsearchConnection;
-		}
+			_connect(elasticsearchConnection);
 
-		_elasticsearchConnectionSuppliers.put(
-			connectionId, elasticsearchConnectionSupplier);
+			_elasticsearchConnectionSuppliers.put(
+				connectionId, () -> elasticsearchConnection);
+		}
 	}
 
 	@Override
@@ -220,7 +186,9 @@ public class ElasticsearchConnectionManager
 			elasticsearchConnection = getElasticsearchConnection(connectionId);
 		}
 
-		if (elasticsearchConnection != null) {
+		if ((elasticsearchConnection != null) &&
+			elasticsearchConnection.isConnected()) {
+
 			return elasticsearchConnection.getJsonpMapper();
 		}
 
@@ -291,18 +259,11 @@ public class ElasticsearchConnectionManager
 		}
 
 		Supplier<ElasticsearchConnection> elasticsearchConnectionSupplier =
-			_elasticsearchConnectionSuppliers.get(connectionId);
+			_elasticsearchConnectionSuppliers.remove(connectionId);
 
-		if (elasticsearchConnectionSupplier == null) {
-			return;
+		if (elasticsearchConnectionSupplier != null) {
+			_close(elasticsearchConnectionSupplier);
 		}
-
-		ElasticsearchConnection elasticsearchConnection =
-			elasticsearchConnectionSupplier.get();
-
-		elasticsearchConnection.close();
-
-		_elasticsearchConnectionSuppliers.remove(connectionId);
 	}
 
 	@Activate
@@ -426,6 +387,70 @@ public class ElasticsearchConnectionManager
 
 	@Reference
 	protected Http http;
+
+	private void _close(
+		Supplier<ElasticsearchConnection> elasticsearchConnectionSupplier) {
+
+		try {
+			ElasticsearchConnection elasticsearchConnection =
+				elasticsearchConnectionSupplier.get();
+
+			elasticsearchConnection.close();
+		}
+		catch (Exception exception) {
+			_log.error("Unable to close connection", exception);
+		}
+	}
+
+	private void _connect(ElasticsearchConnection elasticsearchConnection) {
+		if (!elasticsearchConnection.isActive()) {
+			return;
+		}
+
+		try {
+			elasticsearchConnection.connect();
+		}
+		catch (Exception exception) {
+			_log.error(
+				StringBundler.concat(
+					"Elasticsearch connection ",
+					elasticsearchConnection.getConnectionId(),
+					" could not be established. Search will be unavailable."),
+				exception);
+		}
+	}
+
+	private Supplier<ElasticsearchConnection>
+		_createElasticsearchConnectionSupplier(
+			ElasticsearchConnection elasticsearchConnection,
+			Supplier<ElasticsearchConnection>
+				previousElasticsearchConnectionSupplier) {
+
+		FutureTask<ElasticsearchConnection> futureTask = new FutureTask<>(
+			() -> {
+				if (previousElasticsearchConnectionSupplier != null) {
+					_close(previousElasticsearchConnectionSupplier);
+				}
+
+				_connect(elasticsearchConnection);
+
+				return elasticsearchConnection;
+			});
+
+		ExecutorService executorService =
+			SystemExecutorServiceUtil.getExecutorService();
+
+		executorService.submit(futureTask);
+
+		return () -> {
+			try {
+				return futureTask.get();
+			}
+			catch (Exception exception) {
+				return ReflectionUtil.throwException(exception);
+			}
+		};
+	}
 
 	private ElasticsearchConnection _createRemoteElasticsearchConnection() {
 		return new ElasticsearchConnection.Builder(

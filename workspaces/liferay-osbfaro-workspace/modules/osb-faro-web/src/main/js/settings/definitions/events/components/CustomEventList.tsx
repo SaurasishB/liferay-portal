@@ -13,9 +13,7 @@ import EventDefinitionsQuery, {
 } from 'event-analysis/queries/EventDefinitionsQuery';
 import Nav from 'shared/components/Nav';
 import NoResultsDisplay from 'shared/components/NoResultsDisplay';
-import NotificationAlertList, {
-	useNotificationsAPI,
-} from 'shared/components/NotificationAlertList';
+import NotificationAlertList from 'shared/components/NotificationAlertList';
 import ConfirmationModal from 'shared/components/ConfirmationModal';
 import HideEventsModal from 'shared/components/modals/HideEventsModal';
 import React, {useState} from 'react';
@@ -44,6 +42,7 @@ import {Sizes} from 'shared/util/constants';
 import {sub} from 'shared/util/lang';
 import {useModal} from '@clayui/modal';
 import {useMutation, useQuery} from '@apollo/client';
+import {useNotificationsAPI} from 'shared/hooks/useNotificationsAPI';
 import {useQueryPagination} from 'shared/hooks/useQueryPagination';
 import {
 	useSelectionContext,
@@ -136,7 +135,8 @@ const CustomEventList: React.FC<ICustomEventListProps> = ({groupId}) => {
 		},
 	});
 
-	const notificationResponse = useNotificationsAPI(groupId);
+	const {isLoadingNotifications, notifications, refetchNotifications} =
+		useNotificationsAPI(groupId);
 
 	const {currentUser, eventDefinitionsURL} = config;
 
@@ -242,8 +242,10 @@ const CustomEventList: React.FC<ICustomEventListProps> = ({groupId}) => {
 			<>
 				<div className="mx-4">
 					<NotificationAlertList
-						{...notificationResponse}
 						groupId={groupId}
+						loading={isLoadingNotifications}
+						notifications={notifications}
+						refetch={refetchNotifications}
 						subtypes={[NotificationSubtypes.BlockedEventsLimit]}
 					/>
 				</div>
@@ -467,7 +469,7 @@ const CustomEventList: React.FC<ICustomEventListProps> = ({groupId}) => {
 
 								removeAlert(LIMIT_REACHED_ALERT_ID);
 
-								notificationResponse.refetch();
+								refetchNotifications();
 							})
 							.catch(() =>
 								addAlert({
