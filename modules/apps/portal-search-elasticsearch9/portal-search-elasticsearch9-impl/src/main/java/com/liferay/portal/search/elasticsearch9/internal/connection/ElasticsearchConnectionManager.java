@@ -9,34 +9,46 @@ import co.elastic.clients.elasticsearch.ElasticsearchClient;
 import co.elastic.clients.json.JsonpMapper;
 import co.elastic.clients.json.jackson.JacksonJsonpMapper;
 
+import com.liferay.osgi.service.tracker.collections.ActivationScope;
 import com.liferay.petra.reflect.ReflectionUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.kernel.concurrent.SystemExecutorServiceUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.model.CompanyConstants;
 import com.liferay.portal.kernel.module.service.Snapshot;
+import com.liferay.portal.kernel.module.util.SystemBundleUtil;
 import com.liferay.portal.kernel.util.Http;
 import com.liferay.portal.kernel.util.PortalInetSocketAddressEventListener;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.search.ccr.CrossClusterReplicationConfigurationHelper;
+import com.liferay.portal.search.elasticsearch9.configuration.ElasticsearchConnectionConfiguration;
 import com.liferay.portal.search.elasticsearch9.internal.configuration.ElasticsearchConfigurationObserver;
 import com.liferay.portal.search.elasticsearch9.internal.configuration.ElasticsearchConfigurationWrapper;
 import com.liferay.portal.search.elasticsearch9.internal.connection.constants.ConnectionConstants;
+import com.liferay.portal.security.key.secret.SecretContextFactory;
+import com.liferay.portal.security.key.secret.SecretResolver;
 
 import java.net.InetSocketAddress;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Dictionary;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.FutureTask;
 import java.util.function.Supplier;
 
 import org.osgi.framework.BundleContext;
-import org.osgi.framework.ServiceRegistration;
+import org.osgi.service.cm.Configuration;
+import org.osgi.service.cm.ConfigurationAdmin;
+import org.osgi.service.cm.ConfigurationListener;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Deactivate;
@@ -45,11 +57,7 @@ import org.osgi.service.component.annotations.Reference;
 /**
  * @author Michael C. Han
  */
-@Component(
-	service = {
-		ElasticsearchClientResolver.class, ElasticsearchConnectionManager.class
-	}
-)
+@Component(service = ElasticsearchConnectionManager.class)
 public class ElasticsearchConnectionManager
 	implements ElasticsearchClientResolver, ElasticsearchConfigurationObserver {
 
@@ -57,14 +65,6 @@ public class ElasticsearchConnectionManager
 		ElasticsearchConnection elasticsearchConnection) {
 
 		String connectionId = elasticsearchConnection.getConnectionId();
-
-		if (connectionId == null) {
-			if (_log.isWarnEnabled()) {
-				_log.warn("Skipping connection because connection ID is null");
-			}
-
-			return;
-		}
 
 		if (connectionId.equals(ConnectionConstants.SIDECAR_CONNECTION_ID)) {
 			_elasticsearchConnectionSuppliers.compute(
@@ -77,8 +77,14 @@ public class ElasticsearchConnectionManager
 		else {
 			_connect(elasticsearchConnection);
 
-			_elasticsearchConnectionSuppliers.put(
-				connectionId, () -> elasticsearchConnection);
+			Supplier<ElasticsearchConnection>
+				previousElasticsearchConnectionSupplier =
+					_elasticsearchConnectionSuppliers.put(
+						connectionId, () -> elasticsearchConnection);
+
+			if (previousElasticsearchConnectionSupplier != null) {
+				_close(previousElasticsearchConnectionSupplier);
+			}
 		}
 	}
 
@@ -268,16 +274,48 @@ public class ElasticsearchConnectionManager
 
 	@Activate
 	protected void activate(BundleContext bundleContext) {
-		_serviceRegistration = bundleContext.registerService(
-			PortalInetSocketAddressEventListener.class,
-			new ElasticsearchPortalInetSocketAddressEventListener(), null);
+		_activationScope.add(
+			bundleContext.registerService(
+				PortalInetSocketAddressEventListener.class,
+				new ElasticsearchPortalInetSocketAddressEventListener(), null));
 
 		elasticsearchConfigurationWrapper.register(this);
 
 		applyConfigurations();
+
+		_activationScope.add(
+			bundleContext.registerService(
+				ConfigurationListener.class,
+				configurationEvent -> {
+					if (Objects.equals(
+							configurationEvent.getFactoryPid(),
+							ElasticsearchConnectionConfiguration.class.
+								getName())) {
+
+						_applyConfiguration(configurationEvent.getPid());
+					}
+				},
+				null));
+
+		try {
+			Configuration[] configurations =
+				_configurationAdmin.listConfigurations(
+					"(service.factoryPid=" +
+						ElasticsearchConnectionConfiguration.class.getName() +
+							")");
+
+			if (configurations != null) {
+				for (Configuration configuration : configurations) {
+					_applyConfiguration(configuration.getPid());
+				}
+			}
+		}
+		catch (Exception exception) {
+			_log.error("Unable to read connection configurations", exception);
+		}
 	}
 
-	protected void applyConfigurations() {
+	protected synchronized void applyConfigurations() {
 		if (elasticsearchConfigurationWrapper.productionModeEnabled()) {
 			if (Validator.isBlank(
 					elasticsearchConfigurationWrapper.
@@ -293,35 +331,15 @@ public class ElasticsearchConnectionManager
 		}
 	}
 
-	protected ProxyConfig createProxyConfig() {
-		ProxyConfig.Builder proxyConfigBuilder = ProxyConfig.builder(http);
-
-		return proxyConfigBuilder.host(
-			elasticsearchConfigurationWrapper.proxyHost()
-		).networkAddresses(
-			elasticsearchConfigurationWrapper.networkHostAddresses()
-		).password(
-			elasticsearchConfigurationWrapper.proxyPassword()
-		).port(
-			elasticsearchConfigurationWrapper.proxyPort()
-		).userName(
-			elasticsearchConfigurationWrapper.proxyUserName()
-		).build();
-	}
-
 	@Deactivate
 	protected void deactivate() {
 		elasticsearchConfigurationWrapper.unregister(this);
 
-		for (Supplier<ElasticsearchConnection> supplier :
-				_elasticsearchConnectionSuppliers.values()) {
+		_activationScope.close();
 
-			ElasticsearchConnection elasticsearchConnection = supplier.get();
-
-			elasticsearchConnection.close();
+		for (String connectionId : _elasticsearchConnectionSuppliers.keySet()) {
+			removeElasticsearchConnection(connectionId);
 		}
-
-		_serviceRegistration.unregister();
 	}
 
 	protected ElasticsearchConnection getElasticsearchConnection(
@@ -388,6 +406,41 @@ public class ElasticsearchConnectionManager
 	@Reference
 	protected Http http;
 
+	private synchronized void _applyConfiguration(String pid) {
+		String connectionId = null;
+
+		try {
+			Configuration[] configurations =
+				_configurationAdmin.listConfigurations(
+					"(service.pid=" + SystemBundleUtil.escapeFilterValue(pid) +
+						")");
+
+			if (configurations != null) {
+				ElasticsearchConnection elasticsearchConnection =
+					_createElasticsearchConnection(
+						configurations[0].getProcessedProperties(null));
+
+				addElasticsearchConnection(elasticsearchConnection);
+
+				connectionId = elasticsearchConnection.getConnectionId();
+			}
+		}
+		catch (Exception exception) {
+			_log.error(
+				"Unable to apply connection configuration " + pid, exception);
+		}
+
+		String previousConnectionId = _connectionIds.remove(pid);
+
+		if (connectionId != null) {
+			_connectionIds.put(pid, connectionId);
+		}
+
+		if (!Objects.equals(connectionId, previousConnectionId)) {
+			removeElasticsearchConnection(previousConnectionId);
+		}
+	}
+
 	private void _close(
 		Supplier<ElasticsearchConnection> elasticsearchConnectionSupplier) {
 
@@ -418,6 +471,60 @@ public class ElasticsearchConnectionManager
 					" could not be established. Search will be unavailable."),
 				exception);
 		}
+	}
+
+	private ElasticsearchConnection _createElasticsearchConnection(
+		Dictionary<String, ?> properties) {
+
+		ElasticsearchConnectionConfiguration
+			elasticsearchConnectionConfiguration =
+				ConfigurableUtil.createConfigurable(
+					ElasticsearchConnectionConfiguration.class, properties);
+
+		return new ElasticsearchConnection.Builder(
+			elasticsearchConnectionConfiguration.connectionId(),
+			elasticsearchConnectionConfiguration::networkHostAddresses
+		).active(
+			elasticsearchConnectionConfiguration.active()
+		).authenticationEnabled(
+			elasticsearchConnectionConfiguration.authenticationEnabled()
+		).compressionEnabled(
+			elasticsearchConnectionConfiguration.compressionEnabled()
+		).httpSSLEnabled(
+			elasticsearchConnectionConfiguration.httpSSLEnabled()
+		).maxConnections(
+			elasticsearchConnectionConfiguration.maxConnections()
+		).maxConnectionsPerRoute(
+			elasticsearchConnectionConfiguration.maxConnectionsPerRoute()
+		).password(
+			_secretResolver.resolve(
+				CompanyConstants.SYSTEM,
+				SecretContextFactory.fromConfiguration("password", properties),
+				elasticsearchConnectionConfiguration.password())
+		).proxyConfig(
+			_createProxyConfig(
+				elasticsearchConnectionConfiguration.proxyHost(),
+				elasticsearchConnectionConfiguration.networkHostAddresses(),
+				_secretResolver.resolve(
+					CompanyConstants.SYSTEM,
+					SecretContextFactory.fromConfiguration(
+						"proxyPassword", properties),
+					elasticsearchConnectionConfiguration.proxyPassword()),
+				elasticsearchConnectionConfiguration.proxyPort(),
+				elasticsearchConnectionConfiguration.proxyUserName())
+		).truststorePassword(
+			_secretResolver.resolve(
+				CompanyConstants.SYSTEM,
+				SecretContextFactory.fromConfiguration(
+					"truststorePassword", properties),
+				elasticsearchConnectionConfiguration.truststorePassword())
+		).truststorePath(
+			elasticsearchConnectionConfiguration.truststorePath()
+		).truststoreType(
+			elasticsearchConnectionConfiguration.truststoreType()
+		).userName(
+			elasticsearchConnectionConfiguration.username()
+		).build();
 	}
 
 	private Supplier<ElasticsearchConnection>
@@ -452,15 +559,33 @@ public class ElasticsearchConnectionManager
 		};
 	}
 
+	private ProxyConfig _createProxyConfig(
+		String host, String[] networkHostAddresses, String password, int port,
+		String userName) {
+
+		ProxyConfig.Builder proxyConfigBuilder = ProxyConfig.builder(http);
+
+		return proxyConfigBuilder.host(
+			host
+		).networkAddresses(
+			networkHostAddresses
+		).password(
+			password
+		).port(
+			port
+		).userName(
+			userName
+		).build();
+	}
+
 	private ElasticsearchConnection _createRemoteElasticsearchConnection() {
 		return new ElasticsearchConnection.Builder(
+			ConnectionConstants.REMOTE_CONNECTION_ID,
 			elasticsearchConfigurationWrapper::networkHostAddresses
 		).active(
 			true
 		).authenticationEnabled(
 			elasticsearchConfigurationWrapper.authenticationEnabled()
-		).connectionId(
-			ConnectionConstants.REMOTE_CONNECTION_ID
 		).compressionEnabled(
 			elasticsearchConfigurationWrapper.compressionEnabled()
 		).httpSSLEnabled(
@@ -472,7 +597,12 @@ public class ElasticsearchConnectionManager
 		).password(
 			elasticsearchConfigurationWrapper.password()
 		).proxyConfig(
-			createProxyConfig()
+			_createProxyConfig(
+				elasticsearchConfigurationWrapper.proxyHost(),
+				elasticsearchConfigurationWrapper.networkHostAddresses(),
+				elasticsearchConfigurationWrapper.proxyPassword(),
+				elasticsearchConfigurationWrapper.proxyPort(),
+				elasticsearchConfigurationWrapper.proxyUserName())
 		).truststorePassword(
 			elasticsearchConfigurationWrapper.truststorePassword()
 		).truststorePath(
@@ -504,10 +634,18 @@ public class ElasticsearchConnectionManager
 			ElasticsearchConnectionManager.class,
 			CrossClusterReplicationConfigurationHelper.class, null, true);
 
+	private final ActivationScope _activationScope = new ActivationScope();
+
+	@Reference
+	private ConfigurationAdmin _configurationAdmin;
+
+	private final Map<String, String> _connectionIds = new HashMap<>();
 	private final Map<String, Supplier<ElasticsearchConnection>>
 		_elasticsearchConnectionSuppliers = new ConcurrentHashMap<>();
 	private volatile InetSocketAddress _portalInetSocketAddress;
-	private ServiceRegistration<?> _serviceRegistration;
+
+	@Reference
+	private SecretResolver _secretResolver;
 
 	private class ElasticsearchPortalInetSocketAddressEventListener
 		implements PortalInetSocketAddressEventListener {

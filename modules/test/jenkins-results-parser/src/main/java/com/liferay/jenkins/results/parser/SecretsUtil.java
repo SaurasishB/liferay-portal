@@ -161,8 +161,17 @@ public abstract class SecretsUtil {
 				matcher.group("vaultName"), matcher.group("itemTitle"),
 				matcher.group("fieldLabel"));
 
+			String closingBraces = matcher.group("closingBraces");
+			String openingBraces = matcher.group("openingBraces");
+
 			if (JenkinsResultsParserUtil.isNullOrEmpty(secret)) {
 				secret = secretReference;
+			}
+			else if ((closingBraces != null) && (openingBraces == null)) {
+				secret = secret + closingBraces;
+			}
+			else if ((closingBraces == null) && (openingBraces != null)) {
+				secret = openingBraces + secret;
 			}
 
 			matcher.appendReplacement(sb, Matcher.quoteReplacement(secret));
@@ -1000,8 +1009,9 @@ public abstract class SecretsUtil {
 	private static HTTPAuthorization _httpAuthorization;
 	private static final Pattern _inlineSecretReferencePattern =
 		Pattern.compile(
-			"op://(?<vaultName>[^/<\\n]*)/(?<itemTitle>[^/<\\n]*)/" +
-				"(?<fieldLabel>[^<\\n]*[^<\\s])");
+			"(?<openingBraces>\\{\\{)?op://(?<vaultName>[^/<\\n]*)/" +
+				"(?<itemTitle>[^/<\\n]*)/(?<fieldLabel>[^<}\\n]*[^<}\\s])" +
+					"(?<closingBraces>\\}\\})?");
 	private static final Pattern _itemReferencePattern = Pattern.compile(
 		"op://(?<vaultName>[^/]*)/(?<itemTitle>[^/]*)");
 	private static final Pattern _secretReferencePattern = Pattern.compile(

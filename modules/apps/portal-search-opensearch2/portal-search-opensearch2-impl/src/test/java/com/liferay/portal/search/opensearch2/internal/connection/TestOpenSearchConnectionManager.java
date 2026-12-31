@@ -18,7 +18,6 @@ import java.io.IOException;
 
 import java.util.Collections;
 import java.util.Map;
-import java.util.function.Consumer;
 
 import org.mockito.Mockito;
 
@@ -95,20 +94,15 @@ public class TestOpenSearchConnectionManager
 	private void _addTestConnection() {
 		addOpenSearchConnection(
 			new OpenSearchConnection.Builder(
+				REMOTE_TEST_CONNECTION
 			).active(
 				true
 			).authenticationEnabled(
 				false
-			).connectionId(
-				REMOTE_TEST_CONNECTION
 			).httpSSLEnabled(
 				false
 			).networkHostAddresses(
 				new String[] {"http://localhost:9200"}
-			).postCloseRunnable(
-				Mockito.mock(Runnable.class)
-			).preConnectOpenSearchConnectionConsumer(
-				Mockito.mock(Consumer.class)
 			).build());
 	}
 

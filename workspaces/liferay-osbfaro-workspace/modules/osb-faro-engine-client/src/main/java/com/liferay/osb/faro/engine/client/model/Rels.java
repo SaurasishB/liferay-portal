@@ -177,6 +177,9 @@ public interface Rels {
 	public static final String DATA_SOURCE_METRICS_EVENTS_COUNT =
 		"data-source-metrics-events-count";
 
+	public static final String DATA_SOURCE_METRICS_IMPORTED_ACCOUNTS_COUNTS =
+		"data-source-metrics-imported-accounts-counts";
+
 	public static final String DATA_SOURCE_METRICS_USERS_COUNT =
 		"data-source-metrics-users-count";
 
@@ -211,6 +214,9 @@ public interface Rels {
 	public static final String FIELDS = "fields";
 
 	public static final String IDENTITIES_COUNT = "identities-count";
+
+	public static final String IMPORTED_ACCOUNTS_REQUEST =
+		"imported-accounts-request";
 
 	public static final String INDIVIDUAL = "individual";
 

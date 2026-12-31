@@ -115,6 +115,26 @@ public class HtmlContentTransformerImplTest {
 	}
 
 	@Test
+	public void testReplacesTwoConsecutiveImageTagsWithMissingFileEntry()
+		throws Exception {
+
+		Mockito.when(
+			_amImageHTMLTagFactory.create(
+				"<img data-fileentryid=\"1989\" src=\"adaptable\"/>",
+				_pngFileEntry)
+		).thenReturn(
+			"<whatever></whatever>"
+		);
+
+		Assert.assertEquals(
+			"<img data-fileentryid=\"1979\" src=\"adaptable\"/>" +
+				"<whatever></whatever>",
+			_htmlContentTransformerImpl.transform(
+				"<img data-fileentryid=\"1979\" src=\"adaptable\"/><img " +
+					"data-fileentryid=\"1989\" src=\"adaptable\"/>"));
+	}
+
+	@Test
 	public void testReplacesTwoConsecutiveImageTagsWithUnsupportedMimeType()
 		throws Exception {
 
@@ -218,7 +238,7 @@ public class HtmlContentTransformerImplTest {
 
 	private void _setUpPDFFileEntry() throws Exception {
 		Mockito.when(
-			_dlAppLocalService.getFileEntry(1999L)
+			_dlAppLocalService.fetchFileEntry(1999)
 		).thenReturn(
 			_pdfFileEntry
 		);
@@ -232,7 +252,7 @@ public class HtmlContentTransformerImplTest {
 
 	private void _setUpPNGFileEntry() throws Exception {
 		Mockito.when(
-			_dlAppLocalService.getFileEntry(1989L)
+			_dlAppLocalService.fetchFileEntry(1989)
 		).thenReturn(
 			_pngFileEntry
 		);

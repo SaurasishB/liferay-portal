@@ -74,7 +74,7 @@ then
 	exit 1
 elif [[ "${SUBREPO_NAME}" ]] && [[ "${PATTERN}" || "${OPTION_ALL}" ]]
 then
-	error "Bad usage. Specifiying SUBREPO_NAME cannot be used together with -a or -p."
+	error "Bad usage. SUBREPO_NAME cannot be used together with -a or -p."
 elif [[ "${PATTERN}" ]] && [[ "${OPTION_ALL}" ]]
 then
 	error "Bad usage. The -a option cannot be combined with -p."
@@ -96,7 +96,7 @@ fi
 
 if [[ ! -e ../../../liferay-portal-ee ]]
 then
-	error "liferay-portal-ee does not exist at ../../../liferay-portal-ee"
+	error "liferay-portal-ee does not exist at ../../../liferay-portal-ee."
 fi
 
 if [[ -z "${GITHUB_API_TOKEN}" ]]
@@ -147,7 +147,7 @@ then
 
 	if [[ -z "$(echo "${ALL_GITREPOS[@]}" | grep '[a-zA-Z]')" ]]
 	then
-		error "Failed to find a valid .gitrepo file for ${SUBREPO_NAME}."
+		error "Unable to find a valid .gitrepo file for ${SUBREPO_NAME}."
 	fi
 else
 	ALL_GITREPOS=()
@@ -169,9 +169,9 @@ else
 	then
 		if [[ "${PATTERN}" ]]
 		then
-			error "No subrepos found matching the specified filter."
+			error "No subrepos were found matching the specified filter."
 		else
-			error "No subrepos found."
+			error "No subrepos were found."
 		fi
 	fi
 fi
@@ -197,8 +197,11 @@ do
 	fi
 done
 
-info "Configuring ${#GITREPOS[@]} GitHub repositories..."
+info "Configuring ${#GITREPOS[@]} GitHub repositories."
 info
+
+LEGACY_WEBHOOK_URL="http://webhook.liferay.com"
+WEBHOOK_URL="https://webhook.liferay.com"
 
 for GITREPO in "${GITREPOS[@]}"
 do
@@ -226,7 +229,7 @@ do
 
 	if [[ -z "${REPO_NAME}" ]]
 	then
-		warn "Failed to get remote name from ${REPO_PATH}:${BRANCH_NAME}:${GITREPO_PATH}"
+		warn "Unable to get the remote name from ${REPO_PATH}:${BRANCH_NAME}:${GITREPO_PATH}."
 
 		continue
 	fi
@@ -247,13 +250,13 @@ do
 
 		if [[ -z "$(echo "${OUTPUT}" | grep "\"${REPO_NAME}\"")" ]]
 		then
-			info "Creating repo at liferay/${REPO_NAME}"
+			info "Creating the repo at liferay/${REPO_NAME}."
 
 			OUTPUT="$(curl -d "{\"name\": \"${REPO_NAME}\"${PRIVATE_CREATE_PARAMETERS}}" -H "Authorization: token ${GITHUB_API_TOKEN}" -L -s "https://api.github.com/orgs/liferay/repos" -X POST 2>&1)"
 
 			if [[ -z "$(echo "${OUTPUT}" | grep full_name)" ]]
 			then
-				warn "Failed to create repo at liferay/${REPO_NAME}."
+				warn "Unable to create the repo at liferay/${REPO_NAME}."
 
 				warn "${OUTPUT}"
 
@@ -268,7 +271,7 @@ do
 
 		if [[ -z "$(echo "${OUTPUT}" | grep '\[')" ]] || [[ -z "$(echo "${OUTPUT}" | grep '\]')" ]]
 		then
-			warn "Failed to get branches at liferay/${REPO_NAME}."
+			warn "Unable to get the branches at liferay/${REPO_NAME}."
 
 			warn "${OUTPUT}"
 
@@ -281,7 +284,7 @@ do
 
 			if [[ -z "$(echo "${PROTECTED_JSON}" | grep '\[')" ]] || [[ -z "$(echo "${PROTECTED_JSON}" | grep '\]')" ]]
 			then
-				warn "Failed to get protected branches at liferay/${REPO_NAME}."
+				warn "Unable to get the protected branches at liferay/${REPO_NAME}."
 
 				warn "${PROTECTED_JSON}"
 
@@ -313,7 +316,7 @@ master-private
 
 					if [[ -z "$(echo "${OUTPUT}" | grep '"url"')" ]]
 					then
-						warn "Failed to protect branch ${BRANCH} at liferay/${REPO_NAME}."
+						warn "Unable to protect branch ${BRANCH} at liferay/${REPO_NAME}."
 
 						warn "${OUTPUT}"
 					fi
@@ -324,7 +327,7 @@ master-private
 
 			if [[ -z "$(echo "${OUTPUT}" | grep '"default_branch"')" ]]
 			then
-				warn "Failed to get default_branch at liferay/${REPO_NAME}."
+				warn "Unable to get \"default_branch\" at liferay/${REPO_NAME}."
 
 				warn "${OUTPUT}"
 
@@ -335,7 +338,7 @@ master-private
 
 			if [[ -z "${CURRENT_DEFAULT_BRANCH}" ]]
 			then
-				warn "Failed to parse default branch at liferay/${REPO_NAME}."
+				warn "Unable to parse the default branch at liferay/${REPO_NAME}."
 
 				continue
 			fi
@@ -358,13 +361,13 @@ master-private
 
 			if [[ "${CORRECT_DEFAULT_BRANCH}" ]] && [[ "${CURRENT_DEFAULT_BRANCH}" != "${CORRECT_DEFAULT_BRANCH}" ]]
 			then
-				info "Configuring default branch at liferay/${REPO_NAME}."
+				info "Configuring the default branch at liferay/${REPO_NAME}."
 
 				OUTPUT="$(curl -d "{\"name\": \"${REPO_NAME}\",\"default_branch\": \"${CORRECT_DEFAULT_BRANCH}\"}" -H "Authorization: token ${GITHUB_API_TOKEN}" -L -s "https://api.github.com/repos/liferay/${REPO_NAME}" -X PATCH 2>&1)"
 
 				if [[ -z "$(echo "${OUTPUT}" | grep "\"default_branch\":.*\"${CORRECT_DEFAULT_BRANCH}\"")" ]]
 				then
-					warn "Failed to change default branch to ${CORRECT_DEFAULT_BRANCH} at liferay/${REPO_NAME}."
+					warn "Unable to change the default branch to ${CORRECT_DEFAULT_BRANCH} at liferay/${REPO_NAME}."
 
 					warn "${OUTPUT}"
 				fi
@@ -385,7 +388,7 @@ master-private
 
 		if [[ -z "$(echo "${OUTPUT}" | grep "\"name\":.*\"${REPO_NAME}\"")" ]]
 		then
-			warn "Failed to configure merging at liferay/${REPO_NAME}."
+			warn "Unable to configure merging at liferay/${REPO_NAME}."
 
 			warn "${OUTPUT}"
 
@@ -409,22 +412,91 @@ master-private
 
 		if [[ -z "$(echo "${OUTPUT}" | grep '\[')" ]] || [[ -z "$(echo "${OUTPUT}" | grep '\]')" ]]
 		then
-			warn "Failed to get webhooks at liferay/${REPO_NAME}."
+			warn "Unable to get the webhooks at liferay/${REPO_NAME}."
 
 			warn "${OUTPUT}"
 
 			continue
 		fi
 
-		if [[ -z "$(echo "${OUTPUT}" | grep "\"url\":.*\"http://webhook.liferay.com\"")" ]]
+		HOOKS_JSON="$( \
+			echo "${OUTPUT}" | \
+			tr -d "\n " | \
+			sed -e "s/},{/} {/g" | \
+			tr " " "\n")"
+
+		LEGACY_HOOK_JSON="$(echo "${HOOKS_JSON}" | grep --max-count 1 "\"url\":\"${LEGACY_WEBHOOK_URL}\"")"
+
+		LEGACY_HOOK_ID="$(echo "${LEGACY_HOOK_JSON}" | sed -e "s/.*\"id\":\([0-9][0-9]*\).*/\1/p" -n)"
+
+		if [[ "${LEGACY_HOOK_JSON}" ]] && [[ -z "${LEGACY_HOOK_ID}" ]]
 		then
-			info "Creating webhook at liferay/${REPO_NAME}."
+			warn "Unable to parse the webhook ID at liferay/${REPO_NAME}."
 
-			OUTPUT="$(curl -d "{\"active\":true,\"config\":{\"url\":\"http://webhook.liferay.com\",\"content_type\":\"json\"},\"events\":[\"*\"],\"name\":\"web\"}" -H "Authorization: token ${GITHUB_API_TOKEN}" -L -s "https://api.github.com/repos/liferay/${REPO_NAME}/hooks" -X POST 2>&1)"
+			continue
+		fi
 
-			if [[ -z "$(echo "${OUTPUT}" | grep "\"url\":.*\"http://webhook.liferay.com\"")" ]]
+		if [[ "$(echo "${HOOKS_JSON}" | grep "\"url\":\"${WEBHOOK_URL}\"")" ]]
+		then
+			if [[ "${LEGACY_HOOK_ID}" ]]
 			then
-				warn "Error creating webhook at liferay/${REPO_NAME}."
+				info "Removing the duplicate webhook at liferay/${REPO_NAME}."
+
+				HTTP_CODE="$( \
+					curl \
+						--header "Authorization: token ${GITHUB_API_TOKEN}" \
+						--location \
+						--output /dev/null \
+						--request DELETE \
+						--silent \
+						--write-out "%{http_code}" \
+						"https://api.github.com/repos/liferay/${REPO_NAME}/hooks/${LEGACY_HOOK_ID}" 2>&1)"
+
+				if [[ "${HTTP_CODE}" != "204" ]]
+				then
+					warn "Unable to remove the duplicate webhook at liferay/${REPO_NAME}."
+
+					warn "${HTTP_CODE}"
+
+					continue
+				fi
+			fi
+		elif [[ "${LEGACY_HOOK_ID}" ]]
+		then
+			info "Updating the webhook at liferay/${REPO_NAME}."
+
+			OUTPUT="$( \
+				curl \
+					--data "{\"content_type\": \"json\", \"insecure_ssl\": \"0\", \"url\": \"${WEBHOOK_URL}\"}" \
+					--header "Authorization: token ${GITHUB_API_TOKEN}" \
+					--location \
+					--request PATCH \
+					--silent \
+					"https://api.github.com/repos/liferay/${REPO_NAME}/hooks/${LEGACY_HOOK_ID}/config" 2>&1)"
+
+			if [[ -z "$(echo "${OUTPUT}" | grep "\"url\": *\"${WEBHOOK_URL}\"")" ]]
+			then
+				warn "Unable to update the webhook at liferay/${REPO_NAME}."
+
+				warn "${OUTPUT}"
+
+				continue
+			fi
+		else
+			info "Creating the webhook at liferay/${REPO_NAME}."
+
+			OUTPUT="$( \
+				curl \
+					--data "{\"active\": true, \"config\": {\"content_type\": \"json\", \"insecure_ssl\": \"0\", \"url\": \"${WEBHOOK_URL}\"}, \"events\": [\"*\"], \"name\": \"web\"}" \
+					--header "Authorization: token ${GITHUB_API_TOKEN}" \
+					--location \
+					--request POST \
+					--silent \
+					"https://api.github.com/repos/liferay/${REPO_NAME}/hooks" 2>&1)"
+
+			if [[ -z "$(echo "${OUTPUT}" | grep "\"url\": *\"${WEBHOOK_URL}\"")" ]]
+			then
+				warn "Unable to create the webhook at liferay/${REPO_NAME}."
 
 				warn "${OUTPUT}"
 
